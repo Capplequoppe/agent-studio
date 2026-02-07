@@ -22,9 +22,9 @@ Implement domain events that are emitted during Plan lifecycle transitions. Thes
 
 - [ ] Each event has a static `eventName` string constant (e.g., `'planning.plan.created'`)
 - [ ] `PlanCreatedEvent(planId: PlanId)`
-- [ ] `WorkItemStartedEvent(planId: PlanId, workItemId: WorkItemId, taskId: TaskId)`
-- [ ] `WorkItemCompletedEvent(planId: PlanId, workItemId: WorkItemId, taskId: TaskId)`
-- [ ] `WorkItemFailedEvent(planId: PlanId, workItemId: WorkItemId, taskId: TaskId, error: string | undefined)`
+- [ ] `WorkItemStartedEvent(planId: PlanId, workItemId: WorkItemId, taskRef: TaskRef)`
+- [ ] `WorkItemCompletedEvent(planId: PlanId, workItemId: WorkItemId, taskRef: TaskRef)`
+- [ ] `WorkItemFailedEvent(planId: PlanId, workItemId: WorkItemId, taskRef: TaskRef, error: string | undefined)`
 - [ ] `EpicCompletedEvent(planId: PlanId, epicId: EpicId)`
 - [ ] `PlanSyncedEvent(planId: PlanId, provider: RemoteProviderType)`
 - [ ] Index barrel file exports all events

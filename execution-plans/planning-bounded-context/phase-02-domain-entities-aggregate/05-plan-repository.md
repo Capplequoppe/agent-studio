@@ -21,7 +21,7 @@ Define the repository interface for persisting and querying Plan aggregates. Thi
     findAll(): Promise<Plan[]>;
     save(plan: Plan): Promise<void>;
     delete(id: PlanId): Promise<void>;
-    findByWorkItemTaskRef(taskId: TaskId): Promise<Plan | null>;
+    findByWorkItemTaskRef(taskRef: TaskRef): Promise<Plan | null>;
   }
   ```
 - [ ] `findByWorkItemTaskRef` enables the bridge to find plans when task events arrive
