@@ -1,0 +1,534 @@
+import { describe, expect, it } from 'vitest';
+import { isErr, isOk } from '../shared/result.js';
+import { Epic } from './epic.entity.js';
+import type { PlanProps } from './plan.aggregate.js';
+import { Plan } from './plan.aggregate.js';
+import { EpicId } from './value-objects/epic-id.js';
+import { EpicStatus } from './value-objects/epic-status.js';
+import { PlanId } from './value-objects/plan-id.js';
+import { PlanTitle } from './value-objects/plan-title.js';
+import { RemoteRef } from './value-objects/remote-ref.js';
+import { SyncMetadata } from './value-objects/sync-metadata.js';
+import { TaskRef } from './value-objects/task-ref.js';
+import { WorkItemId } from './value-objects/work-item-id.js';
+import { WorkItemPriority } from './value-objects/work-item-priority.js';
+import { WorkItemStatus } from './value-objects/work-item-status.js';
+import { WorkItem } from './work-item.entity.js';
+
+function createTitle(value: string): PlanTitle {
+  const result = PlanTitle.create(value);
+  if (!result.ok) throw new Error(`Failed to create title: ${value}`);
+  return result.value;
+}
+
+function createTestPlanProps(overrides?: Partial<PlanProps>): PlanProps {
+  return {
+    id: PlanId.generate(),
+    title: createTitle('Test Plan'),
+    description: 'Test plan description',
+    epics: [],
+    workItems: [],
+    dependencies: [],
+    remoteRef: undefined,
+    syncMetadata: SyncMetadata.empty(),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    version: 0,
+    ...overrides,
+  };
+}
+
+function createEpic(overrides?: {
+  id?: EpicId;
+  parentEpicRef?: EpicId;
+  order?: number;
+}): Epic {
+  return Epic.create({
+    id: overrides?.id ?? EpicId.generate(),
+    title: createTitle('Test Epic'),
+    description: 'Epic description',
+    status: EpicStatus.draft(),
+    order: overrides?.order ?? 1,
+    parentEpicRef: overrides?.parentEpicRef,
+    remoteRef: undefined,
+    syncMetadata: SyncMetadata.empty(),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+}
+
+function createWorkItem(
+  epicRef: EpicId,
+  overrides?: { id?: WorkItemId },
+): WorkItem {
+  return WorkItem.create({
+    id: overrides?.id ?? WorkItemId.generate(),
+    title: createTitle('Test Work Item'),
+    description: 'Work item description',
+    status: WorkItemStatus.draft(),
+    priority: WorkItemPriority.medium(),
+    epicRef,
+    taskRef: undefined,
+    remoteRef: undefined,
+    syncMetadata: SyncMetadata.empty(),
+    acceptanceCriteria: [],
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+}
+
+describe('Plan', () => {
+  describe('create', () => {
+    it('should create a valid plan', () => {
+      const plan = Plan.create(createTestPlanProps());
+      expect(plan.title.value).toBe('Test Plan');
+      expect(plan.description).toBe('Test plan description');
+      expect(plan.epics).toHaveLength(0);
+      expect(plan.workItems).toHaveLength(0);
+      expect(plan.dependencies).toHaveLength(0);
+      expect(plan.version).toBe(0);
+    });
+  });
+
+  describe('epic management', () => {
+    it('should add an epic', () => {
+      const plan = Plan.create(createTestPlanProps());
+      const epic = createEpic();
+      const result = plan.addEpic(epic);
+      expect(isOk(result)).toBe(true);
+      if (isOk(result)) {
+        expect(result.value.epics).toHaveLength(1);
+        expect(result.value.epics[0]?.id.equals(epic.id)).toBe(true);
+      }
+    });
+
+    it('should reject duplicate epic ID', () => {
+      const epicId = EpicId.generate();
+      const plan = Plan.create(createTestPlanProps());
+      const epic1 = createEpic({ id: epicId });
+      const addResult = plan.addEpic(epic1);
+      expect(isOk(addResult)).toBe(true);
+      if (!isOk(addResult)) return;
+
+      const epic2 = createEpic({ id: epicId });
+      const result = addResult.value.addEpic(epic2);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should add child epic when parent exists', () => {
+      const parentEpic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(parentEpic);
+      expect(isOk(r1)).toBe(true);
+      if (!isOk(r1)) return;
+
+      const childEpic = createEpic({ parentEpicRef: parentEpic.id });
+      const r2 = r1.value.addEpic(childEpic);
+      expect(isOk(r2)).toBe(true);
+      if (isOk(r2)) {
+        expect(r2.value.epics).toHaveLength(2);
+      }
+    });
+
+    it('should reject child epic when parent does not exist', () => {
+      const plan = Plan.create(createTestPlanProps());
+      const childEpic = createEpic({ parentEpicRef: EpicId.generate() });
+      const result = plan.addEpic(childEpic);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should remove epic without work items', () => {
+      const epic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(epic);
+      expect(isOk(r1)).toBe(true);
+      if (!isOk(r1)) return;
+
+      const result = r1.value.removeEpic(epic.id);
+      expect(isOk(result)).toBe(true);
+      if (isOk(result)) {
+        expect(result.value.epics).toHaveLength(0);
+      }
+    });
+
+    it('should reject removing epic with work items', () => {
+      const epic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(epic);
+      expect(isOk(r1)).toBe(true);
+      if (!isOk(r1)) return;
+
+      const workItem = createWorkItem(epic.id);
+      const r2 = r1.value.addWorkItem(workItem);
+      expect(isOk(r2)).toBe(true);
+      if (!isOk(r2)) return;
+
+      const result = r2.value.removeEpic(epic.id);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should reject removing epic with children', () => {
+      const parent = createEpic();
+      const child = createEpic({ parentEpicRef: parent.id });
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(parent);
+      if (!isOk(r1)) return;
+      const r2 = r1.value.addEpic(child);
+      if (!isOk(r2)) return;
+
+      const result = r2.value.removeEpic(parent.id);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should return root epics', () => {
+      const root1 = createEpic({ order: 1 });
+      const root2 = createEpic({ order: 2 });
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(root1);
+      if (!isOk(r1)) return;
+      const r2 = r1.value.addEpic(root2);
+      if (!isOk(r2)) return;
+
+      const child = createEpic({ parentEpicRef: root1.id });
+      const r3 = r2.value.addEpic(child);
+      if (!isOk(r3)) return;
+
+      const roots = r3.value.getRootEpics();
+      expect(roots).toHaveLength(2);
+    });
+
+    it('should return child epics', () => {
+      const parent = createEpic();
+      const child1 = createEpic({ parentEpicRef: parent.id, order: 1 });
+      const child2 = createEpic({ parentEpicRef: parent.id, order: 2 });
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(parent);
+      if (!isOk(r1)) return;
+      const r2 = r1.value.addEpic(child1);
+      if (!isOk(r2)) return;
+      const r3 = r2.value.addEpic(child2);
+      if (!isOk(r3)) return;
+
+      const children = r3.value.getChildEpics(parent.id);
+      expect(children).toHaveLength(2);
+    });
+
+    it('should update epic via updater', () => {
+      const epic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(epic);
+      if (!isOk(r1)) return;
+
+      const result = r1.value.updateEpic(epic.id, (e) => e.activate());
+      expect(isOk(result)).toBe(true);
+      if (isOk(result)) {
+        expect(result.value.getEpic(epic.id)?.status.isActive).toBe(true);
+      }
+    });
+  });
+
+  describe('work item management', () => {
+    it('should add a work item to existing epic', () => {
+      const epic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(epic);
+      if (!isOk(r1)) return;
+
+      const workItem = createWorkItem(epic.id);
+      const result = r1.value.addWorkItem(workItem);
+      expect(isOk(result)).toBe(true);
+      if (isOk(result)) {
+        expect(result.value.workItems).toHaveLength(1);
+      }
+    });
+
+    it('should reject work item for non-existent epic', () => {
+      const plan = Plan.create(createTestPlanProps());
+      const workItem = createWorkItem(EpicId.generate());
+      const result = plan.addWorkItem(workItem);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should find work item by task ref', () => {
+      const epic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(epic);
+      if (!isOk(r1)) return;
+
+      const workItem = createWorkItem(epic.id);
+      const r2 = r1.value.addWorkItem(workItem);
+      if (!isOk(r2)) return;
+
+      // Start the work item to get a taskRef
+      const taskRefResult = TaskRef.create('my-task-123');
+      if (!isOk(taskRefResult)) return;
+
+      const r3 = r2.value.updateWorkItem(workItem.id, (w) => {
+        const readyResult = w.markReady();
+        if (!readyResult.ok) return readyResult;
+        return readyResult.value.start(taskRefResult.value);
+      });
+      if (!isOk(r3)) return;
+
+      const found = r3.value.getWorkItemByTaskRef(taskRefResult.value);
+      expect(found).toBeDefined();
+      expect(found?.id.equals(workItem.id)).toBe(true);
+    });
+
+    it('should remove work item and clean up dependencies', () => {
+      const epic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(epic);
+      if (!isOk(r1)) return;
+
+      const w1 = createWorkItem(epic.id);
+      const w2 = createWorkItem(epic.id);
+      const r2 = r1.value.addWorkItem(w1);
+      if (!isOk(r2)) return;
+      const r3 = r2.value.addWorkItem(w2);
+      if (!isOk(r3)) return;
+      const r4 = r3.value.addDependency(w1.id, w2.id);
+      if (!isOk(r4)) return;
+      expect(r4.value.dependencies).toHaveLength(1);
+
+      const result = r4.value.removeWorkItem(w1.id);
+      expect(isOk(result)).toBe(true);
+      if (isOk(result)) {
+        expect(result.value.workItems).toHaveLength(1);
+        expect(result.value.dependencies).toHaveLength(0);
+      }
+    });
+
+    it('should get work items by epic', () => {
+      const epic1 = createEpic();
+      const epic2 = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(epic1);
+      if (!isOk(r1)) return;
+      const r2 = r1.value.addEpic(epic2);
+      if (!isOk(r2)) return;
+
+      const w1 = createWorkItem(epic1.id);
+      const w2 = createWorkItem(epic1.id);
+      const w3 = createWorkItem(epic2.id);
+      const r3 = r2.value.addWorkItem(w1);
+      if (!isOk(r3)) return;
+      const r4 = r3.value.addWorkItem(w2);
+      if (!isOk(r4)) return;
+      const r5 = r4.value.addWorkItem(w3);
+      if (!isOk(r5)) return;
+
+      expect(r5.value.getWorkItemsByEpic(epic1.id)).toHaveLength(2);
+      expect(r5.value.getWorkItemsByEpic(epic2.id)).toHaveLength(1);
+    });
+  });
+
+  describe('dependency management', () => {
+    function planWithTwoWorkItems() {
+      const epic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const w1 = createWorkItem(epic.id);
+      const w2 = createWorkItem(epic.id);
+
+      const r1 = plan.addEpic(epic);
+      if (!isOk(r1)) throw new Error('addEpic failed');
+      const r2 = r1.value.addWorkItem(w1);
+      if (!isOk(r2)) throw new Error('addWorkItem w1 failed');
+      const r3 = r2.value.addWorkItem(w2);
+      if (!isOk(r3)) throw new Error('addWorkItem w2 failed');
+
+      return { plan: r3.value, w1, w2, epic };
+    }
+
+    it('should add a valid dependency', () => {
+      const { plan, w1, w2 } = planWithTwoWorkItems();
+      const result = plan.addDependency(w1.id, w2.id);
+      expect(isOk(result)).toBe(true);
+      if (isOk(result)) {
+        expect(result.value.dependencies).toHaveLength(1);
+      }
+    });
+
+    it('should reject self-dependency', () => {
+      const { plan, w1 } = planWithTwoWorkItems();
+      const result = plan.addDependency(w1.id, w1.id);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should reject duplicate dependency', () => {
+      const { plan, w1, w2 } = planWithTwoWorkItems();
+      const r1 = plan.addDependency(w1.id, w2.id);
+      if (!isOk(r1)) return;
+
+      const result = r1.value.addDependency(w1.id, w2.id);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should reject circular dependency', () => {
+      const { plan, w1, w2 } = planWithTwoWorkItems();
+      // w1 -> w2
+      const r1 = plan.addDependency(w1.id, w2.id);
+      if (!isOk(r1)) return;
+
+      // w2 -> w1 would create cycle
+      const result = r1.value.addDependency(w2.id, w1.id);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should detect transitive circular dependency', () => {
+      const epic = createEpic();
+      const plan = Plan.create(createTestPlanProps());
+      const w1 = createWorkItem(epic.id);
+      const w2 = createWorkItem(epic.id);
+      const w3 = createWorkItem(epic.id);
+
+      const r1 = plan.addEpic(epic);
+      if (!isOk(r1)) return;
+      const r2 = r1.value.addWorkItem(w1);
+      if (!isOk(r2)) return;
+      const r3 = r2.value.addWorkItem(w2);
+      if (!isOk(r3)) return;
+      const r4 = r3.value.addWorkItem(w3);
+      if (!isOk(r4)) return;
+
+      // w1 -> w2 -> w3
+      const r5 = r4.value.addDependency(w1.id, w2.id);
+      if (!isOk(r5)) return;
+      const r6 = r5.value.addDependency(w2.id, w3.id);
+      if (!isOk(r6)) return;
+
+      // w3 -> w1 would create transitive cycle
+      const result = r6.value.addDependency(w3.id, w1.id);
+      expect(isErr(result)).toBe(true);
+    });
+
+    it('should return blockers for a work item', () => {
+      const { plan, w1, w2 } = planWithTwoWorkItems();
+      // w1 depends on w2 (w2 blocks w1)
+      const r1 = plan.addDependency(w1.id, w2.id);
+      if (!isOk(r1)) return;
+
+      const blockers = r1.value.getBlockers(w1.id);
+      expect(blockers).toHaveLength(1);
+      expect(blockers[0]?.id.equals(w2.id)).toBe(true);
+    });
+
+    it('should return items blocked by a work item', () => {
+      const { plan, w1, w2 } = planWithTwoWorkItems();
+      // w1 depends on w2 (w2 blocks w1)
+      const r1 = plan.addDependency(w1.id, w2.id);
+      if (!isOk(r1)) return;
+
+      const blocked = r1.value.getBlockedBy(w2.id);
+      expect(blocked).toHaveLength(1);
+      expect(blocked[0]?.id.equals(w1.id)).toBe(true);
+    });
+
+    it('should remove dependency', () => {
+      const { plan, w1, w2 } = planWithTwoWorkItems();
+      const r1 = plan.addDependency(w1.id, w2.id);
+      if (!isOk(r1)) return;
+
+      const result = r1.value.removeDependency(w1.id, w2.id);
+      expect(isOk(result)).toBe(true);
+      if (isOk(result)) {
+        expect(result.value.dependencies).toHaveLength(0);
+      }
+    });
+
+    it('should reject removing non-existent dependency', () => {
+      const { plan, w1, w2 } = planWithTwoWorkItems();
+      const result = plan.removeDependency(w1.id, w2.id);
+      expect(isErr(result)).toBe(true);
+    });
+  });
+
+  describe('hierarchy queries', () => {
+    it('should traverse epic hierarchy', () => {
+      const root = createEpic();
+      const child1 = createEpic({ parentEpicRef: root.id });
+      const child2 = createEpic({ parentEpicRef: root.id });
+      const grandchild = createEpic({ parentEpicRef: child1.id });
+
+      const plan = Plan.create(createTestPlanProps());
+      const r1 = plan.addEpic(root);
+      if (!isOk(r1)) return;
+      const r2 = r1.value.addEpic(child1);
+      if (!isOk(r2)) return;
+      const r3 = r2.value.addEpic(child2);
+      if (!isOk(r3)) return;
+      const r4 = r3.value.addEpic(grandchild);
+      if (!isOk(r4)) return;
+
+      const hierarchy = r4.value.getEpicHierarchy(root.id);
+      expect(hierarchy).toHaveLength(3); // child1, child2, grandchild
+    });
+  });
+
+  describe('optimistic concurrency', () => {
+    it('should increment version on every mutation', () => {
+      const plan = Plan.create(createTestPlanProps({ version: 0 }));
+      expect(plan.version).toBe(0);
+
+      const epic = createEpic();
+      const r1 = plan.addEpic(epic);
+      expect(isOk(r1)).toBe(true);
+      if (!isOk(r1)) return;
+      expect(r1.value.version).toBe(1);
+
+      const workItem = createWorkItem(epic.id);
+      const r2 = r1.value.addWorkItem(workItem);
+      expect(isOk(r2)).toBe(true);
+      if (!isOk(r2)) return;
+      expect(r2.value.version).toBe(2);
+
+      const updated = r2.value.updateDetails({ description: 'Updated' });
+      expect(updated.version).toBe(3);
+    });
+
+    it('should increment version on linkRemote', () => {
+      const plan = Plan.create(createTestPlanProps({ version: 5 }));
+      const remoteRefResult = RemoteRef.create('gitlab', 'proj', '1');
+      if (!isOk(remoteRefResult)) return;
+
+      const updated = plan.linkRemote(remoteRefResult.value);
+      expect(updated.version).toBe(6);
+    });
+  });
+
+  describe('plan-level operations', () => {
+    it('should update title and description', () => {
+      const plan = Plan.create(createTestPlanProps());
+      const newTitle = createTitle('Updated Plan');
+      const updated = plan.updateDetails({
+        title: newTitle,
+        description: 'New desc',
+      });
+      expect(updated.title.value).toBe('Updated Plan');
+      expect(updated.description).toBe('New desc');
+    });
+
+    it('should link remote reference', () => {
+      const plan = Plan.create(createTestPlanProps());
+      const remoteRefResult = RemoteRef.create(
+        'github',
+        'my-repo',
+        'milestone-1',
+      );
+      if (!isOk(remoteRefResult)) return;
+
+      const updated = plan.linkRemote(remoteRefResult.value);
+      expect(updated.remoteRef?.provider).toBe('github');
+    });
+  });
+
+  describe('immutability', () => {
+    it('should not mutate original plan', () => {
+      const plan = Plan.create(createTestPlanProps());
+      const epic = createEpic();
+      const result = plan.addEpic(epic);
+      expect(isOk(result)).toBe(true);
+      expect(plan.epics).toHaveLength(0);
+    });
+  });
+});
