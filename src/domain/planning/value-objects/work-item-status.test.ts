@@ -78,6 +78,16 @@ describe('WorkItemStatus', () => {
       expect(WorkItemStatus.inProgress().canComplete).toBe(true);
     });
 
+    it('should allow fail from in_progress', () => {
+      expect(WorkItemStatus.inProgress().canFail).toBe(true);
+    });
+
+    it('should not allow fail from non-in_progress', () => {
+      expect(WorkItemStatus.draft().canFail).toBe(false);
+      expect(WorkItemStatus.ready().canFail).toBe(false);
+      expect(WorkItemStatus.completed().canFail).toBe(false);
+    });
+
     it('should allow cancel from non-terminal', () => {
       expect(WorkItemStatus.draft().canCancel).toBe(true);
       expect(WorkItemStatus.ready().canCancel).toBe(true);

@@ -20,23 +20,28 @@ describe('TaskRef', () => {
       }
     });
 
-    it('should reject non-UUID format', () => {
-      const result = TaskRef.create('not-a-uuid');
-      expect(isErr(result)).toBe(true);
-      if (isErr(result)) {
-        expect(result.error.code).toBe('INVALID_FORMAT');
+    it('should accept non-UUID format strings', () => {
+      const result = TaskRef.create('some-opaque-reference');
+      expect(isOk(result)).toBe(true);
+      if (isOk(result)) {
+        expect(result.value.value).toBe('some-opaque-reference');
       }
+    });
+
+    it('should reject whitespace-only string', () => {
+      const result = TaskRef.create('   ');
+      expect(isErr(result)).toBe(true);
     });
   });
 
   describe('fromString', () => {
-    it('should create from valid UUID string', () => {
+    it('should create from valid string', () => {
       const result = TaskRef.fromString('550e8400-e29b-41d4-a716-446655440000');
       expect(isOk(result)).toBe(true);
     });
 
-    it('should reject invalid string', () => {
-      const result = TaskRef.fromString('invalid');
+    it('should reject empty string', () => {
+      const result = TaskRef.fromString('');
       expect(isErr(result)).toBe(true);
     });
   });
