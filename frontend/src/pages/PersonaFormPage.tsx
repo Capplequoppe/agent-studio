@@ -18,8 +18,9 @@ import {
   subAgentsApi,
   tasksApi,
 } from '../api/client';
+import { CallbackFormSection } from '../components/CallbackFormSection';
 import { TaskStatusBadge } from '../components/TaskStatusBadge';
-import type { CreateIdentityRequest } from '../types';
+import type { CreateCallbackRequest, CreateIdentityRequest } from '../types';
 
 export function PersonaFormPage() {
   const { id } = useParams<{ id: string }>();
@@ -33,6 +34,7 @@ export function PersonaFormPage() {
     content: '',
     skillRefs: [],
     subAgentRefs: [],
+    defaultCallbacks: [],
   });
 
   const { data: existingPersona } = useQuery({
@@ -49,6 +51,12 @@ export function PersonaFormPage() {
   const { data: subAgents = [] } = useQuery({
     queryKey: ['subAgents'],
     queryFn: subAgentsApi.getAll,
+  });
+
+  // Fetch all identities for report_to callback target selection
+  const { data: allIdentities = [] } = useQuery({
+    queryKey: ['identities'],
+    queryFn: identitiesApi.getAll,
   });
 
   // Fetch tasks for this identity
@@ -80,6 +88,13 @@ export function PersonaFormPage() {
         content: existingPersona.content,
         skillRefs: existingPersona.skillRefs,
         subAgentRefs: existingPersona.subAgentRefs,
+        defaultCallbacks: existingPersona.defaultCallbacks.map((cb) => ({
+          type: cb.type,
+          webhookConfig: cb.webhookConfig,
+          reportToConfig: cb.reportToConfig,
+          triggerOnSuccess: cb.triggerOnSuccess,
+          triggerOnFailure: cb.triggerOnFailure,
+        })),
       });
     }
   }, [existingPersona]);
@@ -126,6 +141,13 @@ export function PersonaFormPage() {
       subAgentRefs: prev.subAgentRefs?.includes(subAgentId)
         ? prev.subAgentRefs.filter((id) => id !== subAgentId)
         : [...(prev.subAgentRefs || []), subAgentId],
+    }));
+  };
+
+  const handleCallbacksChange = (callbacks: CreateCallbackRequest[]) => {
+    setFormData((prev) => ({
+      ...prev,
+      defaultCallbacks: callbacks,
     }));
   };
 
@@ -259,6 +281,15 @@ export function PersonaFormPage() {
               </div>
             </div>
           )}
+
+          {/* Default Callbacks */}
+          <CallbackFormSection
+            callbacks={formData.defaultCallbacks || []}
+            onChange={handleCallbacksChange}
+            identities={allIdentities}
+            title="Default Callbacks"
+            description="These callbacks will apply to all tasks created for this persona"
+          />
 
           <div className="flex items-center gap-4 pt-4">
             <button

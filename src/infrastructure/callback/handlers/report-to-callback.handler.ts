@@ -1,23 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
+// biome-ignore lint/style/useImportType: NestJS DI requires the actual class, not just the type
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type {
   CallbackExecutionContext,
   CallbackHandler,
   CallbackHandlerResult,
 } from '../../../application/callback/callback-handler.js';
-import type {
-  TaskExecutionError,
-  TaskExecutorService,
-} from '../../../application/task/task-executor.service.js';
 import type { Callback } from '../../../domain/callback/callback.entity.js';
 import type { IdentityRepository } from '../../../domain/identity/identity.repository.js';
 import { isOk } from '../../../domain/shared/result.js';
+import { TaskCreatedEvent } from '../../../domain/task/events/index.js';
 import { createTask } from '../../../domain/task/task.factory.js';
 import type { TaskRepository } from '../../../domain/task/task.repository.js';
 import {
   IDENTITY_REPOSITORY,
   TASK_REPOSITORY,
 } from '../../persistence/persistence.constants.js';
-import { TASK_EXECUTOR_SERVICE } from '../../task/task.constants.js';
 
 const MAX_CHAIN_DEPTH = 10;
 
@@ -28,8 +26,7 @@ export class ReportToCallbackHandler implements CallbackHandler {
     private readonly taskRepository: TaskRepository,
     @Inject(IDENTITY_REPOSITORY)
     private readonly identityRepository: IdentityRepository,
-    @Inject(TASK_EXECUTOR_SERVICE)
-    private readonly taskExecutorService: TaskExecutorService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   canHandle(callback: Callback): boolean {
@@ -127,34 +124,22 @@ export class ReportToCallbackHandler implements CallbackHandler {
     // Save the task
     await this.taskRepository.save(newTask);
 
-    // Auto-start the task
-    const startResult = await this.taskExecutorService.startTask(newTask.id);
+    // Emit event for auto-starting the task (decoupled from TaskExecutorService)
+    this.eventEmitter.emit(
+      TaskCreatedEvent.eventName,
+      new TaskCreatedEvent(newTask.id, true),
+    );
 
-    if (this.isTaskExecutionError(startResult)) {
-      return {
-        success: false,
-        callbackId: callback.id.value,
-        callbackType: 'report_to',
-        message: `Task created but failed to start: ${startResult.message}`,
-        createdTaskId: newTask.id.value,
-      };
-    }
+    console.log(
+      `[ReportToCallbackHandler] Emitted ${TaskCreatedEvent.eventName} for task ${newTask.id.value} (auto-start: true)`,
+    );
 
     return {
       success: true,
       callbackId: callback.id.value,
       callbackType: 'report_to',
-      message: `Created and started task for identity ${targetIdentity.name.value}`,
+      message: `Created and queued task for identity ${targetIdentity.name.value}`,
       createdTaskId: newTask.id.value,
     };
-  }
-
-  private isTaskExecutionError(result: unknown): result is TaskExecutionError {
-    return (
-      typeof result === 'object' &&
-      result !== null &&
-      'type' in result &&
-      'message' in result
-    );
   }
 }

@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Play, Save, XCircle } from 'lucide-react';
+import { ArrowLeft, Bell, GitMerge, Link2, Play, Save, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { identitiesApi, tasksApi } from '../api/client';
+import { CallbackFormSection } from '../components/CallbackFormSection';
 import { TaskStatusBadge } from '../components/TaskStatusBadge';
-import type { TaskResultFormat } from '../types';
+import type {
+  CallbackMergeStrategy,
+  CreateCallbackRequest,
+  TaskResultFormat,
+} from '../types';
 
 export function TaskFormPage() {
   const { id } = useParams();
@@ -22,12 +27,16 @@ export function TaskFormPage() {
     priority: number;
     resultFormat: TaskResultFormat;
     identityRef: string;
+    callbacks: CreateCallbackRequest[];
+    callbackMergeStrategy: CallbackMergeStrategy;
   }>({
     title: '',
     prompt: '',
     priority: 5,
     resultFormat: 'text',
     identityRef: preselectedIdentityId,
+    callbacks: [],
+    callbackMergeStrategy: 'append',
   });
 
   const { data: task, isLoading: taskLoading } = useQuery({
@@ -49,6 +58,14 @@ export function TaskFormPage() {
         priority: task.priority,
         resultFormat: task.resultFormat,
         identityRef: task.identityRef,
+        callbacks: task.callbacks.map((cb) => ({
+          type: cb.type,
+          webhookConfig: cb.webhookConfig,
+          reportToConfig: cb.reportToConfig,
+          triggerOnSuccess: cb.triggerOnSuccess,
+          triggerOnFailure: cb.triggerOnFailure,
+        })),
+        callbackMergeStrategy: task.callbackMergeStrategy ?? 'append',
       });
     }
   }, [task]);
@@ -67,6 +84,8 @@ export function TaskFormPage() {
       prompt?: string;
       priority?: number;
       resultFormat?: TaskResultFormat;
+      callbacks?: CreateCallbackRequest[];
+      callbackMergeStrategy?: CallbackMergeStrategy;
     }) => tasksApi.update(id!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -93,15 +112,32 @@ export function TaskFormPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isNew) {
-      createMutation.mutate(formData);
+      createMutation.mutate({
+        title: formData.title,
+        prompt: formData.prompt,
+        priority: formData.priority,
+        resultFormat: formData.resultFormat,
+        identityRef: formData.identityRef,
+        callbacks: formData.callbacks.length > 0 ? formData.callbacks : undefined,
+        callbackMergeStrategy:
+          formData.callbacks.length > 0
+            ? formData.callbackMergeStrategy
+            : undefined,
+      });
     } else {
       updateMutation.mutate({
         title: formData.title,
         prompt: formData.prompt,
         priority: formData.priority,
         resultFormat: formData.resultFormat,
+        callbacks: formData.callbacks,
+        callbackMergeStrategy: formData.callbackMergeStrategy,
       });
     }
+  };
+
+  const handleCallbacksChange = (callbacks: CreateCallbackRequest[]) => {
+    setFormData((prev) => ({ ...prev, callbacks }));
   };
 
   if (taskLoading) {
@@ -119,6 +155,7 @@ export function TaskFormPage() {
     !isNew && (task?.status === 'pending' || task?.status === 'in_progress');
 
   const identity = identities.find((i) => i.id === formData.identityRef);
+  const identityCallbackCount = identity?.defaultCallbacks?.length ?? 0;
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -169,6 +206,23 @@ export function TaskFormPage() {
         )}
       </div>
 
+      {/* Chain Info (for callback-created tasks) */}
+      {task?.sourceTaskId && (
+        <div className="card p-4 mb-6 bg-purple-50 border-purple-200">
+          <div className="flex items-center gap-3">
+            <Link2 className="w-5 h-5 text-purple-500" />
+            <div>
+              <p className="text-sm font-medium text-purple-900">
+                Created by Callback Chain
+              </p>
+              <p className="text-xs text-purple-600">
+                Source Task: {task.sourceTaskId} • Chain Depth: {task.chainDepth}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="card p-6 space-y-6">
@@ -211,6 +265,9 @@ export function TaskFormPage() {
               {identities.map((identity) => (
                 <option key={identity.id} value={identity.id}>
                   {identity.name}
+                  {identity.defaultCallbacks?.length > 0
+                    ? ` (${identity.defaultCallbacks.length} default callbacks)`
+                    : ''}
                 </option>
               ))}
             </select>
@@ -308,6 +365,130 @@ export function TaskFormPage() {
               Detailed instructions for the AI to execute
             </p>
           </div>
+        </div>
+
+        {/* Callbacks Section */}
+        <div className="card p-6 space-y-6">
+          {/* Merge Strategy (only show if identity has default callbacks) */}
+          {identityCallbackCount > 0 && (
+            <div>
+              <label className="block text-sm font-medium text-surface-700 mb-2">
+                <GitMerge className="w-4 h-4 inline mr-2 text-purple-500" />
+                Callback Merge Strategy
+              </label>
+              <div className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="mergeStrategy"
+                    value="append"
+                    checked={formData.callbackMergeStrategy === 'append'}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        callbackMergeStrategy: e.target
+                          .value as CallbackMergeStrategy,
+                      })
+                    }
+                    disabled={!canEdit}
+                    className="w-4 h-4 text-primary-600 focus:ring-primary-500"
+                  />
+                  <span className="text-surface-700">Append</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="mergeStrategy"
+                    value="replace"
+                    checked={formData.callbackMergeStrategy === 'replace'}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        callbackMergeStrategy: e.target
+                          .value as CallbackMergeStrategy,
+                      })
+                    }
+                    disabled={!canEdit}
+                    className="w-4 h-4 text-primary-600 focus:ring-primary-500"
+                  />
+                  <span className="text-surface-700">Replace</span>
+                </label>
+              </div>
+              <p className="text-xs text-surface-500 mt-1">
+                {formData.callbackMergeStrategy === 'append' ? (
+                  <>
+                    Task callbacks will be added after the{' '}
+                    <span className="font-medium">
+                      {identityCallbackCount} identity default
+                      {identityCallbackCount === 1 ? '' : 's'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Task callbacks will{' '}
+                    <span className="font-medium">replace</span> the{' '}
+                    {identityCallbackCount} identity default
+                    {identityCallbackCount === 1 ? '' : 's'}
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+
+          {/* Identity Default Callbacks Preview */}
+          {identityCallbackCount > 0 &&
+            formData.callbackMergeStrategy === 'append' && (
+              <div className="p-4 bg-surface-50 rounded-xl border border-surface-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <Bell className="w-4 h-4 text-surface-500" />
+                  <span className="text-sm font-medium text-surface-700">
+                    Identity Default Callbacks
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {identity?.defaultCallbacks?.map((cb, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center gap-2 text-sm text-surface-600"
+                    >
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs font-medium ${
+                          cb.type === 'webhook'
+                            ? 'bg-blue-100 text-blue-700'
+                            : 'bg-purple-100 text-purple-700'
+                        }`}
+                      >
+                        {cb.type === 'webhook' ? 'Webhook' : 'Report To'}
+                      </span>
+                      <span className="truncate">
+                        {cb.type === 'webhook'
+                          ? cb.webhookConfig?.url
+                          : identities.find(
+                              (i) =>
+                                i.id === cb.reportToConfig?.targetIdentityId,
+                            )?.name || 'Unknown'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+          {/* Task-specific Callbacks */}
+          <CallbackFormSection
+            callbacks={formData.callbacks}
+            onChange={handleCallbacksChange}
+            identities={identities}
+            title="Task-Specific Callbacks"
+            description={
+              identityCallbackCount > 0
+                ? formData.callbackMergeStrategy === 'append'
+                  ? 'These callbacks will run after identity defaults'
+                  : 'These callbacks will replace identity defaults'
+                : 'Configure callbacks for this specific task'
+            }
+            disabled={!canEdit}
+          />
         </div>
 
         {/* Result/Error display for completed tasks */}

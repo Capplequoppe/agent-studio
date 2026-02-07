@@ -1,5 +1,4 @@
-import { forwardRef, Module } from '@nestjs/common';
-import { CallbackModule } from '../callback/callback.module.js';
+import { Module } from '@nestjs/common';
 import { DeployModule } from '../deploy/deploy.module.js';
 import { PersistenceModule } from '../persistence/persistence.module.js';
 import { SessionModule } from '../session/session.module.js';
@@ -15,6 +14,7 @@ import {
   TASK_EXECUTOR_SERVICE,
 } from './task.constants.js';
 import { TaskCompletionDetectorService } from './task-completion-detector.service.js';
+import { TaskEventListener } from './task-event.listener.js';
 import { TaskExecutorServiceImpl } from './task-executor.service.js';
 
 /**
@@ -33,12 +33,7 @@ const completionStrategyFactory = () => {
 };
 
 @Module({
-  imports: [
-    PersistenceModule,
-    DeployModule,
-    SessionModule,
-    forwardRef(() => CallbackModule),
-  ],
+  imports: [PersistenceModule, DeployModule, SessionModule],
   providers: [
     {
       provide: COMPLETION_STRATEGY,
@@ -52,6 +47,8 @@ const completionStrategyFactory = () => {
       provide: TASK_EXECUTOR_SERVICE,
       useClass: TaskExecutorServiceImpl,
     },
+    // Event listener for task created events (auto-start)
+    TaskEventListener,
   ],
   exports: [
     TASK_EXECUTOR_SERVICE,

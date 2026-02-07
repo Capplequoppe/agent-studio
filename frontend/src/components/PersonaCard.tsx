@@ -1,10 +1,11 @@
-import { Bot, ChevronRight, Sparkles, Trash2 } from 'lucide-react';
+import { Bell, Bot, ChevronRight, Sparkles, Trash2 } from 'lucide-react';
 import type { IdentityDto } from '../types';
 
 interface PersonaCardProps {
   persona: IdentityDto;
   skillCount: number;
   subAgentCount: number;
+  callbackCount: number;
   onView: () => void;
   onDelete: () => void;
 }
@@ -39,6 +40,7 @@ export function PersonaCard({
   persona,
   skillCount,
   subAgentCount,
+  callbackCount,
   onView,
   onDelete,
 }: PersonaCardProps) {
@@ -68,7 +70,7 @@ export function PersonaCard({
         </div>
 
         {/* Stats */}
-        <div className="flex gap-4 mb-4">
+        <div className="flex flex-wrap gap-3 mb-4">
           <div className="flex items-center gap-2 text-sm">
             <Sparkles className="w-4 h-4 text-amber-500" />
             <span className="text-surface-600">
@@ -83,6 +85,15 @@ export function PersonaCard({
               agents
             </span>
           </div>
+          {callbackCount > 0 && (
+            <div className="flex items-center gap-2 text-sm">
+              <Bell className="w-4 h-4 text-purple-500" />
+              <span className="text-surface-600">
+                <span className="font-semibold text-surface-900">{callbackCount}</span>{' '}
+                callback{callbackCount !== 1 ? 's' : ''}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Preview of content */}

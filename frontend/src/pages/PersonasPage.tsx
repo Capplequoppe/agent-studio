@@ -110,6 +110,7 @@ export function PersonasPage() {
               persona={identity}
               skillCount={getSkillCount(identity.skillRefs)}
               subAgentCount={getSubAgentCount(identity.subAgentRefs)}
+              callbackCount={identity.defaultCallbacks?.length ?? 0}
               onView={() => navigate(`/personas/${identity.id}`)}
               onDelete={() => {
                 if (

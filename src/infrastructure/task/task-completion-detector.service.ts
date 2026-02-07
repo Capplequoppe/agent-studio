@@ -1,8 +1,6 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
-import type {
-  CallbackExecutionContext,
-  CallbackExecutorService,
-} from '../../application/callback/callback-executor.service.js';
+import { Inject, Injectable } from '@nestjs/common';
+// biome-ignore lint/style/useImportType: NestJS DI requires the actual class, not just the type
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { SessionMessage } from '../../application/session/session.service.js';
 import type {
   CompletionDetectionContext,
@@ -12,18 +10,17 @@ import type {
   CompletionProcessingResult,
   TaskCompletionDetector,
 } from '../../application/task/task-completion-detector.js';
-import type { IdentityRepository } from '../../domain/identity/identity.repository.js';
 import type { SessionId } from '../../domain/session/value-objects/session-id.js';
 import { isOk } from '../../domain/shared/result.js';
+import {
+  TaskCompletedEvent,
+  TaskFailedEvent,
+} from '../../domain/task/events/index.js';
 import type { Task } from '../../domain/task/task.aggregate.js';
 import type { TaskRepository } from '../../domain/task/task.repository.js';
 import type { CompletionSignal } from '../../domain/task/value-objects/completion-signal.js';
 import type { TaskId } from '../../domain/task/value-objects/task-id.js';
-import { CALLBACK_EXECUTOR_SERVICE } from '../callback/callback.constants.js';
-import {
-  IDENTITY_REPOSITORY,
-  TASK_REPOSITORY,
-} from '../persistence/persistence.constants.js';
+import { TASK_REPOSITORY } from '../persistence/persistence.constants.js';
 import { COMPLETION_STRATEGY } from './task.constants.js';
 
 interface SessionState {
@@ -43,13 +40,9 @@ export class TaskCompletionDetectorService implements TaskCompletionDetector {
   constructor(
     @Inject(TASK_REPOSITORY)
     private readonly taskRepository: TaskRepository,
-    @Inject(IDENTITY_REPOSITORY)
-    private readonly identityRepository: IdentityRepository,
     @Inject(COMPLETION_STRATEGY)
     private readonly strategy: CompletionStrategy,
-    @Optional()
-    @Inject(CALLBACK_EXECUTOR_SERVICE)
-    private readonly callbackExecutor?: CallbackExecutorService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   registerSession(taskId: TaskId, sessionId: SessionId): void {
@@ -282,13 +275,8 @@ export class TaskCompletionDetectorService implements TaskCompletionDetector {
       // Persist the updated task
       await this.taskRepository.save(updatedTask);
 
-      // Execute callbacks asynchronously (don't block completion)
-      this.executeCallbacksAsync(updatedTask).catch((err) => {
-        console.error(
-          `[TaskCompletionDetector] Callback execution failed for task ${state.taskId.value}:`,
-          err,
-        );
-      });
+      // Emit event for callback processing (decoupled from this service)
+      this.emitTaskCompletionEvent(updatedTask);
 
       return {
         completed: true,
@@ -312,42 +300,23 @@ export class TaskCompletionDetectorService implements TaskCompletionDetector {
     }
   }
 
-  private async executeCallbacksAsync(task: Task): Promise<void> {
-    if (!this.callbackExecutor) {
-      return;
-    }
-
-    const identity = await this.identityRepository.findById(task.identityRef);
-    if (!identity) {
-      console.warn(
-        `[TaskCompletionDetector] Identity ${task.identityRef.value} not found for callback execution`,
+  private emitTaskCompletionEvent(task: Task): void {
+    if (task.status.isCompleted) {
+      this.eventEmitter.emit(
+        TaskCompletedEvent.eventName,
+        new TaskCompletedEvent(task, task.result),
       );
-      return;
+      console.log(
+        `[TaskCompletionDetector] Emitted ${TaskCompletedEvent.eventName} for task ${task.id.value}`,
+      );
+    } else if (task.status.isFailed) {
+      this.eventEmitter.emit(
+        TaskFailedEvent.eventName,
+        new TaskFailedEvent(task, task.error),
+      );
+      console.log(
+        `[TaskCompletionDetector] Emitted ${TaskFailedEvent.eventName} for task ${task.id.value}`,
+      );
     }
-
-    const status: 'completed' | 'failed' = task.status.isCompleted
-      ? 'completed'
-      : 'failed';
-
-    // Build chain path from source task chain
-    const chainPath: string[] = task.sourceTaskId
-      ? [task.sourceTaskId.value]
-      : [];
-
-    const context: CallbackExecutionContext = {
-      task,
-      identity,
-      result: task.result,
-      error: task.error,
-      status,
-      chainPath,
-    };
-
-    const result = await this.callbackExecutor.executeCallbacks(context);
-
-    console.log(
-      `[TaskCompletionDetector] Callback execution completed for task ${task.id.value}: ` +
-        `${result.successCount}/${result.totalCallbacks} succeeded`,
-    );
   }
 }

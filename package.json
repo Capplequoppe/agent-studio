@@ -7,7 +7,6 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
-    "start:old": "node dist/index.js",
     "build": "tsc",
     "lint": "biome lint .",
     "format": "biome format --write .",
@@ -30,6 +29,7 @@
     "@anthropic-ai/claude-agent-sdk": "^0.2.19",
     "@nestjs/common": "^11.1.12",
     "@nestjs/core": "^11.1.12",
+    "@nestjs/event-emitter": "^3.0.1",
     "@nestjs/platform-express": "^11.1.12",
     "@nestjs/swagger": "^11.2.5",
     "reflect-metadata": "^0.2.2",

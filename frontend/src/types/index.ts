@@ -11,6 +11,60 @@ export interface HookDto {
   prompt: string | undefined;
 }
 
+// Callback types
+export type CallbackType = 'webhook' | 'report_to';
+
+export interface WebhookConfigDto {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  retryCount: number;
+  timeoutMs: number;
+  includeResult: boolean;
+}
+
+export interface ReportToConfigDto {
+  targetIdentityId: string;
+  taskTitle: string;
+  taskPromptTemplate: string;
+  priority: number;
+}
+
+export interface CallbackDto {
+  id: string;
+  type: CallbackType;
+  webhookConfig?: WebhookConfigDto;
+  reportToConfig?: ReportToConfigDto;
+  triggerOnSuccess: boolean;
+  triggerOnFailure: boolean;
+}
+
+export interface CreateWebhookConfigRequest {
+  url: string;
+  method?: string;
+  headers?: Record<string, string>;
+  retryCount?: number;
+  timeoutMs?: number;
+  includeResult?: boolean;
+}
+
+export interface CreateReportToConfigRequest {
+  targetIdentityId: string;
+  taskTitle: string;
+  taskPromptTemplate: string;
+  priority?: number;
+}
+
+export interface CreateCallbackRequest {
+  type: CallbackType;
+  webhookConfig?: CreateWebhookConfigRequest;
+  reportToConfig?: CreateReportToConfigRequest;
+  triggerOnSuccess?: boolean;
+  triggerOnFailure?: boolean;
+}
+
+export type CallbackMergeStrategy = 'append' | 'replace';
+
 export interface IdentityDto {
   id: string;
   name: string;
@@ -18,6 +72,7 @@ export interface IdentityDto {
   content: string;
   subAgentRefs: string[];
   skillRefs: string[];
+  defaultCallbacks: CallbackDto[];
 }
 
 export interface SkillDto {
@@ -53,6 +108,7 @@ export interface CreateIdentityRequest {
   content: string;
   subAgentRefs?: string[];
   skillRefs?: string[];
+  defaultCallbacks?: CreateCallbackRequest[];
 }
 
 export interface CreateSkillRequest {
@@ -102,6 +158,10 @@ export interface TaskDto {
   createdAt: string;
   startedAt?: string;
   completedAt?: string;
+  callbacks: CallbackDto[];
+  callbackMergeStrategy?: CallbackMergeStrategy;
+  sourceTaskId?: string;
+  chainDepth: number;
 }
 
 export interface CreateTaskRequest {
@@ -110,6 +170,8 @@ export interface CreateTaskRequest {
   priority?: number;
   resultFormat?: TaskResultFormat;
   identityRef: string;
+  callbacks?: CreateCallbackRequest[];
+  callbackMergeStrategy?: CallbackMergeStrategy;
 }
 
 export interface UpdateTaskRequest {
@@ -117,6 +179,8 @@ export interface UpdateTaskRequest {
   prompt?: string;
   priority?: number;
   resultFormat?: TaskResultFormat;
+  callbacks?: CreateCallbackRequest[];
+  callbackMergeStrategy?: CallbackMergeStrategy;
 }
 
 export interface TaskExecutionResult {

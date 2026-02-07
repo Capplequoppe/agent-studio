@@ -1,7 +1,7 @@
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionMessage } from '../../application/session/session.service.js';
 import type { CompletionStrategy } from '../../application/task/completion-strategy.js';
-import type { IdentityRepository } from '../../domain/identity/identity.repository.js';
 import { SessionId } from '../../domain/session/value-objects/session-id.js';
 import { ok } from '../../domain/shared/result.js';
 import type { Task } from '../../domain/task/task.aggregate.js';
@@ -15,7 +15,7 @@ import { TaskCompletionDetectorService } from './task-completion-detector.servic
 describe('TaskCompletionDetectorService', () => {
   let detector: TaskCompletionDetectorService;
   let mockTaskRepository: TaskRepository;
-  let mockIdentityRepository: IdentityRepository;
+  let mockEventEmitter: EventEmitter2;
   let mockStrategy: CompletionStrategy;
   let taskId: TaskId;
   let sessionId: SessionId;
@@ -64,13 +64,9 @@ describe('TaskCompletionDetectorService', () => {
       delete: vi.fn(),
     };
 
-    mockIdentityRepository = {
-      findById: vi.fn(),
-      findByName: vi.fn(),
-      findAll: vi.fn(),
-      save: vi.fn(),
-      delete: vi.fn(),
-    };
+    mockEventEmitter = {
+      emit: vi.fn(),
+    } as unknown as EventEmitter2;
 
     mockStrategy = {
       name: 'test_strategy',
@@ -80,8 +76,8 @@ describe('TaskCompletionDetectorService', () => {
 
     detector = new TaskCompletionDetectorService(
       mockTaskRepository,
-      mockIdentityRepository,
       mockStrategy,
+      mockEventEmitter,
     );
   });
 

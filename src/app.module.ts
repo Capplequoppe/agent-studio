@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ApiModule } from './api/api.module.js';
 import { CallbackDomainModule } from './domain/callback/callback.module.js';
 import { HookDomainModule } from './domain/hook/hook.module.js';
@@ -15,6 +16,9 @@ import { TaskModule } from './infrastructure/task/task.module.js';
 
 @Module({
   imports: [
+    // Event system - must be first
+    EventEmitterModule.forRoot(),
+
     // Domain modules
     IdentityDomainModule,
     SkillDomainModule,

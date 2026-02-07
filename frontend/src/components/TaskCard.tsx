@@ -1,7 +1,9 @@
 import {
   ArrowUpRight,
+  Bell,
   Calendar,
   ChevronRight,
+  Link2,
   Play,
   Trash2,
   XCircle,
@@ -100,8 +102,19 @@ export function TaskCard({
           </div>
         )}
 
+        {/* Chain indicator */}
+        {task.sourceTaskId && (
+          <div className="flex items-center gap-2 text-xs text-purple-600 bg-purple-50 rounded-lg px-2 py-1 mb-3">
+            <Link2 className="w-3.5 h-3.5" />
+            <span>
+              Chain depth: {task.chainDepth} • From:{' '}
+              <span className="font-mono">{task.sourceTaskId.slice(0, 8)}...</span>
+            </span>
+          </div>
+        )}
+
         {/* Metadata */}
-        <div className="flex items-center gap-4 text-xs text-surface-500 mb-4">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-surface-500 mb-4">
           <div className="flex items-center gap-1">
             <Calendar className="w-3.5 h-3.5" />
             <span>Created {formatDate(task.createdAt)}</span>
@@ -117,6 +130,14 @@ export function TaskCard({
               <ArrowUpRight className="w-3.5 h-3.5" />
               <span className="font-mono text-xs">
                 {task.sessionRef.slice(0, 8)}...
+              </span>
+            </div>
+          )}
+          {task.callbacks.length > 0 && (
+            <div className="flex items-center gap-1 text-purple-600">
+              <Bell className="w-3.5 h-3.5" />
+              <span>
+                {task.callbacks.length} callback{task.callbacks.length !== 1 ? 's' : ''}
               </span>
             </div>
           )}
