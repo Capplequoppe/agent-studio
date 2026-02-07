@@ -1,6 +1,6 @@
 # Phase 2: Domain Entities & Aggregate
 
-## Status: Not Started
+## Status: Done
 
 ## Overview
 
@@ -12,13 +12,13 @@ Create the core domain entities (WorkItem, Epic) and the Plan aggregate root, al
 
 | Task | File | Description | Status |
 |------|------|-------------|--------|
-| 2.1 | `01-work-item-entity.md` | WorkItem entity | Not Started |
-| 2.2 | `02-epic-entity.md` | Epic entity | Not Started |
-| 2.3 | `03-plan-aggregate.md` | Plan aggregate root (with optimistic concurrency) | Not Started |
-| 2.4 | `04-plan-factory.md` | PlanFactory | Not Started |
-| 2.5 | `05-plan-repository.md` | PlanRepository interface | Not Started |
-| 2.6 | `06-domain-events.md` | Domain events | Not Started |
-| 2.7 | `07-planning-module.md` | Planning domain module | Not Started |
+| 2.1 | `01-work-item-entity.md` | WorkItem entity | Done |
+| 2.2 | `02-epic-entity.md` | Epic entity | Done |
+| 2.3 | `03-plan-aggregate.md` | Plan aggregate root (with optimistic concurrency) | Done |
+| 2.4 | `04-plan-factory.md` | PlanFactory | Done |
+| 2.5 | `05-plan-repository.md` | PlanRepository interface | Done |
+| 2.6 | `06-domain-events.md` | Domain events | Done |
+| 2.7 | `07-planning-module.md` | Planning domain module | Done |
 
 ## Dependencies
 

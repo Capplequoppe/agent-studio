@@ -40,7 +40,7 @@ WorkItem.start()
 | Phase | Name | Tasks | Description | Status |
 |-------|------|-------|-------------|--------|
 | 1 | Domain Value Objects | 9 | PlanId, EpicId, WorkItemId, TaskRef, WorkItemStatus, EpicStatus, WorkItemPriority, PlanTitle, RemoteRef, SyncMetadata, Dependency | Done |
-| 2 | Domain Entities & Aggregate | 7 | WorkItem entity, Epic entity, Plan aggregate root (with optimistic concurrency), PlanFactory, PlanRepository, domain events | Not Started |
+| 2 | Domain Entities & Aggregate | 7 | WorkItem entity, Epic entity, Plan aggregate root (with optimistic concurrency), PlanFactory, PlanRepository, domain events | Done |
 | 3 | Application Layer Ports | 5 | LocalPlanStorage, RemotePlanProvider, PlanSyncService, WorkItemTaskBridge, PlanOrchestratorService | Not Started |
 | 4 | Persistence Layer | 4 | PlanDto, PlanMapper, PlanJsonRepository (with version check), persistence module updates | Not Started |
 | 5 | Bridge & Event Listener | 5 | WorkItemTaskBridgeImpl (with title sanitization), PlanningEventListener, PlanOrchestratorServiceImpl, walking skeleton test | Not Started |
