@@ -47,7 +47,7 @@ WorkItem.start()
 | 6 | Local Markdown Storage | 2 | MarkdownPlanStorage (with path validation), MarkdownParser | Done |
 | 7 | Remote Providers | 4 | Config/secrets setup, RemoteProviderRegistry, GitLabPlanProvider, GitHubPlanProvider (with HTTP resilience) | Done |
 | 8 | Sync Service | 3 | Publish, Pull, Conflict Resolution (with per-entity save for atomicity) | Done |
-| 9 | Infrastructure Module | 1 | PlanningModule NestJS wiring (with feature flag), DI tokens | Not Started |
+| 9 | Infrastructure Module | 1 | PlanningModule NestJS wiring (with feature flag), DI tokens | Done |
 | 10 | API Layer | 6 | Controllers, DTOs, Mappers (with path validation on sync endpoints) | Not Started |
 | 11 | Integration & Wiring | 2 | AppModule updates, integration tests | Not Started |
 

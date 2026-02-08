@@ -14,11 +14,12 @@ Wire together all Planning infrastructure services in a NestJS module. This modu
 
 ## Acceptance Criteria
 
-- [ ] NestJS `@Module` decorator
-- [ ] Imports:
+- [x] NestJS `@Module` decorator
+- [x] Imports:
   - `PersistenceModule` (for PLAN_REPOSITORY)
   - `TaskModule` (for TASK_EXECUTOR_SERVICE)
-- [ ] Providers:
+  - `AppConfigModule` (for RemoteProviderConfigService)
+- [x] Providers:
   - `WORK_ITEM_TASK_BRIDGE` -> `WorkItemTaskBridgeImpl`
   - `PLAN_ORCHESTRATOR_SERVICE` -> `PlanOrchestratorServiceImpl`
   - `LOCAL_PLAN_STORAGE` -> `MarkdownPlanStorage`
@@ -27,12 +28,12 @@ Wire together all Planning infrastructure services in a NestJS module. This modu
   - `GitLabPlanProvider` (registered with registry)
   - `GitHubPlanProvider` (registered with registry)
   - `PlanningEventListener` (event subscriber)
-- [ ] Exports:
+- [x] Exports:
   - `PLAN_ORCHESTRATOR_SERVICE`
   - `LOCAL_PLAN_STORAGE`
   - `PLAN_SYNC_SERVICE`
   - `REMOTE_PROVIDER_REGISTRY`
-- [ ] Provider registration factory for registering providers with registry on module init
+- [x] Provider registration factory for registering providers with registry on module init
 
 ## Additional Notes
 
