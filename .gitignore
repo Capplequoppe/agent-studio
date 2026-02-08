@@ -28,5 +28,8 @@ pnpm-debug.log*
 .data/
 .deployments/
 
+# Test temp directories
+.test-tmp-plans/
+
 # Claude Code local settings
 .claude/settings.local.json
