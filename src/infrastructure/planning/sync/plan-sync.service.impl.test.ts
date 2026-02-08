@@ -735,6 +735,74 @@ describe('PlanSyncServiceImpl', () => {
       expect(mockProvider.pullEpic).not.toHaveBeenCalled();
     });
 
+    it('should save plan after each entity pull for atomicity', async () => {
+      const remoteRef1 = makeRemoteRef();
+      const remoteRef2 = unwrap(
+        RemoteRef.create(
+          'gitlab',
+          projectId,
+          '43',
+          'https://gitlab.example.com/milestones/2',
+        ),
+      );
+
+      const epic1 = createTestEpic({
+        syncMetadata: syncedMetadata(),
+        remoteRef: remoteRef1,
+      });
+      const epic2 = createTestEpic({
+        syncMetadata: syncedMetadata(),
+        remoteRef: remoteRef2,
+      });
+
+      const wiRemoteRef = makeWorkItemRemoteRef();
+      const workItem = createTestWorkItem(epic1.id, {
+        syncMetadata: syncedMetadata(),
+        remoteRef: wiRemoteRef,
+      });
+
+      const plan = createTestPlan({
+        epics: [epic1, epic2],
+        workItems: [workItem],
+      });
+
+      vi.mocked(mockRepository.findById).mockResolvedValue(plan);
+
+      vi.mocked(mockProvider.pullEpic)
+        .mockResolvedValueOnce(
+          ok({
+            title: 'Remote Epic 1',
+            description: 'Remote desc 1',
+            status: 'active',
+            remoteRef: remoteRef1,
+          }),
+        )
+        .mockResolvedValueOnce(
+          ok({
+            title: 'Remote Epic 2',
+            description: 'Remote desc 2',
+            status: 'active',
+            remoteRef: remoteRef2,
+          }),
+        );
+
+      vi.mocked(mockProvider.pullWorkItem).mockResolvedValue(
+        ok({
+          title: 'Remote WI',
+          description: 'Remote wi desc',
+          status: 'in_progress',
+          priority: 'high',
+          acceptanceCriteria: ['AC 1'],
+          remoteRef: wiRemoteRef,
+        }),
+      );
+
+      await syncService.pullFromRemote(plan.id, 'gitlab', projectId);
+
+      // Save should be called once per pulled entity (2 epics + 1 work item = 3)
+      expect(mockRepository.save).toHaveBeenCalledTimes(3);
+    });
+
     it('should return error when plan is not found', async () => {
       vi.mocked(mockRepository.findById).mockResolvedValue(null);
 

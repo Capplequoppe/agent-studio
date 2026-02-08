@@ -15,20 +15,20 @@ Implement the pull half of the `PlanSyncService` interface. Handles fetching rem
 
 ## Acceptance Criteria
 
-- [ ] Implements the `pullFromRemote` method of `PlanSyncService`
-- [ ] `pullFromRemote(planId, provider, projectId)`:
+- [x] Implements the `pullFromRemote` method of `PlanSyncService`
+- [x] `pullFromRemote(planId, provider, projectId)`:
   1. Load Plan and provider
   2. For each entity with RemoteRef: fetch current state from remote
   3. Compare SyncMetadata to detect conflicts (`hasConflict`)
   4. Apply non-conflicting remote changes to local Plan entities
   5. Collect conflicts for manual resolution (return in SyncResult)
-  6. **Per-entity save**: Save Plan after each batch of non-conflicting updates to avoid losing applied changes on later failure
-  7. Return SyncResult with counts (updated, conflicted, unchanged)
-- [ ] `sync(planId, provider, projectId)`:
+  6. **Per-entity save**: Save Plan after each entity update (both non-conflicting updates and conflict metadata storage) to avoid losing applied changes on later failure. This matches the atomicity pattern from publishToRemote.
+  7. Return SyncResult with counts (pulled, conflicts)
+- [x] `sync(planId, provider, projectId)`:
   1. Publish local changes first (delegates to `publishToRemote`)
   2. Pull remote changes (delegates to `pullFromRemote`)
   3. Return combined SyncResult
-- [ ] Tests with mocked remote providers
+- [x] Tests with mocked remote providers
 
 ## Test Cases
 
@@ -39,6 +39,7 @@ describe('PlanSyncServiceImpl - pull', () => {
   it('should apply non-conflicting changes')
   it('should not overwrite conflicting entities')
   it('should return conflict details in SyncResult')
+  it('should save plan after each entity pull for atomicity')
   describe('sync')
     it('should publish then pull')
     it('should return combined results')

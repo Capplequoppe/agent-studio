@@ -237,6 +237,7 @@ export class PlanSyncServiceImpl implements PlanSyncService {
           );
           if (conflictResult.ok) {
             plan = conflictResult.value;
+            await this.planRepository.save(plan);
           }
           continue;
         }
@@ -255,6 +256,7 @@ export class PlanSyncServiceImpl implements PlanSyncService {
         }
 
         plan = applyResult.value;
+        await this.planRepository.save(plan);
         pulled++;
       } catch (error) {
         this.logger.warn(
@@ -262,9 +264,6 @@ export class PlanSyncServiceImpl implements PlanSyncService {
         );
       }
     }
-
-    // Save after epics batch
-    await this.planRepository.save(plan);
 
     // Pull work items
     for (const workItem of plan.workItems) {
@@ -311,6 +310,7 @@ export class PlanSyncServiceImpl implements PlanSyncService {
           );
           if (conflictResult.ok) {
             plan = conflictResult.value;
+            await this.planRepository.save(plan);
           }
           continue;
         }
@@ -329,6 +329,7 @@ export class PlanSyncServiceImpl implements PlanSyncService {
         }
 
         plan = applyResult.value;
+        await this.planRepository.save(plan);
         pulled++;
       } catch (error) {
         this.logger.warn(
@@ -336,9 +337,6 @@ export class PlanSyncServiceImpl implements PlanSyncService {
         );
       }
     }
-
-    // Save after work items batch
-    await this.planRepository.save(plan);
 
     return ok({
       success: true,

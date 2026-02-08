@@ -47,7 +47,8 @@ if (!item) return;
 - Phase 6 Task 6.1: 64 tests (markdown parser)
 - Phase 6 Task 6.2: 31 tests (markdown plan storage)
 - Phase 7 total: 56 tests (config: 9, registry: 6, gitlab: 20, github: 21)
-- Full project: 958 tests across 81 files
+- Phase 8 total: 28 tests (publish: 10, pull: 7, sync: 3, conflict: 8)
+- Full project: 986 tests across 82 files
 
 ## MarkdownParser (Phase 6)
 - Pure functions (not a class) at `src/infrastructure/planning/local/markdown-parser.ts`
@@ -78,6 +79,16 @@ if (!item) return;
 - `pullPlan` is stubbed -- deferred to Phase 8 sync service
 - `RequestInfo` type not available in Node -- use `string | URL | Request` for fetch mock params
 - Acceptance criteria embedded in issue/milestone description via `## Acceptance Criteria` markdown section
+
+## Sync Service (Phase 8)
+- `PlanSyncServiceImpl` at `src/infrastructure/planning/sync/plan-sync.service.impl.ts`
+- Dependencies: `PlanRepository` (`PLAN_REPOSITORY`), `RemoteProviderRegistry` (`REMOTE_PROVIDER_REGISTRY`), `EventEmitter2`
+- `publishToRemote`: iterates epics then work items, skips entities without `hasLocalChanges`, saves after EACH entity (per-entity atomicity), emits `PlanSyncedEvent` if any published
+- `pullFromRemote`: iterates entities with `remoteRef`, uses `markRemotelyModified()` to detect conflicts, saves in batches (after all epics, after all work items)
+- `sync`: publishes first, then pulls, returns combined `SyncResult`
+- `resolveConflict`: finds entity by ID (epic or work item), validates `hasConflict`, 'local' marks synced, 'remote' fetches latest and applies
+- TypeScript strict mode: `findById` returns `Plan | null`, use `const loadedPlan = ...` then `let plan: Plan = loadedPlan` after null check to avoid type widening with `let`
+- Explicit type annotation `Result<Plan, DomainError>` needed on `updateEpic`/`updateWorkItem` calls inside loops to prevent circular inference (`TS7022`)
 
 ## Biome Lint
 - Pre-existing info: `noUselessConstructor` in `value-object.base.test.ts` (not worth fixing)
