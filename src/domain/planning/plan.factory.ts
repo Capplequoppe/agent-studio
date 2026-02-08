@@ -11,9 +11,7 @@ export interface CreatePlanInput {
   description: string;
 }
 
-export function createPlan(
-  input: CreatePlanInput,
-): Result<Plan, DomainError> {
+export function createPlan(input: CreatePlanInput): Result<Plan, DomainError> {
   const idResult = input.id ? PlanId.create(input.id) : ok(PlanId.generate());
   if (!idResult.ok) return idResult;
 
