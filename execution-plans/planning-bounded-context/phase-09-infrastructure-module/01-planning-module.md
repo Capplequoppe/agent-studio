@@ -39,7 +39,7 @@ Wire together all Planning infrastructure services in a NestJS module. This modu
 
 The remote providers should be conditionally registered based on environment variables (e.g., `GITLAB_TOKEN`, `GITHUB_TOKEN`) via `RemoteProviderConfig` from Task 7.0. If no token is configured, the provider is simply not registered in the registry.
 
-**Feature flag**: The entire PlanningModule should be conditionally activated via an environment variable `PLANNING_ENABLED=true` (default: `true`). When set to `false`, the module is not loaded and no Planning-related providers or controllers are registered. This enables safe rollback without code changes.
+**Feature flag**: ~~The entire PlanningModule should be conditionally activated via an environment variable `PLANNING_ENABLED=true`~~ **REMOVED** - Planning is a core feature of the application, not optional. The module uses standard `@Module` decorator without DynamicModule pattern for simplicity.
 
 ## DDD / Clean Architecture / SOLID
 

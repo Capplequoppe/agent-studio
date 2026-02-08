@@ -1,4 +1,4 @@
-import { type DynamicModule, Module, type OnModuleInit } from '@nestjs/common';
+import { Module, type OnModuleInit } from '@nestjs/common';
 import { AppConfigModule } from '../config/config.module.js';
 import type { RemoteProviderConfigService } from '../config/remote-provider.config.js';
 import { PersistenceModule } from '../persistence/persistence.module.js';
@@ -28,10 +28,48 @@ import { PlanSyncServiceImpl } from './sync/plan-sync.service.impl.js';
  * - MarkdownPlanStorage for local file persistence
  * - PlanSyncService for remote synchronization
  * - Remote providers (GitLab, GitHub) conditionally registered based on config
- *
- * Feature flag: Set PLANNING_ENABLED=false to disable this module entirely
  */
-@Module({})
+@Module({
+  imports: [PersistenceModule, TaskModule, AppConfigModule],
+  providers: [
+    // Bridge for cross-context communication (Planning <-> Task)
+    {
+      provide: WORK_ITEM_TASK_BRIDGE,
+      useClass: WorkItemTaskBridgeImpl,
+    },
+    // Orchestrator for plan operations
+    {
+      provide: PLAN_ORCHESTRATOR_SERVICE,
+      useClass: PlanOrchestratorServiceImpl,
+    },
+    // Local markdown storage
+    {
+      provide: LOCAL_PLAN_STORAGE,
+      useClass: MarkdownPlanStorage,
+    },
+    // Sync service for remote synchronization
+    {
+      provide: PLAN_SYNC_SERVICE,
+      useClass: PlanSyncServiceImpl,
+    },
+    // Remote provider registry
+    {
+      provide: REMOTE_PROVIDER_REGISTRY,
+      useClass: RemoteProviderRegistry,
+    },
+    // Remote providers (registered conditionally via onModuleInit)
+    GitLabPlanProvider,
+    GitHubPlanProvider,
+    // Event listener for task completion/failure events
+    PlanningEventListener,
+  ],
+  exports: [
+    PLAN_ORCHESTRATOR_SERVICE,
+    LOCAL_PLAN_STORAGE,
+    PLAN_SYNC_SERVICE,
+    REMOTE_PROVIDER_REGISTRY,
+  ],
+})
 export class PlanningModule implements OnModuleInit {
   constructor(
     private readonly providerRegistry: RemoteProviderRegistry,
@@ -54,68 +92,5 @@ export class PlanningModule implements OnModuleInit {
     if (this.configService.isGitHubConfigured) {
       this.providerRegistry.register(this.githubProvider);
     }
-  }
-
-  /**
-   * Static factory method to conditionally load the PlanningModule
-   * based on PLANNING_ENABLED environment variable (default: true)
-   */
-  static forRoot(): DynamicModule {
-    const isEnabled =
-      process.env.PLANNING_ENABLED !== 'false' &&
-      process.env.PLANNING_ENABLED !== '0';
-
-    if (!isEnabled) {
-      // Return empty module when feature is disabled
-      return {
-        module: PlanningModule,
-        providers: [],
-        exports: [],
-      };
-    }
-
-    // Return fully configured module when feature is enabled
-    return {
-      module: PlanningModule,
-      imports: [PersistenceModule, TaskModule, AppConfigModule],
-      providers: [
-        // Bridge for cross-context communication (Planning <-> Task)
-        {
-          provide: WORK_ITEM_TASK_BRIDGE,
-          useClass: WorkItemTaskBridgeImpl,
-        },
-        // Orchestrator for plan operations
-        {
-          provide: PLAN_ORCHESTRATOR_SERVICE,
-          useClass: PlanOrchestratorServiceImpl,
-        },
-        // Local markdown storage
-        {
-          provide: LOCAL_PLAN_STORAGE,
-          useClass: MarkdownPlanStorage,
-        },
-        // Sync service for remote synchronization
-        {
-          provide: PLAN_SYNC_SERVICE,
-          useClass: PlanSyncServiceImpl,
-        },
-        // Remote provider registry
-        {
-          provide: REMOTE_PROVIDER_REGISTRY,
-          useClass: RemoteProviderRegistry,
-        },
-        // Remote providers (registered conditionally via onModuleInit)
-        GitLabPlanProvider,
-        GitHubPlanProvider,
-        // Event listener for task completion/failure events
-        PlanningEventListener,
-      ],
-      exports: [
-        PLAN_ORCHESTRATOR_SERVICE,
-        LOCAL_PLAN_STORAGE,
-        PLAN_SYNC_SERVICE,
-        REMOTE_PROVIDER_REGISTRY,
-      ],
-    };
   }
 }
