@@ -12,7 +12,10 @@ import { SyncMetadata } from '../../../domain/planning/value-objects/sync-metada
 import { WorkItemId } from '../../../domain/planning/value-objects/work-item-id.js';
 import { WorkItemPriority } from '../../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../../domain/planning/value-objects/work-item-status.js';
-import { WorkItem } from '../../../domain/planning/work-item.entity.js';
+import {
+  WorkItem,
+  type WorkItemProps,
+} from '../../../domain/planning/work-item.entity.js';
 import {
   BusinessRuleError,
   type DomainError,
@@ -306,7 +309,7 @@ export class MarkdownPlanStorage implements LocalPlanStorage {
           return workItemStatusResult;
         }
 
-        const workItem = WorkItem.create({
+        const workItemProps: WorkItemProps = {
           id: WorkItemId.generate(),
           title: workItemTitleResult.value,
           description: parsedTask.description,
@@ -319,8 +322,19 @@ export class MarkdownPlanStorage implements LocalPlanStorage {
           acceptanceCriteria: [...parsedTask.acceptanceCriteria],
           createdAt: new Date(),
           updatedAt: new Date(),
-        });
+        };
 
+        // Conditionally add execution plan fields if present in parsed task
+        if (parsedTask.files !== undefined)
+          workItemProps.files = parsedTask.files;
+        if (parsedTask.testCases !== undefined)
+          workItemProps.testCases = parsedTask.testCases;
+        if (parsedTask.additionalNotes !== undefined)
+          workItemProps.additionalNotes = parsedTask.additionalNotes;
+        if (parsedTask.architectureNotes !== undefined)
+          workItemProps.architectureNotes = parsedTask.architectureNotes;
+
+        const workItem = WorkItem.create(workItemProps);
         workItems.push(workItem);
       }
     }

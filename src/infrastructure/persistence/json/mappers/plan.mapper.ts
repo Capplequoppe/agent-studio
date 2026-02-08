@@ -170,6 +170,10 @@ export function workItemToDto(workItem: WorkItem): WorkItemDto {
     remoteRef: workItem.remoteRef ? remoteRefToDto(workItem.remoteRef) : null,
     syncMetadata: syncMetadataToDto(workItem.syncMetadata),
     acceptanceCriteria: [...workItem.acceptanceCriteria],
+    files: workItem.files ? [...workItem.files] : null,
+    testCases: workItem.testCases ?? null,
+    additionalNotes: workItem.additionalNotes ?? null,
+    architectureNotes: workItem.architectureNotes ?? null,
     createdAt: workItem.createdAt.toISOString(),
     updatedAt: workItem.updatedAt.toISOString(),
   };
@@ -221,6 +225,12 @@ export function dtoToWorkItem(
     createdAt: new Date(dto.createdAt),
     updatedAt: new Date(dto.updatedAt),
   };
+
+  // Conditionally add execution plan fields to avoid assigning undefined
+  if (dto.files) props.files = [...dto.files];
+  if (dto.testCases) props.testCases = dto.testCases;
+  if (dto.additionalNotes) props.additionalNotes = dto.additionalNotes;
+  if (dto.architectureNotes) props.architectureNotes = dto.architectureNotes;
 
   return ok(WorkItem.create(props));
 }

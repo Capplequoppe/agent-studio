@@ -113,6 +113,10 @@ export class PlanningMapper {
       epicRef: workItem.epicRef.value,
       taskRef: workItem.taskRef?.value ?? null,
       acceptanceCriteria: workItem.acceptanceCriteria,
+      files: workItem.files ? [...workItem.files] : null,
+      testCases: workItem.testCases ?? null,
+      additionalNotes: workItem.additionalNotes ?? null,
+      architectureNotes: workItem.architectureNotes ?? null,
       remoteRef: workItem.remoteRef?.url ?? null,
       createdAt: workItem.createdAt,
       updatedAt: workItem.updatedAt,
@@ -125,14 +129,36 @@ export class PlanningMapper {
     priority: string;
     epicId: string;
     acceptanceCriteria: string[];
+    files?: string[];
+    testCases?: string;
+    additionalNotes?: string;
+    architectureNotes?: string;
   } {
-    return {
+    const result: {
+      title: string;
+      description: string;
+      priority: string;
+      epicId: string;
+      acceptanceCriteria: string[];
+      files?: string[];
+      testCases?: string;
+      additionalNotes?: string;
+      architectureNotes?: string;
+    } = {
       title: dto.title,
       description: dto.description,
       priority: dto.priority,
       epicId: dto.epicRef,
       acceptanceCriteria: dto.acceptanceCriteria,
     };
+    if (dto.files !== undefined && dto.files !== null) result.files = dto.files;
+    if (dto.testCases !== undefined && dto.testCases !== null)
+      result.testCases = dto.testCases;
+    if (dto.additionalNotes !== undefined && dto.additionalNotes !== null)
+      result.additionalNotes = dto.additionalNotes;
+    if (dto.architectureNotes !== undefined && dto.architectureNotes !== null)
+      result.architectureNotes = dto.architectureNotes;
+    return result;
   }
 
   static updateWorkItemRequestToDomain(dto: UpdateWorkItemRequestDto): {
@@ -140,18 +166,32 @@ export class PlanningMapper {
     description?: string;
     priority?: string;
     acceptanceCriteria?: string[];
+    files?: string[] | null;
+    testCases?: string | null;
+    additionalNotes?: string | null;
+    architectureNotes?: string | null;
   } {
     const result: {
       title?: string;
       description?: string;
       priority?: string;
       acceptanceCriteria?: string[];
+      files?: string[] | null;
+      testCases?: string | null;
+      additionalNotes?: string | null;
+      architectureNotes?: string | null;
     } = {};
     if (dto.title !== undefined) result.title = dto.title;
     if (dto.description !== undefined) result.description = dto.description;
     if (dto.priority !== undefined) result.priority = dto.priority;
     if (dto.acceptanceCriteria !== undefined)
       result.acceptanceCriteria = dto.acceptanceCriteria;
+    if (dto.files !== undefined) result.files = dto.files;
+    if (dto.testCases !== undefined) result.testCases = dto.testCases;
+    if (dto.additionalNotes !== undefined)
+      result.additionalNotes = dto.additionalNotes;
+    if (dto.architectureNotes !== undefined)
+      result.architectureNotes = dto.architectureNotes;
     return result;
   }
 

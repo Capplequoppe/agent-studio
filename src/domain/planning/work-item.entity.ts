@@ -21,6 +21,10 @@ export interface WorkItemProps {
   remoteRef: RemoteRef | undefined;
   syncMetadata: SyncMetadata;
   acceptanceCriteria: string[];
+  files?: string[];
+  testCases?: string;
+  additionalNotes?: string;
+  architectureNotes?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +39,10 @@ export class WorkItem extends Entity<WorkItemId> {
   private readonly _remoteRef: RemoteRef | undefined;
   private readonly _syncMetadata: SyncMetadata;
   private readonly _acceptanceCriteria: readonly string[];
+  private readonly _files: readonly string[] | undefined;
+  private readonly _testCases: string | undefined;
+  private readonly _additionalNotes: string | undefined;
+  private readonly _architectureNotes: string | undefined;
   private readonly _createdAt: Date;
   private readonly _updatedAt: Date;
 
@@ -49,6 +57,10 @@ export class WorkItem extends Entity<WorkItemId> {
     this._remoteRef = props.remoteRef;
     this._syncMetadata = props.syncMetadata;
     this._acceptanceCriteria = [...props.acceptanceCriteria];
+    this._files = props.files ? [...props.files] : undefined;
+    this._testCases = props.testCases;
+    this._additionalNotes = props.additionalNotes;
+    this._architectureNotes = props.architectureNotes;
     this._createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
   }
@@ -87,6 +99,22 @@ export class WorkItem extends Entity<WorkItemId> {
 
   get acceptanceCriteria(): readonly string[] {
     return this._acceptanceCriteria;
+  }
+
+  get files(): readonly string[] | undefined {
+    return this._files;
+  }
+
+  get testCases(): string | undefined {
+    return this._testCases;
+  }
+
+  get additionalNotes(): string | undefined {
+    return this._additionalNotes;
+  }
+
+  get architectureNotes(): string | undefined {
+    return this._architectureNotes;
   }
 
   get createdAt(): Date {
@@ -240,6 +268,10 @@ export class WorkItem extends Entity<WorkItemId> {
     description?: string;
     priority?: WorkItemPriority;
     acceptanceCriteria?: string[];
+    files?: string[];
+    testCases?: string;
+    additionalNotes?: string;
+    architectureNotes?: string;
   }): Result<WorkItem, BusinessRuleError> {
     if (!this._status.isDraft && !this._status.isReady) {
       return err(
@@ -250,18 +282,43 @@ export class WorkItem extends Entity<WorkItemId> {
       );
     }
 
-    return ok(
-      new WorkItem({
-        ...this.toProps(),
-        title: props.title ?? this._title,
-        description: props.description ?? this._description,
-        priority: props.priority ?? this._priority,
-        acceptanceCriteria: props.acceptanceCriteria ?? [
-          ...this._acceptanceCriteria,
-        ],
-        updatedAt: new Date(),
-      }),
-    );
+    const updatedProps: WorkItemProps = {
+      ...this.toProps(),
+      title: props.title ?? this._title,
+      description: props.description ?? this._description,
+      priority: props.priority ?? this._priority,
+      acceptanceCriteria: props.acceptanceCriteria ?? [
+        ...this._acceptanceCriteria,
+      ],
+      updatedAt: new Date(),
+    };
+
+    // Conditionally add execution plan fields to avoid assigning undefined
+    if (props.files !== undefined) {
+      updatedProps.files = props.files;
+    } else if (this._files) {
+      updatedProps.files = [...this._files];
+    }
+
+    if (props.testCases !== undefined) {
+      updatedProps.testCases = props.testCases;
+    } else if (this._testCases) {
+      updatedProps.testCases = this._testCases;
+    }
+
+    if (props.additionalNotes !== undefined) {
+      updatedProps.additionalNotes = props.additionalNotes;
+    } else if (this._additionalNotes) {
+      updatedProps.additionalNotes = this._additionalNotes;
+    }
+
+    if (props.architectureNotes !== undefined) {
+      updatedProps.architectureNotes = props.architectureNotes;
+    } else if (this._architectureNotes) {
+      updatedProps.architectureNotes = this._architectureNotes;
+    }
+
+    return ok(new WorkItem(updatedProps));
   }
 
   linkRemote(remoteRef: RemoteRef): WorkItem {
@@ -281,7 +338,7 @@ export class WorkItem extends Entity<WorkItemId> {
   }
 
   private toProps(): WorkItemProps {
-    return {
+    const props: WorkItemProps = {
       id: this._id,
       title: this._title,
       description: this._description,
@@ -295,5 +352,14 @@ export class WorkItem extends Entity<WorkItemId> {
       createdAt: this._createdAt,
       updatedAt: this._updatedAt,
     };
+
+    // Conditionally add execution plan fields to avoid assigning undefined
+    if (this._files) props.files = [...this._files];
+    if (this._testCases) props.testCases = this._testCases;
+    if (this._additionalNotes) props.additionalNotes = this._additionalNotes;
+    if (this._architectureNotes)
+      props.architectureNotes = this._architectureNotes;
+
+    return props;
   }
 }

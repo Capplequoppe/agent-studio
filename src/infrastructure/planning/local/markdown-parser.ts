@@ -42,6 +42,10 @@ export interface ParsedTaskFile {
   description: string;
   acceptanceCriteria: string[];
   status: string;
+  files?: string[];
+  testCases?: string;
+  architectureNotes?: string;
+  additionalNotes?: string;
 }
 
 // ── Status mapping ───────────────────────────────────────────────────
@@ -302,13 +306,26 @@ export function parseTaskFile(content: string): ParsedTaskFile {
   // Determine status from acceptance criteria checkboxes
   const status = deriveStatusFromCriteria(acSection);
 
-  return {
+  // Extract new optional sections
+  const files = extractFilesSection(content);
+  const testCases = extractSection(content, 'Test Cases');
+  const architectureNotes = extractSection(content, 'Architecture Notes');
+  const additionalNotes = extractSection(content, 'Additional Notes');
+
+  const result: ParsedTaskFile = {
     taskNumber,
     title,
     description,
     acceptanceCriteria,
     status,
   };
+
+  if (files !== undefined) result.files = files;
+  if (testCases) result.testCases = testCases;
+  if (architectureNotes) result.architectureNotes = architectureNotes;
+  if (additionalNotes) result.additionalNotes = additionalNotes;
+
+  return result;
 }
 
 function parseAcceptanceCriteria(section: string): string[] {
@@ -326,6 +343,24 @@ function parseAcceptanceCriteria(section: string): string[] {
   }
 
   return criteria;
+}
+
+function extractFilesSection(content: string): string[] | undefined {
+  const section = extractSection(content, 'Files');
+  if (!section) return undefined;
+
+  const files: string[] = [];
+  const lines = section.split('\n');
+
+  for (const line of lines) {
+    const match = /^\s*-\s+`?([^`]+)`?\s*$/.exec(line);
+    const captured = match?.[1];
+    if (captured) {
+      files.push(captured.trim());
+    }
+  }
+
+  return files.length > 0 ? files : undefined;
 }
 
 function deriveStatusFromCriteria(acSection: string): string {
@@ -456,6 +491,31 @@ export function generateTaskFile(
   }
 
   lines.push('');
+
+  // Add Files section if present
+  if (workItem.files && workItem.files.length > 0) {
+    lines.push('## Files', '');
+    for (const file of workItem.files) {
+      lines.push(`- \`${file}\``);
+    }
+    lines.push('');
+  }
+
+  // Add Test Cases section if present
+  if (workItem.testCases) {
+    lines.push('## Test Cases', '', workItem.testCases, '');
+  }
+
+  // Add Additional Notes section if present
+  if (workItem.additionalNotes) {
+    lines.push('## Additional Notes', '', workItem.additionalNotes, '');
+  }
+
+  // Add Architecture Notes section if present
+  if (workItem.architectureNotes) {
+    lines.push('## Architecture Notes', '', workItem.architectureNotes, '');
+  }
+
   return lines.join('\n');
 }
 

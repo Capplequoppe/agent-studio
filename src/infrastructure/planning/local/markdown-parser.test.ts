@@ -9,7 +9,10 @@ import { SyncMetadata } from '../../../domain/planning/value-objects/sync-metada
 import { WorkItemId } from '../../../domain/planning/value-objects/work-item-id.js';
 import { WorkItemPriority } from '../../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../../domain/planning/value-objects/work-item-status.js';
-import { WorkItem } from '../../../domain/planning/work-item.entity.js';
+import {
+  WorkItem,
+  type WorkItemProps,
+} from '../../../domain/planning/work-item.entity.js';
 import {
   epicStatusToMarkdown,
   generatePhaseDirectoryName,
@@ -62,7 +65,7 @@ function createWorkItem(overrides: {
   status?: WorkItemStatus;
   acceptanceCriteria?: string[];
 }): WorkItem {
-  return WorkItem.create({
+  const props: WorkItemProps = {
     id: WorkItemId.generate(),
     title: createPlanTitle(overrides.title),
     description: overrides.description ?? `Description for ${overrides.title}`,
@@ -75,7 +78,8 @@ function createWorkItem(overrides: {
     acceptanceCriteria: overrides.acceptanceCriteria ?? [],
     createdAt: new Date('2025-01-01'),
     updatedAt: new Date('2025-01-01'),
-  });
+  };
+  return WorkItem.create(props);
 }
 
 function createPlan(overrides?: {
@@ -640,6 +644,239 @@ describe('MarkdownParser', () => {
       expect(result.acceptanceCriteria).toHaveLength(0);
       expect(result.status).toBe('Not Started');
     });
+
+    it('should parse Files section with backticks', () => {
+      const content = [
+        '# Task 1.1: Create Files',
+        '',
+        '## Title',
+        '',
+        'Create Files',
+        '',
+        '## Description',
+        '',
+        'Create some files.',
+        '',
+        '## Acceptance Criteria',
+        '',
+        '- [ ] Files created',
+        '',
+        '## Files',
+        '',
+        '- `src/domain/plan.ts`',
+        '- `src/domain/epic.ts`',
+        '- `src/domain/work-item.ts`',
+        '',
+      ].join('\n');
+
+      const result = parseTaskFile(content);
+
+      expect(result.files).toBeDefined();
+      expect(result.files).toHaveLength(3);
+      expect(result.files?.[0]).toBe('src/domain/plan.ts');
+      expect(result.files?.[1]).toBe('src/domain/epic.ts');
+      expect(result.files?.[2]).toBe('src/domain/work-item.ts');
+    });
+
+    it('should parse Files section without backticks', () => {
+      const content = [
+        '# Task 1.1: Create Files',
+        '',
+        '## Title',
+        '',
+        'Create Files',
+        '',
+        '## Description',
+        '',
+        'Create some files.',
+        '',
+        '## Acceptance Criteria',
+        '',
+        '- [ ] Files created',
+        '',
+        '## Files',
+        '',
+        '- src/domain/plan.ts',
+        '- src/domain/epic.ts',
+        '',
+      ].join('\n');
+
+      const result = parseTaskFile(content);
+
+      expect(result.files).toBeDefined();
+      expect(result.files).toHaveLength(2);
+      expect(result.files?.[0]).toBe('src/domain/plan.ts');
+      expect(result.files?.[1]).toBe('src/domain/epic.ts');
+    });
+
+    it('should parse Test Cases section', () => {
+      const content = [
+        '# Task 2.1: Write Tests',
+        '',
+        '## Title',
+        '',
+        'Write Tests',
+        '',
+        '## Description',
+        '',
+        'Write unit tests.',
+        '',
+        '## Acceptance Criteria',
+        '',
+        '- [ ] Tests written',
+        '',
+        '## Test Cases',
+        '',
+        'Test that entity IDs validate UUID format',
+        'Test that factory creates valid entities',
+        '',
+      ].join('\n');
+
+      const result = parseTaskFile(content);
+
+      expect(result.testCases).toBeDefined();
+      expect(result.testCases).toContain(
+        'Test that entity IDs validate UUID format',
+      );
+      expect(result.testCases).toContain(
+        'Test that factory creates valid entities',
+      );
+    });
+
+    it('should parse Architecture Notes section', () => {
+      const content = [
+        '# Task 3.1: Build API',
+        '',
+        '## Title',
+        '',
+        'Build API',
+        '',
+        '## Description',
+        '',
+        'Build the API layer.',
+        '',
+        '## Acceptance Criteria',
+        '',
+        '- [ ] API built',
+        '',
+        '## Architecture Notes',
+        '',
+        'Requires domain layer to be complete',
+        'Needs DTO mappers implemented',
+        '',
+      ].join('\n');
+
+      const result = parseTaskFile(content);
+
+      expect(result.architectureNotes).toBeDefined();
+      expect(result.architectureNotes).toContain(
+        'Requires domain layer to be complete',
+      );
+      expect(result.architectureNotes).toContain(
+        'Needs DTO mappers implemented',
+      );
+    });
+
+    it('should parse Additional Notes section', () => {
+      const content = [
+        '# Task 4.1: Complex Task',
+        '',
+        '## Title',
+        '',
+        'Complex Task',
+        '',
+        '## Description',
+        '',
+        'A complex task.',
+        '',
+        '## Acceptance Criteria',
+        '',
+        '- [ ] Task done',
+        '',
+        '## Additional Notes',
+        '',
+        'Remember to handle edge cases',
+        'Consider performance implications',
+        '',
+      ].join('\n');
+
+      const result = parseTaskFile(content);
+
+      expect(result.additionalNotes).toBeDefined();
+      expect(result.additionalNotes).toContain('Remember to handle edge cases');
+      expect(result.additionalNotes).toContain(
+        'Consider performance implications',
+      );
+    });
+
+    it('should parse all new sections together', () => {
+      const content = [
+        '# Task 5.1: Full Featured Task',
+        '',
+        '## Title',
+        '',
+        'Full Featured Task',
+        '',
+        '## Description',
+        '',
+        'A task with all sections.',
+        '',
+        '## Acceptance Criteria',
+        '',
+        '- [ ] All sections present',
+        '',
+        '## Files',
+        '',
+        '- `src/file1.ts`',
+        '- `src/file2.ts`',
+        '',
+        '## Test Cases',
+        '',
+        'Test the main functionality',
+        '',
+        '## Architecture Notes',
+        '',
+        'Depends on task 4.1',
+        '',
+        '## Additional Notes',
+        '',
+        'Important implementation notes',
+        '',
+      ].join('\n');
+
+      const result = parseTaskFile(content);
+
+      expect(result.files).toHaveLength(2);
+      expect(result.testCases).toBeDefined();
+      expect(result.architectureNotes).toBeDefined();
+      expect(result.additionalNotes).toBeDefined();
+    });
+
+    it('should handle missing new sections gracefully', () => {
+      const content = [
+        '# Task 1.1: Basic Task',
+        '',
+        '## Title',
+        '',
+        'Basic Task',
+        '',
+        '## Description',
+        '',
+        'A basic task without new sections.',
+        '',
+        '## Acceptance Criteria',
+        '',
+        '- [ ] Task complete',
+        '',
+      ].join('\n');
+
+      const result = parseTaskFile(content);
+
+      expect(result.files).toBeUndefined();
+      expect(result.testCases).toBeUndefined();
+      expect(result.architectureNotes).toBeUndefined();
+      expect(result.additionalNotes).toBeUndefined();
+    });
   });
 
   // ── generateRootReadme ──────────────────────────────────────────
@@ -888,6 +1125,160 @@ describe('MarkdownParser', () => {
       // Description section should be present but empty
       expect(markdown).toContain('## Acceptance Criteria');
     });
+
+    it('should generate Files section when files are present', () => {
+      const epicId = EpicId.generate();
+      const props: WorkItemProps = {
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Task with Files'),
+        description: 'A task with files',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.medium(),
+        epicRef: epicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: ['AC1'],
+        files: ['src/domain/plan.ts', 'src/domain/epic.ts'],
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      };
+      const wi = WorkItem.create(props);
+
+      const markdown = generateTaskFile(wi, '1.1');
+
+      expect(markdown).toContain('## Files');
+      expect(markdown).toContain('- `src/domain/plan.ts`');
+      expect(markdown).toContain('- `src/domain/epic.ts`');
+    });
+
+    it('should generate Test Cases section when present', () => {
+      const epicId = EpicId.generate();
+      const props: WorkItemProps = {
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Task with Tests'),
+        description: 'A task with test cases',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.medium(),
+        epicRef: epicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: ['AC1'],
+        testCases: 'Test that entity validates correctly\nTest edge cases',
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      };
+      const wi = WorkItem.create(props);
+
+      const markdown = generateTaskFile(wi, '2.1');
+
+      expect(markdown).toContain('## Test Cases');
+      expect(markdown).toContain('Test that entity validates correctly');
+      expect(markdown).toContain('Test edge cases');
+    });
+
+    it('should generate Architecture Notes section from architectureNotes', () => {
+      const epicId = EpicId.generate();
+      const props: WorkItemProps = {
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Task with Architecture Notes'),
+        description: 'A task with dependencies',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.medium(),
+        epicRef: epicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: ['AC1'],
+        architectureNotes:
+          'Requires task 1.1 to be complete\nDepends on domain layer',
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      };
+      const wi = WorkItem.create(props);
+
+      const markdown = generateTaskFile(wi, '3.1');
+
+      expect(markdown).toContain('## Architecture Notes');
+      expect(markdown).toContain('Requires task 1.1 to be complete');
+      expect(markdown).toContain('Depends on domain layer');
+    });
+
+    it('should generate Additional Notes section from additionalNotes', () => {
+      const epicId = EpicId.generate();
+      const props: WorkItemProps = {
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Task with Additional Notes'),
+        description: 'A task with notes',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.medium(),
+        epicRef: epicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: ['AC1'],
+        additionalNotes: 'Important: handle edge cases\nConsider performance',
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      };
+      const wi = WorkItem.create(props);
+
+      const markdown = generateTaskFile(wi, '4.1');
+
+      expect(markdown).toContain('## Additional Notes');
+      expect(markdown).toContain('Important: handle edge cases');
+      expect(markdown).toContain('Consider performance');
+    });
+
+    it('should generate all new sections together', () => {
+      const epicId = EpicId.generate();
+      const wi = WorkItem.create({
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Full Featured Task'),
+        description: 'A task with all sections',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.medium(),
+        epicRef: epicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: ['All sections present'],
+        files: ['src/file1.ts', 'src/file2.ts'],
+        testCases: 'Test the main functionality',
+        additionalNotes: 'Implementation notes',
+        architectureNotes: 'Depends on task 3.1',
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      });
+
+      const markdown = generateTaskFile(wi, '5.1');
+
+      expect(markdown).toContain('## Files');
+      expect(markdown).toContain('- `src/file1.ts`');
+      expect(markdown).toContain('## Test Cases');
+      expect(markdown).toContain('Test the main functionality');
+      expect(markdown).toContain('## Architecture Notes');
+      expect(markdown).toContain('Depends on task 3.1');
+      expect(markdown).toContain('## Additional Notes');
+      expect(markdown).toContain('Implementation notes');
+    });
+
+    it('should not generate new sections when not present', () => {
+      const epicId = EpicId.generate();
+      const wi = createWorkItem({
+        title: 'Basic Task',
+        epicRef: epicId,
+        acceptanceCriteria: ['AC1'],
+      });
+
+      const markdown = generateTaskFile(wi, '1.1');
+
+      expect(markdown).not.toContain('## Files');
+      expect(markdown).not.toContain('## Test Cases');
+      expect(markdown).not.toContain('## Architecture Notes');
+      expect(markdown).not.toContain('## Additional Notes');
+    });
   });
 
   // ── Path generation helpers ─────────────────────────────────────
@@ -1083,6 +1474,93 @@ describe('MarkdownParser', () => {
 
       expect(parsed.title).toBe('Minimal Plan');
       expect(parsed.description).toBe('');
+    });
+
+    it('should preserve Files section through round-trip', () => {
+      const epicId = EpicId.generate();
+      const props: WorkItemProps = {
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Task with Files'),
+        description: 'Create domain files',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.medium(),
+        epicRef: epicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: ['Files created'],
+        files: ['src/domain/plan.ts', 'src/domain/epic.ts'],
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      };
+      const wi = WorkItem.create(props);
+
+      const generated = generateTaskFile(wi, '1.1');
+      const parsed = parseTaskFile(generated);
+
+      expect(parsed.files).toBeDefined();
+      expect(parsed.files).toHaveLength(2);
+      expect(parsed.files?.[0]).toBe('src/domain/plan.ts');
+      expect(parsed.files?.[1]).toBe('src/domain/epic.ts');
+    });
+
+    it('should preserve all new sections through round-trip', () => {
+      const epicId = EpicId.generate();
+      const wi = WorkItem.create({
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Full Featured Task'),
+        description: 'A comprehensive task',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.medium(),
+        epicRef: epicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: ['All sections work', 'Round-trip is successful'],
+        files: ['src/file1.ts', 'src/file2.ts', 'src/file3.ts'],
+        testCases:
+          'Test with valid input\nTest with edge cases\nTest with invalid input',
+        additionalNotes:
+          'Remember to handle errors gracefully\nConsider performance implications',
+        architectureNotes:
+          'Requires domain layer (task 1.1)\nDepends on infrastructure (task 2.1)',
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      });
+
+      const generated = generateTaskFile(wi, '3.2');
+      const parsed = parseTaskFile(generated);
+
+      expect(parsed.taskNumber).toBe('3.2');
+      expect(parsed.title).toBe('Full Featured Task');
+      expect(parsed.description).toBe('A comprehensive task');
+      expect(parsed.acceptanceCriteria).toHaveLength(2);
+
+      expect(parsed.files).toBeDefined();
+      expect(parsed.files).toHaveLength(3);
+      expect(parsed.files?.[0]).toBe('src/file1.ts');
+      expect(parsed.files?.[1]).toBe('src/file2.ts');
+      expect(parsed.files?.[2]).toBe('src/file3.ts');
+
+      expect(parsed.testCases).toBeDefined();
+      expect(parsed.testCases).toContain('Test with valid input');
+      expect(parsed.testCases).toContain('Test with edge cases');
+
+      expect(parsed.architectureNotes).toBeDefined();
+      expect(parsed.architectureNotes).toContain(
+        'Requires domain layer (task 1.1)',
+      );
+      expect(parsed.architectureNotes).toContain(
+        'Depends on infrastructure (task 2.1)',
+      );
+
+      expect(parsed.additionalNotes).toBeDefined();
+      expect(parsed.additionalNotes).toContain(
+        'Remember to handle errors gracefully',
+      );
+      expect(parsed.additionalNotes).toContain(
+        'Consider performance implications',
+      );
     });
   });
 });

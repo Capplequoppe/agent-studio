@@ -22,7 +22,6 @@ import type { IdentityId } from '../../domain/identity/value-objects/identity-id
 import { Epic } from '../../domain/planning/epic.entity.js';
 import { Plan } from '../../domain/planning/plan.aggregate.js';
 import type { PlanRepository } from '../../domain/planning/plan.repository.js';
-import { Dependency } from '../../domain/planning/value-objects/dependency.js';
 import { EpicId } from '../../domain/planning/value-objects/epic-id.js';
 import { EpicStatus } from '../../domain/planning/value-objects/epic-status.js';
 import { PlanId } from '../../domain/planning/value-objects/plan-id.js';
@@ -583,6 +582,124 @@ describe('Planning Integration', () => {
       expect(imported.epics).toHaveLength(0);
       expect(imported.workItems).toHaveLength(0);
       expect(imported.dependencies).toHaveLength(0);
+    });
+
+    it('should preserve execution plan metadata through markdown round-trip', async () => {
+      // Create epic
+      const epic = Epic.create({
+        id: EpicId.generate(),
+        title: createPlanTitle('Phase 1: Domain Layer'),
+        description: 'Implement domain entities and value objects',
+        status: EpicStatus.active(),
+        order: 0,
+        parentEpicRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      });
+
+      // Create work item with all execution plan fields
+      const workItem = WorkItem.create({
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Entity ID Value Objects'),
+        description: 'Create PlanId, EpicId, WorkItemId value objects',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.high(),
+        epicRef: epic.id,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: [
+          'PlanId created with UUID validation',
+          'EpicId created with UUID validation',
+          'WorkItemId created with UUID validation',
+        ],
+        files: [
+          'src/domain/planning/value-objects/plan-id.ts',
+          'src/domain/planning/value-objects/epic-id.ts',
+          'src/domain/planning/value-objects/work-item-id.ts',
+        ],
+        testCases: `\`\`\`typescript
+describe("PlanId", () => {
+  it("should create valid PlanId from UUID", () => {
+    const result = PlanId.create(validUuid);
+    expect(result.ok).toBe(true);
+  });
+});
+\`\`\``,
+        additionalNotes:
+          'Follow the same pattern as task-id.ts for consistency',
+        architectureNotes:
+          '**Value Object Pattern**: Immutable, equality by value, validation in factory',
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+      });
+
+      // Create plan with work item
+      const originalPlan = Plan.create({
+        id: PlanId.generate(),
+        title: createPlanTitle('Planning Bounded Context'),
+        description: 'Implement the planning bounded context with DDD',
+        epics: [epic],
+        workItems: [workItem],
+        dependencies: [],
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        createdAt: new Date('2025-01-01'),
+        updatedAt: new Date('2025-01-01'),
+        version: 0,
+      });
+
+      // Export to markdown
+      await storage.save(originalPlan, tmpDir);
+
+      // Import from markdown
+      const importResult = await storage.load(tmpDir);
+      expect(importResult.ok).toBe(true);
+      const importedPlan = unwrap(importResult) as Plan;
+
+      // Find the imported work item
+      const importedWorkItem = importedPlan.workItems.find(
+        (wi) => wi.title.value === 'Entity ID Value Objects',
+      );
+      expect(importedWorkItem).toBeDefined();
+      if (!importedWorkItem) return;
+
+      // Verify files preserved
+      expect(importedWorkItem.files).toBeDefined();
+      expect(importedWorkItem.files).toHaveLength(3);
+      expect(importedWorkItem.files).toEqual([
+        'src/domain/planning/value-objects/plan-id.ts',
+        'src/domain/planning/value-objects/epic-id.ts',
+        'src/domain/planning/value-objects/work-item-id.ts',
+      ]);
+
+      // Verify testCases preserved
+      expect(importedWorkItem.testCases).toBeDefined();
+      expect(importedWorkItem.testCases).toContain('describe("PlanId"');
+      expect(importedWorkItem.testCases).toContain(
+        'should create valid PlanId from UUID',
+      );
+
+      // Verify additionalNotes preserved
+      expect(importedWorkItem.additionalNotes).toBeDefined();
+      expect(importedWorkItem.additionalNotes).toBe(
+        'Follow the same pattern as task-id.ts for consistency',
+      );
+
+      // Verify architectureNotes preserved
+      expect(importedWorkItem.architectureNotes).toBeDefined();
+      expect(importedWorkItem.architectureNotes).toContain('Value Object');
+      expect(importedWorkItem.architectureNotes).toContain('Immutable');
+
+      // Verify other work item properties still preserved
+      expect(importedWorkItem.description).toBe(
+        'Create PlanId, EpicId, WorkItemId value objects',
+      );
+      expect(importedWorkItem.acceptanceCriteria).toHaveLength(3);
+      // Note: Priority defaults to medium on import (not preserved in markdown format)
+      expect(importedWorkItem.priority.isMedium).toBe(true);
     });
   });
 

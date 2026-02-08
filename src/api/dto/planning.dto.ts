@@ -111,6 +111,47 @@ export class WorkItemResponseDto {
   @IsString({ each: true })
   acceptanceCriteria!: string[];
 
+  @ApiPropertyOptional({
+    description: 'List of related file paths',
+    example: ['src/components/Button.tsx', 'src/components/Input.tsx'],
+    type: [String],
+    nullable: true,
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  files?: string[] | null;
+
+  @ApiPropertyOptional({
+    description: 'Test cases for the work item',
+    example: 'Test with valid input\nTest with edge cases\nTest error handling',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  testCases?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Additional notes for implementation',
+    example: 'Consider performance implications\nHandle edge cases carefully',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  additionalNotes?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Architecture and dependency notes',
+    example: 'Depends on task 1.1\nRequires domain layer completion',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  architectureNotes?: string | null;
+
   @ApiProperty({
     description: 'The remote reference for the work item',
     example: 'main',
@@ -456,6 +497,47 @@ export class CreateWorkItemRequestDto {
   @IsArray()
   @IsString({ each: true })
   acceptanceCriteria!: string[];
+
+  @ApiPropertyOptional({
+    description: 'List of related file paths',
+    example: ['src/components/Button.tsx', 'src/components/Input.tsx'],
+    type: [String],
+    nullable: true,
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  files?: string[] | null;
+
+  @ApiPropertyOptional({
+    description: 'Test cases for the work item',
+    example: 'Test with valid input\nTest with edge cases\nTest error handling',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  testCases?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Additional notes for implementation',
+    example: 'Consider performance implications\nHandle edge cases carefully',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  additionalNotes?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Architecture and dependency notes',
+    example: 'Depends on task 1.1\nRequires domain layer completion',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  architectureNotes?: string | null;
 }
 
 export class UpdateWorkItemRequestDto {
@@ -498,6 +580,47 @@ export class UpdateWorkItemRequestDto {
   @IsString({ each: true })
   @IsOptional()
   acceptanceCriteria?: string[];
+
+  @ApiPropertyOptional({
+    description: 'List of related file paths',
+    example: ['src/components/Button.tsx', 'src/components/Input.tsx'],
+    type: [String],
+    nullable: true,
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  files?: string[] | null;
+
+  @ApiPropertyOptional({
+    description: 'Test cases for the work item',
+    example: 'Test with valid input\nTest with edge cases\nTest error handling',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  testCases?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Additional notes for implementation',
+    example: 'Consider performance implications\nHandle edge cases carefully',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  additionalNotes?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Architecture and dependency notes',
+    example: 'Depends on task 1.1\nRequires domain layer completion',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  architectureNotes?: string | null;
 }
 
 // Dependency DTOs

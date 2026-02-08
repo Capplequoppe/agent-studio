@@ -41,6 +41,10 @@ export interface WorkItemDto {
   remoteRef: RemoteRefDto | null;
   syncMetadata: SyncMetadataDto;
   acceptanceCriteria: string[];
+  files: string[] | null;
+  testCases: string | null;
+  additionalNotes: string | null;
+  architectureNotes: string | null;
   createdAt: string;
   updatedAt: string;
 }
