@@ -1,6 +1,6 @@
 # Phase 6: Local Markdown Storage
 
-## Status: In Progress
+## Status: Done
 
 ## Overview
 
@@ -11,7 +11,7 @@ Implement local file-based storage of Plans as markdown directory trees, compati
 | Task | File | Description | Status |
 |------|------|-------------|--------|
 | 6.1 | `01-markdown-parser.md` | MarkdownParser for reading plan directories | Done |
-| 6.2 | `02-markdown-plan-storage.md` | MarkdownPlanStorage implementing LocalPlanStorage | Not Started |
+| 6.2 | `02-markdown-plan-storage.md` | MarkdownPlanStorage implementing LocalPlanStorage | Done |
 
 ## Dependencies
 

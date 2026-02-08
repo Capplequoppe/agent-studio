@@ -15,22 +15,22 @@ Implement the `LocalPlanStorage` interface that reads and writes Plans as markdo
 
 ## Acceptance Criteria
 
-- [ ] Implements `LocalPlanStorage` interface
-- [ ] `save(plan, basePath)`:
+- [x] Implements `LocalPlanStorage` interface
+- [x] `save(plan, basePath)`:
   - Creates directory structure: `basePath/README.md`, `basePath/phase-NN-slug/README.md`, `basePath/phase-NN-slug/NN-task-slug.md`
   - Phase directories ordered by epic order
   - Task files numbered by position
   - Cleans up old files matching the naming pattern (`NN-*.md`, `phase-NN-*/`) that are not in the current plan. Does **not** delete unrecognized files (e.g., user-created notes) to prevent accidental data loss.
-- [ ] **Path validation**: All `basePath` parameters must be validated to prevent path traversal attacks. Reject paths containing `..`, absolute paths outside the project root, and paths pointing to sensitive directories. Implement a `validateBasePath(basePath: string)` guard.
-- [ ] `load(basePath)`:
+- [x] **Path validation**: All `basePath` parameters must be validated to prevent path traversal attacks. Reject paths containing `..`, absolute paths outside the project root, and paths pointing to sensitive directories. Implement a `validateBasePath(basePath: string)` guard.
+- [x] `load(basePath)`:
   - Reads directory structure
   - Parses README.md and task files
   - Reconstitutes Plan aggregate
   - Returns `Result<Plan, DomainError>`
-- [ ] `exists(basePath)`: checks if directory and README.md exist
-- [ ] `delete(basePath)`: removes directory recursively
-- [ ] Directory name slugification from titles
-- [ ] Tests use temporary directories
+- [x] `exists(basePath)`: checks if directory and README.md exist
+- [x] `delete(basePath)`: removes directory recursively
+- [x] Directory name slugification from titles
+- [x] Tests use temporary directories
 
 ## Test Cases
 
