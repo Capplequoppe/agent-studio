@@ -15,6 +15,20 @@ export class EntityNotFoundError extends PersistenceError {
   }
 }
 
+export class ConcurrentModificationError extends PersistenceError {
+  constructor(
+    public readonly entityType: string,
+    public readonly entityId: string,
+    public readonly expectedVersion: number,
+    public readonly actualVersion: number,
+  ) {
+    super(
+      `${entityType} with id "${entityId}" was modified concurrently (expected version ${expectedVersion}, found ${actualVersion})`,
+    );
+    this.name = 'ConcurrentModificationError';
+  }
+}
+
 export class MappingError extends PersistenceError {
   constructor(
     public readonly entityType: string,
