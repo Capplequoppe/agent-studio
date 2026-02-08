@@ -15,21 +15,21 @@ Implement a utility class that handles parsing and generating markdown files for
 
 ## Acceptance Criteria
 
-- [ ] Parsing capabilities:
+- [x] Parsing capabilities:
   - `parseRootReadme(content: string)`: Extract plan title, description from root README.md
   - `parsePhaseReadme(content: string)`: Extract epic title, description, status from phase README.md
   - `parseTaskFile(content: string)`: Extract work item title, description, status, acceptance criteria from task markdown
   - `parseStatusTable(content: string)`: Extract status from markdown table rows
-- [ ] Generation capabilities:
+- [x] Generation capabilities:
   - `generateRootReadme(plan: Plan)`: Generate root README.md content
   - `generatePhaseReadme(epic: Epic, workItems: WorkItem[])`: Generate phase README.md
   - `generateTaskFile(workItem: WorkItem)`: Generate individual task markdown file
-- [ ] Handles the execution-plans skill format:
+- [x] Handles the execution-plans skill format:
   - Root `README.md` with plan overview and phase table
   - Phase subdirectories with `README.md` and numbered task files
   - Task files structured as GitHub issues
-- [ ] Robust parsing (handles missing sections gracefully)
-- [ ] Tests verify parsing and generation independently and as round-trips
+- [x] Robust parsing (handles missing sections gracefully)
+- [x] Tests verify parsing and generation independently and as round-trips
 
 ## Test Cases
 

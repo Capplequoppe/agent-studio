@@ -44,7 +44,7 @@ WorkItem.start()
 | 3 | Application Layer Ports | 6 | LocalPlanStorage, RemotePlanProvider, PlanSyncService, WorkItemTaskBridge, PlanOrchestratorService | Done |
 | 4 | Persistence Layer | 4 | PlanDto, PlanMapper, PlanJsonRepository (with version check), persistence module updates | Done |
 | 5 | Bridge & Event Listener | 5 | WorkItemTaskBridgeImpl (with title sanitization), PlanningEventListener, PlanOrchestratorServiceImpl, walking skeleton test | Done |
-| 6 | Local Markdown Storage | 2 | MarkdownPlanStorage (with path validation), MarkdownParser | Not Started |
+| 6 | Local Markdown Storage | 2 | MarkdownPlanStorage (with path validation), MarkdownParser | In Progress |
 | 7 | Remote Providers | 4 | Config/secrets setup, RemoteProviderRegistry, GitLabPlanProvider, GitHubPlanProvider (with HTTP resilience) | Not Started |
 | 8 | Sync Service | 3 | Publish, Pull, Conflict Resolution (with per-entity save for atomicity) | Not Started |
 | 9 | Infrastructure Module | 1 | PlanningModule NestJS wiring (with feature flag), DI tokens | Not Started |
