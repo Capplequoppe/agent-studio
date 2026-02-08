@@ -1,4 +1,8 @@
 export { IdentityController } from './identity.controller.js';
+export { PlanController } from './plan.controller.js';
+export { PlanEpicsController } from './plan-epics.controller.js';
+export { PlanSyncController } from './plan-sync.controller.js';
+export { PlanWorkItemsController } from './plan-work-items.controller.js';
 export { SkillController } from './skill.controller.js';
 export { SkillHooksController } from './skill-hooks.controller.js';
 export { SubAgentController } from './subagent.controller.js';
