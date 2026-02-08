@@ -1,6 +1,6 @@
 # Phase 5: Bridge & Event Listener
 
-## Status: Not Started
+## Status: Done
 
 ## Overview
 
@@ -10,11 +10,11 @@ Implement the bridge that connects WorkItems to the Task system, the event liste
 
 | Task | File | Description | Status |
 |------|------|-------------|--------|
-| 5.1 | `01-planning-constants.md` | DI tokens for planning infrastructure | Not Started |
-| 5.2 | `02-work-item-task-bridge-impl.md` | WorkItemTaskBridge implementation | Not Started |
-| 5.3 | `03-planning-event-listener.md` | PlanningEventListener | Not Started |
-| 5.4 | `04-plan-orchestrator-impl.md` | PlanOrchestratorService implementation | Not Started |
-| 5.5 | `05-walking-skeleton-test.md` | Walking skeleton integration test | Not Started |
+| 5.1 | `01-planning-constants.md` | DI tokens for planning infrastructure | Done |
+| 5.2 | `02-work-item-task-bridge-impl.md` | WorkItemTaskBridge implementation | Done |
+| 5.3 | `03-planning-event-listener.md` | PlanningEventListener | Done |
+| 5.4 | `04-plan-orchestrator-impl.md` | PlanOrchestratorService implementation | Done |
+| 5.5 | `05-walking-skeleton-test.md` | Walking skeleton integration test | Done |
 
 ## Dependencies
 
@@ -27,7 +27,7 @@ Implement the bridge that connects WorkItems to the Task system, the event liste
 - `src/infrastructure/planning/bridge/work-item-task-bridge.impl.ts` + test
 - `src/infrastructure/planning/planning-event.listener.ts` + test
 - `src/infrastructure/planning/plan-orchestrator.service.impl.ts` + test
-- `src/infrastructure/planning/__tests__/walking-skeleton.integration.test.ts`
+- `src/infrastructure/planning/planning.walking-skeleton.test.ts`
 
 ## Verification
 
