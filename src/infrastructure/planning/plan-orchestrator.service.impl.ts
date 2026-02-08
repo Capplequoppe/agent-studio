@@ -7,6 +7,7 @@ import type {
   CreatePlanInput,
   PlanOrchestratorService,
   UpdateEpicInput,
+  UpdatePlanInput,
   UpdateWorkItemInput,
 } from '../../application/planning/plan-orchestrator.service.js';
 import type { WorkItemTaskBridge } from '../../application/planning/work-item-task-bridge.js';
@@ -69,6 +70,39 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
 
   async getAllPlans(): Promise<Plan[]> {
     return this.planRepository.findAll();
+  }
+
+  async updatePlan(
+    planId: PlanId,
+    input: UpdatePlanInput,
+  ): Promise<Result<Plan, DomainError>> {
+    const plan = await this.planRepository.findById(planId);
+    if (!plan) {
+      return err(new AggregateNotFoundError('Plan', planId.value));
+    }
+
+    // Validate title if provided
+    let titleResult: PlanTitle | undefined;
+    if (input.title) {
+      const titleValidation = PlanTitle.create(input.title);
+      if (!isOk(titleValidation)) {
+        return titleValidation;
+      }
+      titleResult = titleValidation.value;
+    }
+
+    // Build update object conditionally for exactOptionalPropertyTypes
+    const updateProps: { title?: PlanTitle; description?: string } = {};
+    if (titleResult) updateProps.title = titleResult;
+    if (input.description !== undefined)
+      updateProps.description = input.description;
+
+    // Update plan details
+    const updatedPlan = plan.updateDetails(updateProps);
+
+    await this.planRepository.save(updatedPlan);
+
+    return ok(updatedPlan);
   }
 
   async deletePlan(planId: PlanId): Promise<void> {

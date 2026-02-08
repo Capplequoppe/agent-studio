@@ -2,11 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import type { Epic } from '../../domain/planning/epic.entity.js';
 import type { Plan } from '../../domain/planning/plan.aggregate.js';
+import type { Dependency } from '../../domain/planning/value-objects/dependency.js';
 import type { WorkItem } from '../../domain/planning/work-item.entity.js';
 import {
   type CreateEpicRequestDto,
   type CreatePlanRequestDto,
   type CreateWorkItemRequestDto,
+  DependencyResponseDto,
   EpicResponseDto,
   PlanResponseDto,
   type UpdateEpicRequestDto,
@@ -23,6 +25,13 @@ export class PlanningMapper {
       title: plan.title.value,
       description: plan.description,
       remoteRef: plan.remoteRef?.url ?? null,
+      epics: plan.epics.map((epic) => PlanningMapper.epicToResponseDto(epic)),
+      workItems: plan.workItems.map((workItem) =>
+        PlanningMapper.workItemToResponseDto(workItem),
+      ),
+      dependencies: plan.dependencies.map((dependency) =>
+        PlanningMapper.dependencyToResponseDto(dependency),
+      ),
       createdAt: plan.createdAt,
       updatedAt: plan.updatedAt,
     });
@@ -144,5 +153,14 @@ export class PlanningMapper {
     if (dto.acceptanceCriteria !== undefined)
       result.acceptanceCriteria = dto.acceptanceCriteria;
     return result;
+  }
+
+  static dependencyToResponseDto(
+    dependency: Dependency,
+  ): DependencyResponseDto {
+    return plainToInstance(DependencyResponseDto, {
+      fromId: dependency.fromId,
+      toId: dependency.toId,
+    });
   }
 }

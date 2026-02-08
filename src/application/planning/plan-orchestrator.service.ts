@@ -12,6 +12,11 @@ export interface CreatePlanInput {
   description: string;
 }
 
+export interface UpdatePlanInput {
+  title?: string;
+  description?: string;
+}
+
 export interface AddEpicInput {
   id?: string;
   title: string;
@@ -44,6 +49,10 @@ export interface UpdateWorkItemInput {
 
 export interface PlanOrchestratorService {
   createPlan(input: CreatePlanInput): Promise<Result<Plan, DomainError>>;
+  updatePlan(
+    planId: PlanId,
+    input: UpdatePlanInput,
+  ): Promise<Result<Plan, DomainError>>;
   getPlan(planId: PlanId): Promise<Plan | null>;
   getAllPlans(): Promise<Plan[]>;
   deletePlan(planId: PlanId): Promise<void>;

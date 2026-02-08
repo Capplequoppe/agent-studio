@@ -107,7 +107,7 @@ export class PlanController {
   @ApiNotFoundResponse({ description: 'Plan not found' })
   async update(
     @Param('id') id: string,
-    @Body() _dto: UpdatePlanRequestDto,
+    @Body() dto: UpdatePlanRequestDto,
   ): Promise<PlanResponseDto> {
     const planIdResult = PlanId.create(id);
     if (!planIdResult.ok) {
@@ -117,12 +117,17 @@ export class PlanController {
       );
     }
 
-    // For now we'll just return an error since update is not in the interface
-    // but we could implement a specific updatePlan method if needed
-    throw new HttpException(
-      'Plan update not implemented',
-      HttpStatus.NOT_IMPLEMENTED,
+    const planInput = PlanningMapper.updatePlanRequestToDomain(dto);
+    const result = await this.planOrchestratorService.updatePlan(
+      planIdResult.value,
+      planInput,
     );
+
+    if (!isOk(result)) {
+      throw new HttpException(result.error.message, HttpStatus.BAD_REQUEST);
+    }
+
+    return PlanningMapper.planToResponseDto(result.value);
   }
 
   @Delete(':id')

@@ -5,8 +5,14 @@ import { TaskModule } from '../infrastructure/task/task.module.js';
 import { IdentityController } from './controllers/identity.controller.js';
 import { PlanController } from './controllers/plan.controller.js';
 import { PlanEpicsController } from './controllers/plan-epics.controller.js';
-import { PlanSyncController } from './controllers/plan-sync.controller.js';
-import { PlanWorkItemsController } from './controllers/plan-work-items.controller.js';
+import {
+  PlanExportImportController,
+  PlanSyncController,
+} from './controllers/plan-sync.controller.js';
+import {
+  PlanDependenciesController,
+  PlanWorkItemsController,
+} from './controllers/plan-work-items.controller.js';
 import { SessionController } from './controllers/session.controller.js';
 import { SkillController } from './controllers/skill.controller.js';
 import { SkillHooksController } from './controllers/skill-hooks.controller.js';
@@ -21,7 +27,9 @@ import { TaskController } from './controllers/task.controller.js';
     PlanController,
     PlanEpicsController,
     PlanWorkItemsController,
+    PlanDependenciesController,
     PlanSyncController,
+    PlanExportImportController,
     SkillController,
     SkillHooksController,
     SubAgentController,

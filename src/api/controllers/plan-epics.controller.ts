@@ -245,4 +245,154 @@ export class PlanEpicsController {
       throw new HttpException(result.error.message, HttpStatus.NOT_FOUND);
     }
   }
+
+  @Post(':id/activate')
+  @ApiOperation({
+    summary: 'Activate an epic',
+    description: 'Transition an epic from planned to active status',
+  })
+  @ApiOkResponse({
+    description: 'Epic activated successfully',
+    type: EpicResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Epic not found' })
+  async activate(
+    @Param('planId') planId: string,
+    @Param('id') id: string,
+  ): Promise<EpicResponseDto> {
+    const planIdResult = PlanId.create(planId);
+    if (!planIdResult.ok) {
+      throw new HttpException(
+        planIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const epicIdResult = EpicId.create(id);
+    if (!epicIdResult.ok) {
+      throw new HttpException(
+        epicIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const result = await this.planOrchestratorService.activateEpic(
+      planIdResult.value,
+      epicIdResult.value,
+    );
+    if (!isOk(result)) {
+      throw new HttpException(result.error.message, HttpStatus.BAD_REQUEST);
+    }
+
+    const updatedPlan = result.value;
+    const activatedEpic = updatedPlan.getEpic(epicIdResult.value);
+    if (!activatedEpic) {
+      throw new HttpException(
+        'Epic not found after activation',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+
+    return PlanningMapper.epicToResponseDto(activatedEpic);
+  }
+
+  @Post(':id/complete')
+  @ApiOperation({
+    summary: 'Complete an epic',
+    description: 'Mark an epic as completed',
+  })
+  @ApiOkResponse({
+    description: 'Epic completed successfully',
+    type: EpicResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Epic not found' })
+  async complete(
+    @Param('planId') planId: string,
+    @Param('id') id: string,
+  ): Promise<EpicResponseDto> {
+    const planIdResult = PlanId.create(planId);
+    if (!planIdResult.ok) {
+      throw new HttpException(
+        planIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const epicIdResult = EpicId.create(id);
+    if (!epicIdResult.ok) {
+      throw new HttpException(
+        epicIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const result = await this.planOrchestratorService.completeEpic(
+      planIdResult.value,
+      epicIdResult.value,
+    );
+    if (!isOk(result)) {
+      throw new HttpException(result.error.message, HttpStatus.BAD_REQUEST);
+    }
+
+    const updatedPlan = result.value;
+    const completedEpic = updatedPlan.getEpic(epicIdResult.value);
+    if (!completedEpic) {
+      throw new HttpException(
+        'Epic not found after completion',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+
+    return PlanningMapper.epicToResponseDto(completedEpic);
+  }
+
+  @Post(':id/cancel')
+  @ApiOperation({
+    summary: 'Cancel an epic',
+    description: 'Cancel an epic and mark it as cancelled',
+  })
+  @ApiOkResponse({
+    description: 'Epic cancelled successfully',
+    type: EpicResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Epic not found' })
+  async cancel(
+    @Param('planId') planId: string,
+    @Param('id') id: string,
+  ): Promise<EpicResponseDto> {
+    const planIdResult = PlanId.create(planId);
+    if (!planIdResult.ok) {
+      throw new HttpException(
+        planIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const epicIdResult = EpicId.create(id);
+    if (!epicIdResult.ok) {
+      throw new HttpException(
+        epicIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const result = await this.planOrchestratorService.cancelEpic(
+      planIdResult.value,
+      epicIdResult.value,
+    );
+    if (!isOk(result)) {
+      throw new HttpException(result.error.message, HttpStatus.BAD_REQUEST);
+    }
+
+    const updatedPlan = result.value;
+    const cancelledEpic = updatedPlan.getEpic(epicIdResult.value);
+    if (!cancelledEpic) {
+      throw new HttpException(
+        'Epic not found after cancellation',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+
+    return PlanningMapper.epicToResponseDto(cancelledEpic);
+  }
 }

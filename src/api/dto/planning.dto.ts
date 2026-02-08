@@ -9,9 +9,215 @@ import {
   IsUUID,
   ValidateNested,
 } from 'class-validator';
-import { EpicStatus } from '../../domain/planning/value-objects/epic-status.js';
-import { WorkItemPriority } from '../../domain/planning/value-objects/work-item-priority.js';
-import { WorkItemStatus } from '../../domain/planning/value-objects/work-item-status.js';
+
+// Dependency DTOs (moved here to avoid circular dependency)
+
+export class DependencyResponseDto {
+  @ApiProperty({
+    description: 'The ID of the work item that depends on another',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  fromId!: string;
+
+  @ApiProperty({
+    description: 'The ID of the work item that is being depended on',
+    example: '550e8400-e29b-41d4-a716-446655440001',
+    type: String,
+  })
+  @IsUUID()
+  toId!: string;
+}
+
+// WorkItem DTOs (moved here to avoid circular dependency)
+
+export class WorkItemResponseDto {
+  @ApiProperty({
+    description: 'Unique identifier for the work item',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  id!: string;
+
+  @ApiProperty({
+    description: 'The title of the work item',
+    example: 'Create component library',
+    type: String,
+  })
+  @IsString()
+  title!: string;
+
+  @ApiProperty({
+    description: 'A brief description of the work item',
+    example: 'Design and implement a reusable component library',
+    type: String,
+  })
+  @IsString()
+  description!: string;
+
+  @ApiProperty({
+    description: 'The status of the work item',
+    example: 'ready',
+    enum: [
+      'draft',
+      'ready',
+      'in_progress',
+      'completed',
+      'failed',
+      'blocked',
+      'cancelled',
+    ],
+  })
+  @IsString()
+  status!: string;
+
+  @ApiProperty({
+    description: 'The priority of the work item',
+    example: 'high',
+    enum: ['low', 'medium', 'high', 'critical'],
+  })
+  @IsString()
+  priority!: string;
+
+  @ApiProperty({
+    description: 'The epic this work item belongs to',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  epicRef!: string;
+
+  @ApiProperty({
+    description: 'The task reference for this work item',
+    example: '550e8400-e29b-41d4-a716-446655440001',
+    type: String,
+    nullable: true,
+  })
+  @IsUUID()
+  @IsOptional()
+  taskRef?: string | null;
+
+  @ApiProperty({
+    description: 'Acceptance criteria for the work item',
+    example: [
+      'Component library has 10+ components',
+      'All components are documented',
+    ],
+    type: [String],
+  })
+  @IsArray()
+  @IsString({ each: true })
+  acceptanceCriteria!: string[];
+
+  @ApiProperty({
+    description: 'The remote reference for the work item',
+    example: 'main',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  remoteRef?: string | null;
+
+  @ApiProperty({
+    description: 'Timestamp when the work item was created',
+    example: '2023-01-01T00:00:00.000Z',
+    type: String,
+  })
+  @IsDateString()
+  createdAt!: Date;
+
+  @ApiProperty({
+    description: 'Timestamp when the work item was last updated',
+    example: '2023-01-01T00:00:00.000Z',
+    type: String,
+  })
+  @IsDateString()
+  updatedAt!: Date;
+}
+
+// Epic DTOs (moved here to avoid circular dependency)
+
+export class EpicResponseDto {
+  @ApiProperty({
+    description: 'Unique identifier for the epic',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  id!: string;
+
+  @ApiProperty({
+    description: 'The title of the epic',
+    example: 'Design System Implementation',
+    type: String,
+  })
+  @IsString()
+  title!: string;
+
+  @ApiProperty({
+    description: 'A brief description of the epic',
+    example:
+      'Implement the company design system with components and guidelines',
+    type: String,
+  })
+  @IsString()
+  description!: string;
+
+  @ApiProperty({
+    description: 'The status of the epic',
+    example: 'active',
+    enum: ['draft', 'active', 'completed', 'cancelled'],
+  })
+  @IsString()
+  status!: string;
+
+  @ApiProperty({
+    description: 'The order of the epic in the plan',
+    example: 1,
+    type: Number,
+  })
+  @IsNumber()
+  order!: number;
+
+  @ApiPropertyOptional({
+    description: 'Reference to the parent epic if this is a nested epic',
+    example: '550e8400-e29b-41d4-a716-446655440001',
+    type: String,
+    nullable: true,
+  })
+  @IsUUID()
+  @IsOptional()
+  parentEpicRef?: string | null;
+
+  @ApiProperty({
+    description: 'The remote reference for the epic',
+    example: 'main',
+    type: String,
+    nullable: true,
+  })
+  @IsString()
+  @IsOptional()
+  remoteRef?: string | null;
+
+  @ApiProperty({
+    description: 'Timestamp when the epic was created',
+    example: '2023-01-01T00:00:00.000Z',
+    type: String,
+  })
+  @IsDateString()
+  createdAt!: Date;
+
+  @ApiProperty({
+    description: 'Timestamp when the epic was last updated',
+    example: '2023-01-01T00:00:00.000Z',
+    type: String,
+  })
+  @IsDateString()
+  updatedAt!: Date;
+}
 
 // Plan DTOs
 
@@ -90,6 +296,33 @@ export class PlanResponseDto {
   @IsString()
   @IsOptional()
   remoteRef?: string | null;
+
+  @ApiProperty({
+    description: 'All epics in the plan',
+    type: [EpicResponseDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => EpicResponseDto)
+  epics!: EpicResponseDto[];
+
+  @ApiProperty({
+    description: 'All work items in the plan',
+    type: [WorkItemResponseDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => WorkItemResponseDto)
+  workItems!: WorkItemResponseDto[];
+
+  @ApiProperty({
+    description: 'All dependencies in the plan',
+    type: [DependencyResponseDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DependencyResponseDto)
+  dependencies!: DependencyResponseDto[];
 
   @ApiProperty({
     description: 'Timestamp when the plan was created',
@@ -177,85 +410,6 @@ export class UpdateEpicRequestDto {
   order?: number;
 }
 
-export class EpicResponseDto {
-  @ApiProperty({
-    description: 'Unique identifier for the epic',
-    example: '550e8400-e29b-41d4-a716-446655440000',
-    type: String,
-  })
-  @IsUUID()
-  id!: string;
-
-  @ApiProperty({
-    description: 'The title of the epic',
-    example: 'Design System Implementation',
-    type: String,
-  })
-  @IsString()
-  title!: string;
-
-  @ApiProperty({
-    description: 'A brief description of the epic',
-    example:
-      'Implement the company design system with components and guidelines',
-    type: String,
-  })
-  @IsString()
-  description!: string;
-
-  @ApiProperty({
-    description: 'The status of the epic',
-    example: 'active',
-    enum: EpicStatus,
-  })
-  @IsString()
-  status!: string;
-
-  @ApiProperty({
-    description: 'The order of the epic in the plan',
-    example: 1,
-    type: Number,
-  })
-  @IsNumber()
-  order!: number;
-
-  @ApiPropertyOptional({
-    description: 'Reference to the parent epic if this is a nested epic',
-    example: '550e8400-e29b-41d4-a716-446655440001',
-    type: String,
-    nullable: true,
-  })
-  @IsUUID()
-  @IsOptional()
-  parentEpicRef?: string | null;
-
-  @ApiProperty({
-    description: 'The remote reference for the epic',
-    example: 'main',
-    type: String,
-    nullable: true,
-  })
-  @IsString()
-  @IsOptional()
-  remoteRef?: string | null;
-
-  @ApiProperty({
-    description: 'Timestamp when the epic was created',
-    example: '2023-01-01T00:00:00.000Z',
-    type: String,
-  })
-  @IsDateString()
-  createdAt!: Date;
-
-  @ApiProperty({
-    description: 'Timestamp when the epic was last updated',
-    example: '2023-01-01T00:00:00.000Z',
-    type: String,
-  })
-  @IsDateString()
-  updatedAt!: Date;
-}
-
 // WorkItem DTOs
 
 export class CreateWorkItemRequestDto {
@@ -278,7 +432,7 @@ export class CreateWorkItemRequestDto {
   @ApiProperty({
     description: 'The priority of the work item',
     example: 'high',
-    enum: WorkItemPriority,
+    enum: ['low', 'medium', 'high', 'critical'],
   })
   @IsString()
   priority!: string;
@@ -326,7 +480,7 @@ export class UpdateWorkItemRequestDto {
   @ApiPropertyOptional({
     description: 'The priority of the work item',
     example: 'high',
-    enum: WorkItemPriority,
+    enum: ['low', 'medium', 'high', 'critical'],
   })
   @IsString()
   @IsOptional()
@@ -346,125 +500,9 @@ export class UpdateWorkItemRequestDto {
   acceptanceCriteria?: string[];
 }
 
-export class WorkItemResponseDto {
-  @ApiProperty({
-    description: 'Unique identifier for the work item',
-    example: '550e8400-e29b-41d4-a716-446655440000',
-    type: String,
-  })
-  @IsUUID()
-  id!: string;
-
-  @ApiProperty({
-    description: 'The title of the work item',
-    example: 'Create component library',
-    type: String,
-  })
-  @IsString()
-  title!: string;
-
-  @ApiProperty({
-    description: 'A brief description of the work item',
-    example: 'Design and implement a reusable component library',
-    type: String,
-  })
-  @IsString()
-  description!: string;
-
-  @ApiProperty({
-    description: 'The status of the work item',
-    example: 'ready',
-    enum: WorkItemStatus,
-  })
-  @IsString()
-  status!: string;
-
-  @ApiProperty({
-    description: 'The priority of the work item',
-    example: 'high',
-    enum: WorkItemPriority,
-  })
-  @IsString()
-  priority!: string;
-
-  @ApiProperty({
-    description: 'The epic this work item belongs to',
-    example: '550e8400-e29b-41d4-a716-446655440000',
-    type: String,
-  })
-  @IsUUID()
-  epicRef!: string;
-
-  @ApiProperty({
-    description: 'The task reference for this work item',
-    example: '550e8400-e29b-41d4-a716-446655440001',
-    type: String,
-    nullable: true,
-  })
-  @IsUUID()
-  @IsOptional()
-  taskRef?: string | null;
-
-  @ApiProperty({
-    description: 'Acceptance criteria for the work item',
-    example: [
-      'Component library has 10+ components',
-      'All components are documented',
-    ],
-    type: [String],
-  })
-  @IsArray()
-  @IsString({ each: true })
-  acceptanceCriteria!: string[];
-
-  @ApiProperty({
-    description: 'The remote reference for the work item',
-    example: 'main',
-    type: String,
-    nullable: true,
-  })
-  @IsString()
-  @IsOptional()
-  remoteRef?: string | null;
-
-  @ApiProperty({
-    description: 'Timestamp when the work item was created',
-    example: '2023-01-01T00:00:00.000Z',
-    type: String,
-  })
-  @IsDateString()
-  createdAt!: Date;
-
-  @ApiProperty({
-    description: 'Timestamp when the work item was last updated',
-    example: '2023-01-01T00:00:00.000Z',
-    type: String,
-  })
-  @IsDateString()
-  updatedAt!: Date;
-}
-
 // Dependency DTOs
 
 export class CreateDependencyRequestDto {
-  @ApiProperty({
-    description: 'The ID of the work item that depends on another',
-    example: '550e8400-e29b-41d4-a716-446655440000',
-    type: String,
-  })
-  @IsUUID()
-  fromId!: string;
-
-  @ApiProperty({
-    description: 'The ID of the work item that is being depended on',
-    example: '550e8400-e29b-41d4-a716-446655440001',
-    type: String,
-  })
-  @IsUUID()
-  toId!: string;
-}
-
-export class DependencyResponseDto {
   @ApiProperty({
     description: 'The ID of the work item that depends on another',
     example: '550e8400-e29b-41d4-a716-446655440000',
@@ -492,6 +530,22 @@ export class PlanSyncRequestDto {
   })
   @IsString()
   action!: 'pull' | 'publish';
+
+  @ApiProperty({
+    description: 'The remote provider to sync with',
+    example: 'gitlab',
+    enum: ['gitlab', 'github'],
+  })
+  @IsString()
+  provider!: 'gitlab' | 'github';
+
+  @ApiProperty({
+    description: 'The project ID on the remote provider',
+    example: '12345',
+    type: String,
+  })
+  @IsString()
+  projectId!: string;
 }
 
 export class SyncConflictResponseDto {
@@ -537,4 +591,44 @@ export class PlanSyncResponseDto {
   @ValidateNested({ each: true })
   @Type(() => SyncConflictResponseDto)
   conflicts?: SyncConflictResponseDto[];
+}
+
+export class ResolveConflictRequestDto {
+  @ApiProperty({
+    description: 'The ID of the entity with a conflict',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  entityId!: string;
+
+  @ApiProperty({
+    description: 'The resolution strategy to apply',
+    example: 'local',
+    enum: ['local', 'remote'],
+  })
+  @IsString()
+  resolution!: 'local' | 'remote';
+}
+
+export class ExportPlanRequestDto {
+  @ApiProperty({
+    description:
+      'The base path for exporting the plan (relative to project root)',
+    example: 'execution-plans/my-project',
+    type: String,
+  })
+  @IsString()
+  basePath!: string;
+}
+
+export class ImportPlanRequestDto {
+  @ApiProperty({
+    description:
+      'The base path for importing the plan (relative to project root)',
+    example: 'execution-plans/my-project',
+    type: String,
+  })
+  @IsString()
+  basePath!: string;
 }
