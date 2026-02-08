@@ -1,6 +1,6 @@
 # Phase 3: Application Layer Ports
 
-## Status: Not Started
+## Status: Done
 
 ## Overview
 
@@ -10,12 +10,12 @@ Define the application-layer port interfaces that sit between the domain and inf
 
 | Task | File | Description | Status |
 |------|------|-------------|--------|
-| 3.1 | `01-work-item-task-bridge.md` | WorkItemTaskBridge interface | Not Started |
-| 3.2 | `02-plan-orchestrator-service.md` | PlanOrchestratorService interface | Not Started |
-| 3.3 | `03-local-plan-storage.md` | LocalPlanStorage interface | Not Started |
-| 3.4 | `04-remote-plan-provider.md` | RemotePlanProvider interface | Not Started |
-| 3.5 | `05-plan-sync-service.md` | PlanSyncService interface | Not Started |
-| 3.6 | `06-application-index.md` | Index barrel file | Not Started |
+| 3.1 | `01-work-item-task-bridge.md` | WorkItemTaskBridge interface | Done |
+| 3.2 | `02-plan-orchestrator-service.md` | PlanOrchestratorService interface | Done |
+| 3.3 | `03-local-plan-storage.md` | LocalPlanStorage interface | Done |
+| 3.4 | `04-remote-plan-provider.md` | RemotePlanProvider interface | Done |
+| 3.5 | `05-plan-sync-service.md` | PlanSyncService interface | Done |
+| 3.6 | `06-application-index.md` | Index barrel file | Done |
 
 ## Dependencies
 
