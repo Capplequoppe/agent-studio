@@ -46,7 +46,8 @@ if (!item) return;
 - Phase 5 total: 54 tests (bridge: 13, listener: 4, orchestrator: 33, skeleton: 4)
 - Phase 6 Task 6.1: 64 tests (markdown parser)
 - Phase 6 Task 6.2: 31 tests (markdown plan storage)
-- Full project: 902 tests across 77 files
+- Phase 7 total: 56 tests (config: 9, registry: 6, gitlab: 20, github: 21)
+- Full project: 958 tests across 81 files
 
 ## MarkdownParser (Phase 6)
 - Pure functions (not a class) at `src/infrastructure/planning/local/markdown-parser.ts`
@@ -63,6 +64,20 @@ if (!item) return;
 - `fs.readdir` with `{ withFileTypes: true }` returns `Dirent[]` -- import `type { Dirent }` from `node:fs` for explicit typing
 - Cleanup only removes files matching known patterns (phase-NN-*/, NN-*.md); unrecognized files preserved
 - `.test-tmp-plans/` added to `.gitignore` for safety
+
+## Remote Providers (Phase 7)
+- `@nestjs/config` installed, `AppConfigModule` at `src/infrastructure/config/config.module.ts`
+- `RemoteProviderConfigService` loads GITLAB_TOKEN, GITLAB_BASE_URL, GITHUB_TOKEN from env
+- `RemoteProviderRegistry` is a simple Map-based injectable service
+- `HttpClient` at `src/infrastructure/planning/remote/http-client.util.ts` wraps fetch with timeout, error mapping, injectable fetchFn for testing
+- HTTP error types: `HttpAuthError`, `HttpNotFoundError`, `HttpRateLimitError`, `HttpServerError`, `HttpTimeoutError`, `HttpClientError`
+- GitLab: Epic->Milestone, WorkItem->Issue, status/priority as labels (`status::X`, `priority::X`), pagination via `x-next-page` header
+- GitHub: Epic->Milestone, WorkItem->Issue, status/priority as labels (`status: X`, `priority: X`), pagination via Link header
+- GitHub uses `number` field (not `id`) for remote refs to milestones/issues
+- `publishPlan`/`pullPlan` return `Result<Plan, DomainError>` (not `BusinessRuleError`) because aggregate methods return `DomainError`
+- `pullPlan` is stubbed -- deferred to Phase 8 sync service
+- `RequestInfo` type not available in Node -- use `string | URL | Request` for fetch mock params
+- Acceptance criteria embedded in issue/milestone description via `## Acceptance Criteria` markdown section
 
 ## Biome Lint
 - Pre-existing info: `noUselessConstructor` in `value-object.base.test.ts` (not worth fixing)

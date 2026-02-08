@@ -15,12 +15,12 @@ Implement a registry that holds all available `RemotePlanProvider` implementatio
 
 ## Acceptance Criteria
 
-- [ ] Injectable NestJS service
-- [ ] `register(provider: RemotePlanProvider)`: Register a provider
-- [ ] `getProvider(type: RemoteProviderType): RemotePlanProvider | null`: Get provider by type
-- [ ] `hasProvider(type: RemoteProviderType): boolean`: Check availability
-- [ ] `getAvailableProviders(): RemoteProviderType[]`: List registered provider types
-- [ ] Tests verify registration, lookup, and missing provider handling
+- [x] Injectable NestJS service
+- [x] `register(provider: RemotePlanProvider)`: Register a provider
+- [x] `getProvider(type: RemoteProviderType): RemotePlanProvider | null`: Get provider by type
+- [x] `hasProvider(type: RemoteProviderType): boolean`: Check availability
+- [x] `getAvailableProviders(): RemoteProviderType[]`: List registered provider types
+- [x] Tests verify registration, lookup, and missing provider handling
 
 ## Test Cases
 

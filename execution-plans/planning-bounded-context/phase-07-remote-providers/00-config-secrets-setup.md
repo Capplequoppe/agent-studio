@@ -16,25 +16,25 @@ Introduce `@nestjs/config` and a typed configuration service for managing API to
 
 ## Acceptance Criteria
 
-- [ ] Install `@nestjs/config` package
-- [ ] Create `.env.example` with all required environment variables:
+- [x] Install `@nestjs/config` package
+- [x] Create `.env.example` with all required environment variables:
   ```
   # Remote Provider Configuration (optional - providers only registered when token is set)
   GITLAB_TOKEN=
   GITLAB_BASE_URL=https://gitlab.com
   GITHUB_TOKEN=
   ```
-- [ ] Create `RemoteProviderConfig` typed configuration class:
+- [x] Create `RemoteProviderConfig` typed configuration class:
   ```typescript
   interface RemoteProviderConfig {
     gitlab: { token: string | undefined; baseUrl: string };
     github: { token: string | undefined };
   }
   ```
-- [ ] Create `ConfigModule` that loads and validates environment variables
-- [ ] Export config for use by PlanningModule and remote providers
-- [ ] Add `.env` to `.gitignore` if not already present
-- [ ] Unit test: config loads correctly with and without tokens set
+- [x] Create `ConfigModule` that loads and validates environment variables
+- [x] Export config for use by PlanningModule and remote providers
+- [x] Add `.env` to `.gitignore` if not already present
+- [x] Unit test: config loads correctly with and without tokens set
 
 ## DDD / Clean Architecture / SOLID
 

@@ -15,13 +15,13 @@ Implement the `RemotePlanProvider` for GitLab. Maps Plans to GitLab milestones (
 
 ## Acceptance Criteria
 
-- [ ] Implements `RemotePlanProvider` interface
-- [ ] `providerType: 'gitlab'`
-- [ ] Mapping strategy:
+- [x] Implements `RemotePlanProvider` interface
+- [x] `providerType: 'gitlab'`
+- [x] Mapping strategy:
   - Epic -> GitLab Milestone (title, description)
   - WorkItem -> GitLab Issue (title, description, labels for status/priority)
   - Dependencies -> Issue links or references in description
-- [ ] API operations (via configurable base URL and token):
+- [x] API operations (via configurable base URL and token):
   - `publishEpic`: Create/update GitLab milestone
   - `pullEpic`: Fetch milestone data
   - `publishWorkItem`: Create/update GitLab issue
@@ -29,9 +29,9 @@ Implement the `RemotePlanProvider` for GitLab. Maps Plans to GitLab milestones (
   - `updateWorkItemStatus`: Update issue state (open/closed) and labels
   - `publishPlan`: Publish all epics and work items
   - `pullPlan`: Pull all milestones and issues for a project
-- [ ] Error handling: wrap API errors in `DomainError`
-- [ ] Tests use mocked HTTP client (no actual API calls)
-- [ ] Configurable via environment variables or constructor params
+- [x] Error handling: wrap API errors in `DomainError`
+- [x] Tests use mocked HTTP client (no actual API calls)
+- [x] Configurable via environment variables or constructor params
 
 ## Test Cases
 

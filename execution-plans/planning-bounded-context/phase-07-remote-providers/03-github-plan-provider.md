@@ -15,13 +15,13 @@ Implement the `RemotePlanProvider` for GitHub. Maps Plans to GitHub milestones (
 
 ## Acceptance Criteria
 
-- [ ] Implements `RemotePlanProvider` interface
-- [ ] `providerType: 'github'`
-- [ ] Mapping strategy:
+- [x] Implements `RemotePlanProvider` interface
+- [x] `providerType: 'github'`
+- [x] Mapping strategy:
   - Epic -> GitHub Milestone (title, description)
   - WorkItem -> GitHub Issue (title, body, labels for priority, milestone for epic)
   - Dependencies -> Referenced issues in body
-- [ ] API operations (via configurable token):
+- [x] API operations (via configurable token):
   - `publishEpic`: Create/update GitHub milestone
   - `pullEpic`: Fetch milestone data
   - `publishWorkItem`: Create/update GitHub issue
@@ -29,11 +29,11 @@ Implement the `RemotePlanProvider` for GitHub. Maps Plans to GitHub milestones (
   - `updateWorkItemStatus`: Update issue state (open/closed) and labels
   - `publishPlan`: Publish all epics and work items
   - `pullPlan`: Pull all milestones and issues for a repo
-- [ ] Error handling: wrap API errors in `DomainError`
-- [ ] Tests use mocked HTTP client
-- [ ] projectId format: `owner/repo` (validate format on construction)
-- [ ] **HTTP client resilience**: Use shared HTTP client with configurable timeout (default: 30s), Link header pagination, and error handling for 401/403/404/429/500 status codes
-- [ ] Configuration via `RemoteProviderConfig` from Task 7.0
+- [x] Error handling: wrap API errors in `DomainError`
+- [x] Tests use mocked HTTP client
+- [x] projectId format: `owner/repo` (validate format on construction)
+- [x] **HTTP client resilience**: Use shared HTTP client with configurable timeout (default: 30s), Link header pagination, and error handling for 401/403/404/429/500 status codes
+- [x] Configuration via `RemoteProviderConfig` from Task 7.0
 
 ## Test Cases
 
