@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { IdentityJsonRepository } from './json/identity-json.repository.js';
+import { PlanJsonRepository } from './json/plan-json.repository.js';
 import { SkillJsonRepository } from './json/skill-json.repository.js';
 import { SubAgentJsonRepository } from './json/subagent-json.repository.js';
 import { TaskJsonRepository } from './json/task-json.repository.js';
 import {
   IDENTITY_REPOSITORY,
+  PLAN_REPOSITORY,
   SKILL_REPOSITORY,
   SUBAGENT_REPOSITORY,
   TASK_REPOSITORY,
@@ -28,9 +30,14 @@ import {
       provide: TASK_REPOSITORY,
       useFactory: () => new TaskJsonRepository('.data/tasks.json'),
     },
+    {
+      provide: PLAN_REPOSITORY,
+      useFactory: () => new PlanJsonRepository('.data/plans.json'),
+    },
   ],
   exports: [
     IDENTITY_REPOSITORY,
+    PLAN_REPOSITORY,
     SKILL_REPOSITORY,
     SUBAGENT_REPOSITORY,
     TASK_REPOSITORY,
