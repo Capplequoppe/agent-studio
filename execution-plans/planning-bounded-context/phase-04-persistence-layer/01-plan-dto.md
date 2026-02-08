@@ -27,6 +27,7 @@ Define the DTO interface that represents a Plan aggregate in JSON format. This i
     syncMetadata: SyncMetadataDto;
     createdAt: string; // ISO 8601
     updatedAt: string;
+    version: number; // optimistic concurrency
   }
   ```
 - [ ] `EpicDto` nested interface

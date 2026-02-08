@@ -20,10 +20,10 @@ Add the `PLAN_REPOSITORY` DI token and wire up `PlanJsonRepository` in the `Pers
   ```typescript
   {
     provide: PLAN_REPOSITORY,
-    useFactory: () => new PlanJsonRepository('.data', 'plans.json'),
+    useFactory: () => new PlanJsonRepository('.data/plans.json'),
   }
   ```
-  **Note**: `BaseJsonRepository` constructor takes `(basePath: string, fileName: string)` as two separate arguments.
+  **Note**: Repository constructor takes a single `basePath` argument and internally calls `super(basePath, 'plans.json')`, matching the existing pattern used by all other repositories.
 - [ ] Export `PLAN_REPOSITORY` from module
 - [ ] Existing tests still pass
 
