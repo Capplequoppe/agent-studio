@@ -1,6 +1,6 @@
 # Phase 8: Sync Service
 
-## Status: Not Started
+## Status: Done
 
 ## Overview
 
@@ -10,9 +10,9 @@ Implement the bidirectional sync service that coordinates pushing and pulling be
 
 | Task | File | Description | Status |
 |------|------|-------------|--------|
-| 8.1 | `01-sync-publish.md` | Publish local changes to remote | Not Started |
-| 8.2 | `02-sync-pull.md` | Pull remote changes + full sync orchestration | Not Started |
-| 8.3 | `03-sync-conflict-resolution.md` | Conflict resolution (local/remote wins) | Not Started |
+| 8.1 | `01-sync-publish.md` | Publish local changes to remote | Done |
+| 8.2 | `02-sync-pull.md` | Pull remote changes + full sync orchestration | Done |
+| 8.3 | `03-sync-conflict-resolution.md` | Conflict resolution (local/remote wins) | Done |
 
 ## Dependencies
 
