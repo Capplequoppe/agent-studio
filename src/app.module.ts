@@ -4,6 +4,7 @@ import { ApiModule } from './api/api.module.js';
 import { CallbackDomainModule } from './domain/callback/callback.module.js';
 import { HookDomainModule } from './domain/hook/hook.module.js';
 import { IdentityDomainModule } from './domain/identity/identity.module.js';
+import { PlanningDomainModule } from './domain/planning/planning.module.js';
 import { SessionDomainModule } from './domain/session/session.module.js';
 import { SkillDomainModule } from './domain/skill/skill.module.js';
 import { SubAgentDomainModule } from './domain/subagent/subagent.module.js';
@@ -11,6 +12,7 @@ import { TaskDomainModule } from './domain/task/task.module.js';
 import { CallbackModule } from './infrastructure/callback/callback.module.js';
 import { DeployModule } from './infrastructure/deploy/deploy.module.js';
 import { PersistenceModule } from './infrastructure/persistence/persistence.module.js';
+import { PlanningModule } from './infrastructure/planning/planning.module.js';
 import { SessionModule } from './infrastructure/session/session.module.js';
 import { TaskModule } from './infrastructure/task/task.module.js';
 
@@ -27,6 +29,7 @@ import { TaskModule } from './infrastructure/task/task.module.js';
     SessionDomainModule,
     TaskDomainModule,
     CallbackDomainModule,
+    PlanningDomainModule,
 
     // Infrastructure modules
     PersistenceModule,
@@ -34,6 +37,7 @@ import { TaskModule } from './infrastructure/task/task.module.js';
     DeployModule,
     TaskModule,
     CallbackModule,
+    PlanningModule,
 
     // API module
     ApiModule,

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PersistenceModule } from '../infrastructure/persistence/persistence.module.js';
+import { PlanningModule } from '../infrastructure/planning/planning.module.js';
 import { SessionModule } from '../infrastructure/session/session.module.js';
 import { TaskModule } from '../infrastructure/task/task.module.js';
 import { IdentityController } from './controllers/identity.controller.js';
@@ -21,7 +22,7 @@ import { SubAgentHooksController } from './controllers/subagent-hooks.controller
 import { TaskController } from './controllers/task.controller.js';
 
 @Module({
-  imports: [PersistenceModule, SessionModule, TaskModule],
+  imports: [PersistenceModule, SessionModule, TaskModule, PlanningModule],
   controllers: [
     IdentityController,
     PlanController,
