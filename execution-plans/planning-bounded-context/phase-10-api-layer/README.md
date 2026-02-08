@@ -1,6 +1,6 @@
 # Phase 10: API Layer
 
-## Status: Not Started
+## Status: ✅ Done
 
 ## Overview
 
@@ -10,12 +10,12 @@ Create the HTTP API layer for the Planning bounded context: controllers, DTOs, a
 
 | Task | File | Description | Status |
 |------|------|-------------|--------|
-| 10.1 | `01-planning-dtos.md` | Request/Response DTOs | Not Started |
-| 10.2 | `02-planning-mapper.md` | Domain <-> DTO mapper | Not Started |
-| 10.3 | `03-plan-controller.md` | PlanController (CRUD) | Not Started |
-| 10.4 | `04-plan-epics-controller.md` | PlanEpicsController | Not Started |
-| 10.5 | `05-plan-work-items-controller.md` | PlanWorkItemsController | Not Started |
-| 10.6 | `06-plan-sync-controller.md` | PlanSyncController | Not Started |
+| 10.1 | `01-planning-dtos.md` | Request/Response DTOs | Done |
+| 10.2 | `02-planning-mapper.md` | Domain <-> DTO mapper | Done |
+| 10.3 | `03-plan-controller.md` | PlanController (CRUD) | Done |
+| 10.4 | `04-plan-epics-controller.md` | PlanEpicsController | Done |
+| 10.5 | `05-plan-work-items-controller.md` | PlanWorkItemsController | Done |
+| 10.6 | `06-plan-sync-controller.md` | PlanSyncController | Done |
 
 ## Dependencies
 
