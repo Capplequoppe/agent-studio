@@ -1,6 +1,6 @@
 # Phase 4: Persistence Layer
 
-## Status: Not Started
+## Status: Done
 
 ## Overview
 
@@ -10,10 +10,10 @@ Implement the JSON file-based persistence for the Plan aggregate, following the 
 
 | Task | File | Description | Status |
 |------|------|-------------|--------|
-| 4.1 | `01-plan-dto.md` | PlanDto definition | Not Started |
-| 4.2 | `02-plan-mapper.md` | PlanMapper (domain <-> DTO) | Not Started |
-| 4.3 | `03-plan-json-repository.md` | PlanJsonRepository implementation | Not Started |
-| 4.4 | `04-persistence-module-updates.md` | Update persistence constants and module | Not Started |
+| 4.1 | `01-plan-dto.md` | PlanDto definition | Done |
+| 4.2 | `02-plan-mapper.md` | PlanMapper (domain <-> DTO) | Done |
+| 4.3 | `03-plan-json-repository.md` | PlanJsonRepository implementation | Done |
+| 4.4 | `04-persistence-module-updates.md` | Update persistence constants and module | Done |
 
 ## Dependencies
 
