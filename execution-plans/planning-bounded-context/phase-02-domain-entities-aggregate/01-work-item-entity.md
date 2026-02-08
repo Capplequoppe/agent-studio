@@ -32,7 +32,7 @@ Implement the `WorkItem` entity that represents an individual work item (issue) 
   - `updatedAt: Date`
 - [ ] Behavior methods (return new WorkItem via Result):
   - `markReady()`: draft -> ready
-  - `start(taskRef: TaskId)`: ready -> in_progress, sets taskRef
+  - `start(taskRef: TaskRef)`: ready -> in_progress, sets taskRef
   - `complete()`: in_progress -> completed
   - `fail()`: in_progress -> failed
   - `block()`: draft/ready -> blocked

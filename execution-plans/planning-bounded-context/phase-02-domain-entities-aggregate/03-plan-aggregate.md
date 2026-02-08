@@ -43,7 +43,7 @@ Implement the `Plan` aggregate root that owns all Epics and WorkItems. The Plan 
   - `removeWorkItem(workItemId: WorkItemId)`: remove + clean up dependencies
   - `getWorkItem(workItemId: WorkItemId)`: find by ID
   - `getWorkItemsByEpic(epicId: EpicId)`: all work items in an epic
-  - `getWorkItemByTaskRef(taskId: TaskId)`: find by linked task
+  - `getWorkItemByTaskRef(taskRef: TaskRef)`: find by linked task
 - [ ] Dependency management:
   - `addDependency(from: WorkItemId, to: WorkItemId)`: add dependency with circular dependency detection
   - `removeDependency(from: WorkItemId, to: WorkItemId)`: remove dependency
