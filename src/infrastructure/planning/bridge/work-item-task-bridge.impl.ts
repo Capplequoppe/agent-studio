@@ -11,7 +11,11 @@ import type { PlanRepository } from '../../../domain/planning/plan.repository.js
 import type { PlanId } from '../../../domain/planning/value-objects/plan-id.js';
 import { TaskRef } from '../../../domain/planning/value-objects/task-ref.js';
 import type { WorkItemId } from '../../../domain/planning/value-objects/work-item-id.js';
-import type { DomainError } from '../../../domain/shared/errors/domain-errors.js';
+import {
+  AggregateNotFoundError,
+  BusinessRuleError,
+  type DomainError,
+} from '../../../domain/shared/errors/domain-errors.js';
 import { err, isOk, ok, type Result } from '../../../domain/shared/result.js';
 import { Name } from '../../../domain/shared/value-objects/name.js';
 import { TaskCreatedEvent } from '../../../domain/task/events/index.js';
@@ -84,19 +88,13 @@ export class WorkItemTaskBridgeImpl implements WorkItemTaskBridge {
     // 1. Load Plan from repository
     const plan = await this.planRepository.findById(planId);
     if (!plan) {
-      return err({
-        type: 'EntityNotFoundError',
-        message: `Plan with id "${planId.value}" not found`,
-      } as DomainError);
+      return err(new AggregateNotFoundError('Plan', planId.value));
     }
 
     // 2. Get WorkItem from Plan
     const workItem = plan.getWorkItem(workItemId);
     if (!workItem) {
-      return err({
-        type: 'EntityNotFoundError',
-        message: `WorkItem with id "${workItemId.value}" not found in plan`,
-      } as DomainError);
+      return err(new AggregateNotFoundError('WorkItem', workItemId.value));
     }
 
     // 3. Sanitize WorkItem title for Task creation
@@ -121,10 +119,12 @@ export class WorkItemTaskBridgeImpl implements WorkItemTaskBridge {
     try {
       await this.taskRepository.save(task);
     } catch (error) {
-      return err({
-        type: 'PersistenceError',
-        message: `Failed to save task: ${error}`,
-      } as DomainError);
+      return err(
+        new BusinessRuleError(
+          'PersistenceError',
+          `Failed to save task: ${error}`,
+        ),
+      );
     }
 
     // 6. Update WorkItem with taskRef via Plan aggregate
@@ -156,10 +156,12 @@ export class WorkItemTaskBridgeImpl implements WorkItemTaskBridge {
       console.error(
         `[WorkItemTaskBridge] Orphaned Task ID: ${task.id.value} - Plan save failed: ${error}`,
       );
-      return err({
-        type: 'PersistenceError',
-        message: `Failed to save plan after linking task: ${error}`,
-      } as DomainError);
+      return err(
+        new BusinessRuleError(
+          'PersistenceError',
+          `Failed to save plan after linking task: ${error}`,
+        ),
+      );
     }
 
     // 8. Emit TaskCreatedEvent with autoStart
@@ -174,7 +176,7 @@ export class WorkItemTaskBridgeImpl implements WorkItemTaskBridge {
 
   async handleTaskCompleted(
     taskId: TaskId,
-    result: string | undefined,
+    _result: string | undefined,
   ): Promise<void> {
     // 1. Find Plan by work item task ref
     const taskRefResult = TaskRef.create(taskId.value);

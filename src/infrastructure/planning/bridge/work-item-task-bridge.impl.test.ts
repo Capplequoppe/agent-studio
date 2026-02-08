@@ -200,8 +200,8 @@ describe('WorkItemTaskBridgeImpl', () => {
 
       expect(isOk(result)).toBe(false);
       if (isOk(result)) return;
-      expect(result.error.type).toBe('EntityNotFoundError');
-      expect(result.error.message).toContain('Plan with id');
+      expect(result.error.code).toBe('AGGREGATE_NOT_FOUND');
+      expect(result.error.message).toContain('Plan');
     });
 
     it('should handle work item not found gracefully', async () => {
@@ -217,8 +217,8 @@ describe('WorkItemTaskBridgeImpl', () => {
 
       expect(isOk(result)).toBe(false);
       if (isOk(result)) return;
-      expect(result.error.type).toBe('EntityNotFoundError');
-      expect(result.error.message).toContain('WorkItem with id');
+      expect(result.error.code).toBe('AGGREGATE_NOT_FOUND');
+      expect(result.error.message).toContain('WorkItem');
     });
 
     it('should sanitize PlanTitle to valid Name for Task creation', async () => {
