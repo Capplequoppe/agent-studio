@@ -1388,3 +1388,174 @@ describe('PlanningMapper - Integration Tests', () => {
     expect(dto.epics[3]?.parentEpicRef).toBe(childEpic1.id.value);
   });
 });
+
+// ── Dependency Graph Mapper Tests ──────────────────────────────────────────
+
+describe('PlanningMapper - toDependencyGraphResponseDto', () => {
+  it('should map dependency graph with nodes and edges', () => {
+    const epic = createTestEpic();
+    const workItem1 = createTestWorkItem({ epicRef: epic.id });
+    const workItem2 = createTestWorkItem({ epicRef: epic.id });
+    const workItem3 = createTestWorkItem({ epicRef: epic.id });
+
+    const dep1 = Dependency.reconstitute(
+      workItem1.id.value,
+      workItem2.id.value,
+    );
+    const dep2 = Dependency.reconstitute(
+      workItem1.id.value,
+      workItem3.id.value,
+    );
+
+    const plan = createTestPlan({
+      epics: [epic],
+      workItems: [workItem1, workItem2, workItem3],
+      dependencies: [dep1, dep2],
+    });
+
+    const graph = plan.getDependencyGraph();
+    const dto = PlanningMapper.toDependencyGraphResponseDto(
+      graph,
+      plan.workItems,
+    );
+
+    expect(dto.nodes).toHaveLength(3);
+    expect(dto.edges).toHaveLength(2);
+
+    // Verify nodes - workItem1 depends on workItem2 and workItem3, so workItem1 is blocked
+    expect(dto.nodes[0]?.workItemId).toBe(workItem1.id.value);
+    expect(dto.nodes[0]?.title).toBe(workItem1.title.value);
+    expect(dto.nodes[0]?.status).toBe(workItem1.status.value);
+    expect(dto.nodes[0]?.isBlocked).toBe(true); // workItem1 is blocked by workItem2 and workItem3
+
+    // workItem2 and workItem3 have no blockers
+    expect(dto.nodes[1]?.isBlocked).toBe(false);
+    expect(dto.nodes[2]?.isBlocked).toBe(false);
+
+    // Verify edges
+    expect(dto.edges[0]?.fromId).toBe(workItem1.id.value);
+    expect(dto.edges[0]?.toId).toBe(workItem2.id.value);
+    expect(dto.edges[1]?.fromId).toBe(workItem1.id.value);
+    expect(dto.edges[1]?.toId).toBe(workItem3.id.value);
+  });
+
+  it('should handle empty graph', () => {
+    const plan = createTestPlan();
+    const graph = plan.getDependencyGraph();
+    const dto = PlanningMapper.toDependencyGraphResponseDto(
+      graph,
+      plan.workItems,
+    );
+
+    expect(dto.nodes).toEqual([]);
+    expect(dto.edges).toEqual([]);
+  });
+
+  it('should handle graph with no dependencies', () => {
+    const epic = createTestEpic();
+    const workItem1 = createTestWorkItem({ epicRef: epic.id });
+    const workItem2 = createTestWorkItem({ epicRef: epic.id });
+
+    const plan = createTestPlan({
+      epics: [epic],
+      workItems: [workItem1, workItem2],
+      dependencies: [],
+    });
+
+    const graph = plan.getDependencyGraph();
+    const dto = PlanningMapper.toDependencyGraphResponseDto(
+      graph,
+      plan.workItems,
+    );
+
+    expect(dto.nodes).toHaveLength(2);
+    expect(dto.edges).toEqual([]);
+    expect(dto.nodes[0]?.isBlocked).toBe(false);
+    expect(dto.nodes[1]?.isBlocked).toBe(false);
+  });
+});
+
+describe('PlanningMapper - toUnblockedItemsResponseDto', () => {
+  it('should map unblocked work items', () => {
+    const epic = createTestEpic();
+    const workItem1 = createTestWorkItem({ epicRef: epic.id });
+    const workItem2 = createTestWorkItem({ epicRef: epic.id });
+
+    const dto = PlanningMapper.toUnblockedItemsResponseDto([
+      workItem1,
+      workItem2,
+    ]);
+
+    expect(dto.items).toHaveLength(2);
+    expect(dto.items[0]?.id).toBe(workItem1.id.value);
+    expect(dto.items[0]?.title).toBe(workItem1.title.value);
+    expect(dto.items[1]?.id).toBe(workItem2.id.value);
+    expect(dto.items[1]?.title).toBe(workItem2.title.value);
+  });
+
+  it('should handle empty array', () => {
+    const dto = PlanningMapper.toUnblockedItemsResponseDto([]);
+
+    expect(dto.items).toEqual([]);
+  });
+});
+
+describe('PlanningMapper - toBlockedStatusResponseDto', () => {
+  it('should map blocked status with blockers', () => {
+    const epic = createTestEpic();
+    const blocker1 = createTestWorkItem({ epicRef: epic.id });
+    const blocker2 = createTestWorkItem({ epicRef: epic.id });
+
+    const dto = PlanningMapper.toBlockedStatusResponseDto(true, [
+      blocker1,
+      blocker2,
+    ]);
+
+    expect(dto.isBlocked).toBe(true);
+    expect(dto.blockerCount).toBe(2);
+  });
+
+  it('should map unblocked status with no blockers', () => {
+    const dto = PlanningMapper.toBlockedStatusResponseDto(false, []);
+
+    expect(dto.isBlocked).toBe(false);
+    expect(dto.blockerCount).toBe(0);
+  });
+
+  it('should calculate blocker count from array length', () => {
+    const epic = createTestEpic();
+    const blocker1 = createTestWorkItem({ epicRef: epic.id });
+    const blocker2 = createTestWorkItem({ epicRef: epic.id });
+    const blocker3 = createTestWorkItem({ epicRef: epic.id });
+
+    const dto = PlanningMapper.toBlockedStatusResponseDto(true, [
+      blocker1,
+      blocker2,
+      blocker3,
+    ]);
+
+    expect(dto.blockerCount).toBe(3);
+  });
+});
+
+describe('PlanningMapper - toBlockersResponseDto', () => {
+  it('should map blockers', () => {
+    const epic = createTestEpic();
+    const blocker1 = createTestWorkItem({ epicRef: epic.id });
+    const blocker2 = createTestWorkItem({ epicRef: epic.id });
+
+    const dto = PlanningMapper.toBlockersResponseDto([blocker1, blocker2]);
+
+    expect(dto.blockers).toHaveLength(2);
+    expect(dto.blockers[0]?.id).toBe(blocker1.id.value);
+    expect(dto.blockers[0]?.title).toBe(blocker1.title.value);
+    expect(dto.blockers[1]?.id).toBe(blocker2.id.value);
+    expect(dto.blockers[1]?.title).toBe(blocker2.title.value);
+  });
+
+  it('should handle empty array', () => {
+    const dto = PlanningMapper.toBlockersResponseDto([]);
+
+    expect(dto.blockers).toEqual([]);
+  });
+});

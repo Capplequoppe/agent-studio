@@ -21,11 +21,16 @@ import {
 } from '@nestjs/swagger';
 import type { PlanOrchestratorService } from '../../application/planning/plan-orchestrator.service.js';
 import { PlanId } from '../../domain/planning/value-objects/plan-id.js';
+import { WorkItemId } from '../../domain/planning/value-objects/work-item-id.js';
 import { isOk } from '../../domain/shared/result.js';
 import { PLAN_ORCHESTRATOR_SERVICE } from '../../infrastructure/planning/planning.constants.js';
 import {
+  BlockedStatusResponseDto,
+  BlockersResponseDto,
   type CreatePlanRequestDto,
+  DependencyGraphResponseDto,
   PlanResponseDto,
+  UnblockedItemsResponseDto,
   type UpdatePlanRequestDto,
 } from '../dto/planning.dto.js';
 import { PlanningMapper } from '../mappers/planning.mapper.js';
@@ -148,5 +153,188 @@ export class PlanController {
     }
 
     await this.planOrchestratorService.deletePlan(planIdResult.value);
+  }
+
+  // ── Dependency Query Endpoints ─────────────────────────────────────
+
+  @Get(':id/unblocked-items')
+  @ApiOperation({
+    summary: 'Get unblocked work items',
+    description:
+      'Retrieve all work items that have no incomplete blockers and can be worked on',
+  })
+  @ApiOkResponse({
+    description: 'List of unblocked work items',
+    type: UnblockedItemsResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Plan not found' })
+  async getUnblockedItems(
+    @Param('id') id: string,
+  ): Promise<UnblockedItemsResponseDto> {
+    const planIdResult = PlanId.create(id);
+    if (!planIdResult.ok) {
+      throw new HttpException(
+        planIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const result = await this.planOrchestratorService.getUnblockedWorkItems(
+      planIdResult.value,
+    );
+
+    if (!isOk(result)) {
+      throw new HttpException(result.error.message, HttpStatus.NOT_FOUND);
+    }
+
+    return PlanningMapper.toUnblockedItemsResponseDto(result.value);
+  }
+
+  @Get(':id/dependency-graph')
+  @ApiOperation({
+    summary: 'Get dependency graph',
+    description:
+      'Retrieve the dependency graph showing all work items and their dependencies',
+  })
+  @ApiOkResponse({
+    description: 'Dependency graph with nodes and edges',
+    type: DependencyGraphResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Plan not found' })
+  async getDependencyGraph(
+    @Param('id') id: string,
+  ): Promise<DependencyGraphResponseDto> {
+    const planIdResult = PlanId.create(id);
+    if (!planIdResult.ok) {
+      throw new HttpException(
+        planIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const result = await this.planOrchestratorService.getDependencyGraph(
+      planIdResult.value,
+    );
+
+    if (!isOk(result)) {
+      throw new HttpException(result.error.message, HttpStatus.NOT_FOUND);
+    }
+
+    // Get plan to access work items for titles
+    const plan = await this.planOrchestratorService.getPlan(planIdResult.value);
+    if (!plan) {
+      throw new HttpException('Plan not found', HttpStatus.NOT_FOUND);
+    }
+
+    return PlanningMapper.toDependencyGraphResponseDto(
+      result.value,
+      plan.workItems,
+    );
+  }
+
+  @Get(':id/work-items/:workItemId/blocked')
+  @ApiOperation({
+    summary: 'Check if work item is blocked',
+    description:
+      'Check whether a work item is blocked by incomplete dependencies',
+  })
+  @ApiOkResponse({
+    description: 'Blocked status with blocker count',
+    type: BlockedStatusResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Plan or work item not found' })
+  async isWorkItemBlocked(
+    @Param('id') id: string,
+    @Param('workItemId') workItemId: string,
+  ): Promise<BlockedStatusResponseDto> {
+    const planIdResult = PlanId.create(id);
+    if (!planIdResult.ok) {
+      throw new HttpException(
+        planIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const workItemIdResult = WorkItemId.create(workItemId);
+    if (!workItemIdResult.ok) {
+      throw new HttpException(
+        workItemIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const isBlockedResult =
+      await this.planOrchestratorService.isWorkItemBlocked(
+        planIdResult.value,
+        workItemIdResult.value,
+      );
+
+    if (!isOk(isBlockedResult)) {
+      throw new HttpException(
+        isBlockedResult.error.message,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    // Get blockers to calculate count
+    const blockersResult =
+      await this.planOrchestratorService.getTransitiveBlockers(
+        planIdResult.value,
+        workItemIdResult.value,
+      );
+
+    if (!isOk(blockersResult)) {
+      throw new HttpException(
+        blockersResult.error.message,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    return PlanningMapper.toBlockedStatusResponseDto(
+      isBlockedResult.value,
+      blockersResult.value,
+    );
+  }
+
+  @Get(':id/work-items/:workItemId/blockers')
+  @ApiOperation({
+    summary: 'Get work item blockers',
+    description: 'Retrieve all work items blocking this work item (transitive)',
+  })
+  @ApiOkResponse({
+    description: 'List of blocker work items',
+    type: BlockersResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Plan or work item not found' })
+  async getWorkItemBlockers(
+    @Param('id') id: string,
+    @Param('workItemId') workItemId: string,
+  ): Promise<BlockersResponseDto> {
+    const planIdResult = PlanId.create(id);
+    if (!planIdResult.ok) {
+      throw new HttpException(
+        planIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const workItemIdResult = WorkItemId.create(workItemId);
+    if (!workItemIdResult.ok) {
+      throw new HttpException(
+        workItemIdResult.error.message,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const result = await this.planOrchestratorService.getTransitiveBlockers(
+      planIdResult.value,
+      workItemIdResult.value,
+    );
+
+    if (!isOk(result)) {
+      throw new HttpException(result.error.message, HttpStatus.NOT_FOUND);
+    }
+
+    return PlanningMapper.toBlockersResponseDto(result.value);
   }
 }

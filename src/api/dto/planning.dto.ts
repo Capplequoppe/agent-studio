@@ -826,3 +826,131 @@ export class ImportPlanRequestDto {
   @IsString()
   basePath!: string;
 }
+
+// Dependency Graph DTOs
+
+export class DependencyGraphNodeDto {
+  @ApiProperty({
+    description: 'Work item ID',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  workItemId!: string;
+
+  @ApiProperty({
+    description: 'Work item title',
+    example: 'Implement authentication',
+    type: String,
+  })
+  @IsString()
+  title!: string;
+
+  @ApiProperty({
+    description: 'Work item status',
+    example: 'in_progress',
+    enum: [
+      'draft',
+      'ready',
+      'in_progress',
+      'completed',
+      'failed',
+      'blocked',
+      'cancelled',
+    ],
+  })
+  @IsString()
+  status!: string;
+
+  @ApiProperty({
+    description: 'Whether this work item is currently blocked by dependencies',
+    example: false,
+    type: Boolean,
+  })
+  isBlocked!: boolean;
+}
+
+export class DependencyGraphEdgeDto {
+  @ApiProperty({
+    description: 'Work item that is depended upon (must complete first)',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  fromId!: string;
+
+  @ApiProperty({
+    description:
+      'Work item that depends on fromId (blocked until fromId completes)',
+    example: '550e8400-e29b-41d4-a716-446655440001',
+    type: String,
+  })
+  @IsUUID()
+  toId!: string;
+}
+
+export class DependencyGraphResponseDto {
+  @ApiProperty({
+    description: 'Graph nodes representing work items',
+    type: [DependencyGraphNodeDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DependencyGraphNodeDto)
+  nodes!: DependencyGraphNodeDto[];
+
+  @ApiProperty({
+    description: 'Graph edges representing dependencies',
+    type: [DependencyGraphEdgeDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DependencyGraphEdgeDto)
+  edges!: DependencyGraphEdgeDto[];
+}
+
+// Unblocked Items DTOs
+
+export class UnblockedItemsResponseDto {
+  @ApiProperty({
+    description:
+      'Work items that have no incomplete blockers and can be worked on',
+    type: [WorkItemResponseDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => WorkItemResponseDto)
+  items!: WorkItemResponseDto[];
+}
+
+// Blocked Status DTOs
+
+export class BlockedStatusResponseDto {
+  @ApiProperty({
+    description: 'Whether the work item is blocked by incomplete dependencies',
+    example: true,
+    type: Boolean,
+  })
+  isBlocked!: boolean;
+
+  @ApiProperty({
+    description: 'Number of incomplete blockers (transitive)',
+    example: 2,
+    type: Number,
+  })
+  @IsNumber()
+  blockerCount!: number;
+}
+
+// Blockers DTOs
+
+export class BlockersResponseDto {
+  @ApiProperty({
+    description: 'Work items that are blocking this work item (transitive)',
+    type: [WorkItemResponseDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => WorkItemResponseDto)
+  blockers!: WorkItemResponseDto[];
+}

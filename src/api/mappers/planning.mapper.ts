@@ -3,16 +3,23 @@ import { plainToInstance } from 'class-transformer';
 import type { Epic } from '../../domain/planning/epic.entity.js';
 import type { Plan } from '../../domain/planning/plan.aggregate.js';
 import type { Dependency } from '../../domain/planning/value-objects/dependency.js';
+import type { DependencyGraph } from '../../domain/planning/value-objects/dependency-graph.vo.js';
 import { WorkItemBody } from '../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemMetadata } from '../../domain/planning/value-objects/work-item-metadata.vo.js';
 import type { WorkItem } from '../../domain/planning/work-item.entity.js';
 import {
+  BlockedStatusResponseDto,
+  BlockersResponseDto,
   type CreateEpicRequestDto,
   type CreatePlanRequestDto,
   type CreateWorkItemRequestDto,
+  DependencyGraphEdgeDto,
+  DependencyGraphNodeDto,
+  DependencyGraphResponseDto,
   DependencyResponseDto,
   EpicResponseDto,
   PlanResponseDto,
+  UnblockedItemsResponseDto,
   type UpdateEpicRequestDto,
   type UpdatePlanRequestDto,
   type UpdateWorkItemRequestDto,
@@ -311,6 +318,78 @@ export class PlanningMapper {
     return plainToInstance(DependencyResponseDto, {
       fromId: dependency.fromId,
       toId: dependency.toId,
+    });
+  }
+
+  /**
+   * Map DependencyGraph and WorkItems to DependencyGraphResponseDto
+   */
+  static toDependencyGraphResponseDto(
+    graph: DependencyGraph,
+    workItems: readonly WorkItem[],
+  ): DependencyGraphResponseDto {
+    // Create a map of work item ID to work item for quick lookup
+    const workItemMap = new Map(workItems.map((wi) => [wi.id.value, wi]));
+
+    // Map nodes from graph (they already have isBlocked calculated)
+    const nodes: DependencyGraphNodeDto[] = graph.nodes.map((node) => {
+      const workItem = workItemMap.get(node.workItemId);
+      return plainToInstance(DependencyGraphNodeDto, {
+        workItemId: node.workItemId,
+        title: workItem?.title.value ?? '',
+        status: node.status,
+        isBlocked: node.isBlocked,
+      });
+    });
+
+    // Map edges from graph
+    const edges: DependencyGraphEdgeDto[] = graph.edges.map((edge) =>
+      plainToInstance(DependencyGraphEdgeDto, {
+        fromId: edge.fromId,
+        toId: edge.toId,
+      }),
+    );
+
+    return plainToInstance(DependencyGraphResponseDto, {
+      nodes,
+      edges,
+    });
+  }
+
+  /**
+   * Map unblocked work items to UnblockedItemsResponseDto
+   */
+  static toUnblockedItemsResponseDto(
+    items: readonly WorkItem[],
+  ): UnblockedItemsResponseDto {
+    return plainToInstance(UnblockedItemsResponseDto, {
+      items: items.map((item) => PlanningMapper.workItemToResponseDto(item)),
+    });
+  }
+
+  /**
+   * Map blocked status to BlockedStatusResponseDto
+   */
+  static toBlockedStatusResponseDto(
+    isBlocked: boolean,
+    blockers: readonly WorkItem[],
+  ): BlockedStatusResponseDto {
+    return plainToInstance(BlockedStatusResponseDto, {
+      isBlocked,
+      blockerCount: blockers.length,
+    });
+  }
+
+  /**
+   * Map blockers to BlockersResponseDto
+   */
+  static toBlockersResponseDto(
+    blockers: readonly WorkItem[],
+  ): BlockersResponseDto {
+    return plainToInstance(BlockersResponseDto, {
+      blockers: blockers.map((blocker) =>
+        PlanningMapper.workItemToResponseDto(blocker),
+      ),
     });
   }
 }
