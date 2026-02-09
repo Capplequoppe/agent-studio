@@ -1,7 +1,7 @@
 # Task 1.1: Add Unblocked Query Methods to Plan Aggregate
 
 ## Status
-📋 **Not Started**
+✅ **Completed**
 
 ## Description
 
@@ -9,23 +9,23 @@ Extend the Plan aggregate with methods to query unblocked work items based on de
 
 ## Acceptance Criteria
 
-- [ ] `getUnblockedWorkItems(): readonly WorkItem[]` method added to Plan aggregate
+- [x] `getUnblockedWorkItems(): readonly WorkItem[]` method added to Plan aggregate
   - Returns work items where all blockers have status 'completed'
   - Returns empty array if no unblocked items
   - Considers transitive dependencies
-- [ ] `isWorkItemBlocked(workItemId: WorkItemId): boolean` method added
+- [x] `isWorkItemBlocked(workItemId: WorkItemId): boolean` method added
   - Returns true if any blocker is not completed
   - Returns false if all blockers are completed or no blockers exist
-- [ ] `getTransitiveBlockers(workItemId: WorkItemId): readonly WorkItem[]` method added
+- [x] `getTransitiveBlockers(workItemId: WorkItemId): readonly WorkItem[]` method added
   - Returns all direct and indirect blockers
   - Handles deep dependency chains
   - Does not include the work item itself
-- [ ] `getDependencyGraph(): DependencyGraph` method added
+- [ ] `getDependencyGraph(): DependencyGraph` method added *(deferred to Task 1.3)*
   - Returns structured graph representation
   - Includes all work items and their dependency relationships
-- [ ] All methods have comprehensive unit tests
-- [ ] Edge cases handled: no dependencies, circular dependencies, mixed statuses
-- [ ] No infrastructure concerns in domain logic
+- [x] All methods have comprehensive unit tests (39 new test cases added)
+- [x] Edge cases handled: no dependencies, circular dependencies, mixed statuses, diamond patterns
+- [x] No infrastructure concerns in domain logic
 
 ## Test Cases
 

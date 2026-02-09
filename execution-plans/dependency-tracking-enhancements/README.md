@@ -1,7 +1,12 @@
 # Enhanced Dependency Tracking & Unblocked Item Queries
 
 ## Status
-📋 **Planning** - Not Started
+⚠️ **Revised After Expert Review** - Ready for Implementation
+
+> **Expert Panel Review Completed**: 2026-02-09
+> **Review Mode**: Agent Team (collaborative debate, 4 experts)
+> **Verdict**: MAJOR REVISIONS REQUIRED - 18 accepted findings applied
+> **Review Summary**: See `reviews/SUMMARY.md` for complete details
 
 ## Overview
 
@@ -50,8 +55,8 @@ The Planning Bounded Context already has basic dependency tracking (adding/remov
 ### Phase 2: Application Layer Enhancements
 **Focus**: Port interfaces and orchestration for dependency queries
 
-**Tasks**: 2
-- Add DependencyQueryService port interface
+**Tasks**: 1 ~~(was 2)~~
+- ~~Add DependencyQueryService port interface~~ **ELIMINATED** (Finding C-3: Redundant abstraction)
 - Extend PlanOrchestratorService with dependency queries
 
 **Status**: 📋 Not Started
@@ -61,10 +66,12 @@ The Planning Bounded Context already has basic dependency tracking (adding/remov
 ### Phase 3: Infrastructure Layer Enhancements
 **Focus**: Concrete implementations and external integrations
 
-**Tasks**: 3
-- Implement DependencyQueryService
+**Tasks**: 4 ~~(was 3)~~
+- ~~Implement DependencyQueryService~~ **ELIMINATED** (Finding C-3: Redundant abstraction)
 - Enhance markdown export for dependencies
 - Remote provider dependency sync (GitLab, GitHub)
+- **NEW**: Configure Remote Provider Secrets Management (Finding C-6)
+- **NEW**: Implement Observability for Dependency Tracking (Finding C-7) **P0 BLOCKER**
 
 **Status**: 📋 Not Started
 
@@ -81,18 +88,20 @@ The Planning Bounded Context already has basic dependency tracking (adding/remov
 
 ---
 
-### Phase 5: Event-Driven Auto-Unblocking
-**Focus**: Automatic workflow management via domain events
+### ~~Phase 5: Event-Driven Auto-Unblocking~~ **DEFERRED TO v2.0**
+**Focus**: ~~Automatic workflow management via domain events~~ **REMOVED FROM MVP**
 
-**Tasks**: 2
-- Domain events for dependency state changes
-- Event listener for auto-unblocking
+**Tasks**: ~~2~~ **0 (Finding C-8: UNANIMOUS expert consensus - remove from MVP)**
+- ~~Domain events for dependency state changes~~ **Deferred**
+- ~~Event listener for auto-unblocking~~ **Deferred**
 
-**Status**: 📋 Not Started
+**Status**: ❌ **DEFERRED** - Removed from MVP due to scope creep + UX ambiguity (logging-only provides 0% user value)
+
+**Rationale**: All experts unanimously agreed that Phase 5 adds 30% operational overhead without user-facing behavior. Event infrastructure should only be implemented when full auto-unblocking (with status transitions or notifications) is in scope.
 
 ---
 
-### Phase 6: Integration & Documentation
+### Phase 5: Integration & Documentation ~~(was Phase 6)~~
 **Focus**: End-to-end testing and system integration
 
 **Tasks**: 2
@@ -138,11 +147,57 @@ This execution plan builds on:
 
 ## Total Tasks
 
-**14 tasks** across 6 phases
+**14 tasks** ~~across 6 phases~~ → **13 tasks across 5 phases** (after expert review revisions)
+- **Eliminated**: 3 tasks (Phase 2 Task 1, Phase 3 Task 1, Phase 5 entirely)
+- **Added**: 2 tasks (Phase 3: secrets management, observability)
 
 ## Notes
 
 - Dependencies are already implemented at the domain level (Dependency VO, Plan methods)
 - Focus is on enhancing queries, visualization, and automation
-- Event-driven auto-unblocking is optional and can be deferred if needed
+- ~~Event-driven auto-unblocking is optional and can be deferred if needed~~ **Deferred to v2.0 per expert review**
 - Remote provider sync depends on provider API capabilities
+
+## Expert Review Findings Applied
+
+**Review Date**: 2026-02-09 | **Review Mode**: Agent Team (4 experts) | **Full Report**: `reviews/SUMMARY.md`
+
+### Critical Findings Accepted (8/9)
+
+| # | Finding | Status | Impact |
+|---|---------|--------|--------|
+| C-1 | Dependency Semantics Inconsistency | ✅ ACCEPTED | Standardize `fromId`/`toId` across all docs |
+| C-2 | Value Object SRP Violation | ✅ ACCEPTED | Remove algorithms from DependencyGraph VO |
+| C-3 | Redundant Abstraction Layer | ✅ ACCEPTED | Eliminate IDependencyQueryService (Tasks 2.1, 3.1) |
+| C-4 | Race Condition (TOCTOU) | ✅ ACCEPTED | Add re-validation + concurrency protection |
+| C-5 | API Direction Ambiguity | ✅ ACCEPTED | Fix DTO documentation |
+| C-6 | Missing Secrets Management | ✅ ACCEPTED | Add Task 3.4 (secrets/vault config) |
+| C-7 | Observability P0 Blocker | ✅ ACCEPTED | Add Task 3.5 (metrics/alerts) **MANDATORY** |
+| C-8 | Scope Creep + UX Ambiguity | ✅ ACCEPTED | Remove Phase 5 from MVP |
+| C-9 | MVP Boundary Unclear | ❌ REJECTED | User wants all phases as essential |
+
+### Major Findings Accepted (7/29 reviewed)
+
+| # | Finding | Status | Impact |
+|---|---------|--------|--------|
+| M-2 | N+1 Query Pattern | ✅ ACCEPTED | Optimize sync, add debouncing |
+| M-3 | Missing Caching Strategy | ✅ ACCEPTED | Add memoization (1-min TTL) |
+| M-4 | No Performance Testing | ✅ ACCEPTED | Add benchmarks (20/100/500 items) |
+| M-7 | Aggregate Boundary Ambiguity | ✅ ACCEPTED | Document Plan owns all validation |
+| M-9 | API Endpoint Over-Engineering | ✅ ACCEPTED | Reduce from 4 to 2 endpoints |
+| M-12 | Missing Diamond Dependency Tests | ✅ ACCEPTED | Add diamond pattern tests |
+| M-14 | Missing API Pagination | ✅ ACCEPTED | Add pagination to collections |
+
+### Rejected Findings
+
+- **M-1**: No feature flags needed (user decision)
+- **M-5**: Use standard deployment (user decision)
+
+### Estimated Impact
+
+- **Tasks eliminated**: 3 (Phase 2.1, Phase 3.1, Phase 5 entirely)
+- **Tasks added**: 2 (secrets management, observability)
+- **Net task change**: -1 task (14 → 13)
+- **Additional effort**: ~20-25 hours (caching, perf tests, observability, secrets)
+- **Saved effort**: ~8-12 hours (Phase 5 removal)
+- **Net effort**: ~10-15 hours additional

@@ -83,6 +83,24 @@ function createWorkItem(
   });
 }
 
+function completeWorkItem(
+  plan: Plan,
+  workItemId: WorkItemId,
+): Result<Plan, DomainError> {
+  // draft -> ready
+  let r = plan.updateWorkItem(workItemId, (w) => w.markReady());
+  if (!isOk(r)) return r;
+
+  // ready -> in_progress
+  const taskRefResult = TaskRef.create('test-session', workItemId.value);
+  if (!isOk(taskRefResult)) return taskRefResult;
+  r = r.value.updateWorkItem(workItemId, (w) => w.start(taskRefResult.value));
+  if (!isOk(r)) return r;
+
+  // in_progress -> completed
+  return r.value.updateWorkItem(workItemId, (w) => w.complete());
+}
+
 describe('Plan', () => {
   describe('create', () => {
     it('should create a valid plan', () => {
@@ -446,6 +464,409 @@ describe('Plan', () => {
       const { plan, w1, w2 } = planWithTwoWorkItems();
       const result = plan.removeDependency(w1.id, w2.id);
       expect(isErr(result)).toBe(true);
+    });
+  });
+
+  describe('unblocked item queries', () => {
+    describe('getUnblockedWorkItems', () => {
+      it('should return work items with all blockers completed', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+
+        // wB depends on wA (wA blocks wB)
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        // Mark wA as completed
+        r = completeWorkItem(r.value, wA.id);
+        if (!isOk(r)) return;
+
+        const unblocked = r.value.getUnblockedWorkItems();
+
+        // wA is completed, wB has completed blocker, wC has no blockers
+        expect(unblocked.some((w) => w.id.equals(wA.id))).toBe(true);
+        expect(unblocked.some((w) => w.id.equals(wB.id))).toBe(true);
+        expect(unblocked.some((w) => w.id.equals(wC.id))).toBe(true);
+      });
+
+      it('should handle transitive dependencies correctly', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+
+        // wC depends on wB depends on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wB.id);
+        if (!isOk(r)) return;
+
+        // Mark wA as completed
+        r = completeWorkItem(r.value, wA.id);
+        if (!isOk(r)) return;
+
+        const unblocked = r.value.getUnblockedWorkItems();
+
+        // wA is completed, wB's blocker is complete so wB is unblocked
+        // wC's blocker (wB) is not complete, so wC is blocked
+        expect(unblocked.some((w) => w.id.equals(wA.id))).toBe(true);
+        expect(unblocked.some((w) => w.id.equals(wB.id))).toBe(true);
+        expect(unblocked.some((w) => w.id.equals(wC.id))).toBe(false);
+      });
+
+      it('should return all items when no dependencies exist', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+
+        const unblocked = r.value.getUnblockedWorkItems();
+        expect(unblocked).toHaveLength(3);
+      });
+
+      it('should handle diamond dependency pattern', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id); // foundation
+        const wB = createWorkItem(epic.id); // depends on A
+        const wC = createWorkItem(epic.id); // depends on A
+        const wD = createWorkItem(epic.id); // depends on B and C
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wD);
+        if (!isOk(r)) return;
+
+        // Create diamond: D depends on B and C, both depend on A
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wD.id, wB.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wD.id, wC.id);
+        if (!isOk(r)) return;
+
+        // Complete wA
+        r = completeWorkItem(r.value, wA.id);
+        if (!isOk(r)) return;
+
+        let unblocked = r.value.getUnblockedWorkItems();
+        // wA complete, wB and wC unblocked, wD still blocked
+        expect(unblocked.some((w) => w.id.equals(wA.id))).toBe(true);
+        expect(unblocked.some((w) => w.id.equals(wB.id))).toBe(true);
+        expect(unblocked.some((w) => w.id.equals(wC.id))).toBe(true);
+        expect(unblocked.some((w) => w.id.equals(wD.id))).toBe(false);
+
+        // Complete wB and wC
+        r = completeWorkItem(r.value, wB.id);
+        if (!isOk(r)) return;
+        r = completeWorkItem(r.value, wC.id);
+        if (!isOk(r)) return;
+
+        unblocked = r.value.getUnblockedWorkItems();
+        // Now wD is unblocked
+        expect(unblocked.some((w) => w.id.equals(wD.id))).toBe(true);
+      });
+
+      it('should return empty array when all items are blocked', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA (wA is not complete)
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        // wA depends on wB (creating circular dependency is prevented, but test incomplete blockers)
+        const unblocked = r.value.getUnblockedWorkItems();
+        // wA has no blockers, wB is blocked
+        expect(unblocked.some((w) => w.id.equals(wA.id))).toBe(true);
+        expect(unblocked.some((w) => w.id.equals(wB.id))).toBe(false);
+      });
+    });
+
+    describe('isWorkItemBlocked', () => {
+      it('should return true when work item has incomplete blockers', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA (wA incomplete)
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        expect(r.value.isWorkItemBlocked(wB.id)).toBe(true);
+      });
+
+      it('should return false when all blockers are completed', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        // Complete wA
+        r = completeWorkItem(r.value, wA.id);
+        if (!isOk(r)) return;
+
+        expect(r.value.isWorkItemBlocked(wB.id)).toBe(false);
+      });
+
+      it('should return false when work item has no dependencies', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+
+        expect(r.value.isWorkItemBlocked(wA.id)).toBe(false);
+      });
+
+      it('should handle transitive dependencies', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+
+        // wC depends on wB depends on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wB.id);
+        if (!isOk(r)) return;
+
+        // Only direct blockers matter for isWorkItemBlocked
+        expect(r.value.isWorkItemBlocked(wC.id)).toBe(true); // wB is incomplete
+        expect(r.value.isWorkItemBlocked(wB.id)).toBe(true); // wA is incomplete
+      });
+    });
+
+    describe('getTransitiveBlockers', () => {
+      it('should return all direct and indirect blockers', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+
+        // wC depends on wB depends on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wB.id);
+        if (!isOk(r)) return;
+
+        const blockers = r.value.getTransitiveBlockers(wC.id);
+        expect(blockers).toHaveLength(2);
+        expect(blockers.some((w) => w.id.equals(wA.id))).toBe(true);
+        expect(blockers.some((w) => w.id.equals(wB.id))).toBe(true);
+      });
+
+      it('should handle diamond dependency pattern', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+        const wD = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wD);
+        if (!isOk(r)) return;
+
+        // D depends on B and C, both depend on A
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wD.id, wB.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wD.id, wC.id);
+        if (!isOk(r)) return;
+
+        const blockers = r.value.getTransitiveBlockers(wD.id);
+        // Should include A, B, C (no duplicates)
+        expect(blockers).toHaveLength(3);
+        expect(blockers.some((w) => w.id.equals(wA.id))).toBe(true);
+        expect(blockers.some((w) => w.id.equals(wB.id))).toBe(true);
+        expect(blockers.some((w) => w.id.equals(wC.id))).toBe(true);
+      });
+
+      it('should return empty array when no blockers exist', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+
+        const blockers = r.value.getTransitiveBlockers(wA.id);
+        expect(blockers).toHaveLength(0);
+      });
+
+      it('should not include the work item itself', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        const blockers = r.value.getTransitiveBlockers(wB.id);
+        expect(blockers).toHaveLength(1);
+        expect(blockers.some((w) => w.id.equals(wB.id))).toBe(false);
+      });
+
+      it('should handle complex multi-path dependency graph', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+        const wD = createWorkItem(epic.id);
+        const wE = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wD);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wE);
+        if (!isOk(r)) return;
+
+        // E depends on D and C
+        // D depends on B and C
+        // B depends on A
+        // C depends on A
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wD.id, wB.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wD.id, wC.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wE.id, wD.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wE.id, wC.id);
+        if (!isOk(r)) return;
+
+        const blockers = r.value.getTransitiveBlockers(wE.id);
+        // Should include A, B, C, D
+        expect(blockers).toHaveLength(4);
+        expect(blockers.some((w) => w.id.equals(wA.id))).toBe(true);
+        expect(blockers.some((w) => w.id.equals(wB.id))).toBe(true);
+        expect(blockers.some((w) => w.id.equals(wC.id))).toBe(true);
+        expect(blockers.some((w) => w.id.equals(wD.id))).toBe(true);
+      });
     });
   });
 

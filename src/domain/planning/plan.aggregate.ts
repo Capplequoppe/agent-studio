@@ -424,6 +424,76 @@ export class Plan extends AggregateRoot<PlanId> {
     return false;
   }
 
+  // ── Unblocked item queries ───────────────────────────────────────
+
+  /**
+   * Returns work items that can be started (all their blockers are completed).
+   * Includes items with no blockers and items where all direct blockers are completed.
+   */
+  getUnblockedWorkItems(): readonly WorkItem[] {
+    return this._workItems.filter((workItem) => {
+      const blockers = this.getBlockers(workItem.id);
+      return blockers.every((blocker) => blocker.status.isCompleted);
+    });
+  }
+
+  /**
+   * Checks if a work item is blocked by any incomplete dependencies.
+   * Returns true if any direct blocker is not completed.
+   * Returns false if all blockers are completed or no blockers exist.
+   */
+  isWorkItemBlocked(workItemId: WorkItemId): boolean {
+    const blockers = this.getBlockers(workItemId);
+    return blockers.some((blocker) => !blocker.status.isCompleted);
+  }
+
+  /**
+   * Returns all direct and indirect blockers of a work item.
+   * Uses BFS to traverse the dependency graph and collect all transitive blockers.
+   * Does not include the work item itself.
+   */
+  getTransitiveBlockers(workItemId: WorkItemId): readonly WorkItem[] {
+    const visited = new Set<string>();
+    const result: WorkItem[] = [];
+    const queue = [workItemId.value];
+
+    while (queue.length > 0) {
+      const currentId = queue.shift();
+      if (currentId === undefined) break;
+      if (visited.has(currentId)) continue;
+
+      // Don't mark the initial work item as visited yet so we can explore its blockers
+      if (currentId !== workItemId.value) {
+        visited.add(currentId);
+      }
+
+      // Find all direct blockers of the current work item
+      const blockerIds = this._dependencies
+        .filter((d) => d.fromId === currentId)
+        .map((d) => d.toId);
+
+      for (const blockerId of blockerIds) {
+        if (!visited.has(blockerId)) {
+          const blocker = this._workItems.find((w) => w.id.value === blockerId);
+          if (blocker) {
+            // Only add to result if not already there
+            if (!result.some((w) => w.id.equals(blocker.id))) {
+              result.push(blocker);
+            }
+            queue.push(blockerId);
+          }
+        }
+      }
+
+      // Mark the initial item as visited after we've explored its blockers
+      if (currentId === workItemId.value) {
+        visited.add(currentId);
+      }
+    }
+
+    return result;
+  }
+
   // ── Plan-level operations ────────────────────────────────────────
 
   updateDetails(props: { title?: PlanTitle; description?: string }): Plan {
