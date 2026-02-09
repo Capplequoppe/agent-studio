@@ -13,7 +13,9 @@
     "check": "biome check --write ./src",
     "test": "vitest run",
     "test:watch": "vitest",
-    "size-limit": "size-limit"
+    "size-limit": "size-limit",
+    "analyze": "vite build && open dist/stats.html",
+    "lighthouse": "lhci autorun"
   },
   "dependencies": {
     "@sentry/react": "^10.38.0",
@@ -34,6 +36,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "@lhci/cli": "^0.15.1",
     "@size-limit/file": "^12.0.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.6.4",
@@ -45,7 +48,9 @@
     "@vitejs/plugin-react": "^4.5.1",
     "@vitest/ui": "^3.0.5",
     "jsdom": "^26.0.0",
+    "rollup-plugin-visualizer": "^6.0.5",
     "size-limit": "^12.0.0",
+    "terser": "^5.46.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.4",
     "vitest": "^3.0.5"

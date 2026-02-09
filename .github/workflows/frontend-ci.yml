@@ -108,6 +108,56 @@ jobs:
           # Audit production dependencies (allow moderate, fail on high/critical)
           pnpm audit --prod --audit-level=high || echo "Audit found issues, check output above"
 
+  performance-test:
+    name: Lighthouse Performance Test
+    runs-on: ubuntu-latest
+    needs: quality-checks
+    if: needs.quality-checks.result == 'success'
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+          cache-dependency-path: 'frontend/pnpm-lock.yaml'
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        working-directory: ./frontend
+        env:
+          VITE_API_BASE_URL: http://localhost:3005/api/v1
+          VITE_SENTRY_ENVIRONMENT: development
+          VITE_FEATURE_KANBAN_BOARD: true
+          VITE_FEATURE_DEPENDENCY_GRAPH: true
+          VITE_FEATURE_SYNC: true
+          VITE_DEBUG_MODE: false
+        run: pnpm build
+
+      - name: Run Lighthouse CI
+        working-directory: ./frontend
+        run: pnpm lighthouse
+
+      - name: Upload Lighthouse results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-results
+          path: frontend/.lighthouseci/
+          retention-days: 30
+
   deploy-staging:
     name: Deploy to Staging
     runs-on: ubuntu-latest

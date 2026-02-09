@@ -1,33 +1,67 @@
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { Dashboard } from './pages/Dashboard';
-import { PersonaFormPage } from './pages/PersonaFormPage';
-import { PersonasPage } from './pages/PersonasPage';
-import { SessionDetailsPage } from './pages/SessionDetailsPage';
-import { SessionsPage } from './pages/SessionsPage';
-import { SkillFormPage } from './pages/SkillFormPage';
-import { SkillsPage } from './pages/SkillsPage';
-import { SubAgentFormPage } from './pages/SubAgentFormPage';
-import { SubAgentsPage } from './pages/SubAgentsPage';
-import { TaskFormPage } from './pages/TaskFormPage';
-import { TasksPage } from './pages/TasksPage';
+import { LoadingSpinner } from './components/LoadingSpinner';
+
+// Lazy load all route components for code splitting
+const Dashboard = lazy(() =>
+  import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })),
+);
+const PersonasPage = lazy(() =>
+  import('./pages/PersonasPage').then((m) => ({ default: m.PersonasPage })),
+);
+const PersonaFormPage = lazy(() =>
+  import('./pages/PersonaFormPage').then((m) => ({
+    default: m.PersonaFormPage,
+  })),
+);
+const SkillsPage = lazy(() =>
+  import('./pages/SkillsPage').then((m) => ({ default: m.SkillsPage })),
+);
+const SkillFormPage = lazy(() =>
+  import('./pages/SkillFormPage').then((m) => ({ default: m.SkillFormPage })),
+);
+const SubAgentsPage = lazy(() =>
+  import('./pages/SubAgentsPage').then((m) => ({ default: m.SubAgentsPage })),
+);
+const SubAgentFormPage = lazy(() =>
+  import('./pages/SubAgentFormPage').then((m) => ({
+    default: m.SubAgentFormPage,
+  })),
+);
+const TasksPage = lazy(() =>
+  import('./pages/TasksPage').then((m) => ({ default: m.TasksPage })),
+);
+const TaskFormPage = lazy(() =>
+  import('./pages/TaskFormPage').then((m) => ({ default: m.TaskFormPage })),
+);
+const SessionsPage = lazy(() =>
+  import('./pages/SessionsPage').then((m) => ({ default: m.SessionsPage })),
+);
+const SessionDetailsPage = lazy(() =>
+  import('./pages/SessionDetailsPage').then((m) => ({
+    default: m.SessionDetailsPage,
+  })),
+);
 
 function App() {
   return (
     <Layout>
-      <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/personas" element={<PersonasPage />} />
-        <Route path="/personas/:id" element={<PersonaFormPage />} />
-        <Route path="/skills" element={<SkillsPage />} />
-        <Route path="/skills/:id" element={<SkillFormPage />} />
-        <Route path="/subagents" element={<SubAgentsPage />} />
-        <Route path="/subagents/:id" element={<SubAgentFormPage />} />
-        <Route path="/tasks" element={<TasksPage />} />
-        <Route path="/tasks/:id" element={<TaskFormPage />} />
-        <Route path="/sessions" element={<SessionsPage />} />
-        <Route path="/sessions/:id" element={<SessionDetailsPage />} />
-      </Routes>
+      <Suspense fallback={<LoadingSpinner />}>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/personas" element={<PersonasPage />} />
+          <Route path="/personas/:id" element={<PersonaFormPage />} />
+          <Route path="/skills" element={<SkillsPage />} />
+          <Route path="/skills/:id" element={<SkillFormPage />} />
+          <Route path="/subagents" element={<SubAgentsPage />} />
+          <Route path="/subagents/:id" element={<SubAgentFormPage />} />
+          <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/tasks/:id" element={<TaskFormPage />} />
+          <Route path="/sessions" element={<SessionsPage />} />
+          <Route path="/sessions/:id" element={<SessionDetailsPage />} />
+        </Routes>
+      </Suspense>
     </Layout>
   );
 }
