@@ -19,7 +19,7 @@ import type {
   UpdateTaskRequest,
 } from '../types';
 
-const api = axios.create({
+export const api = axios.create({
   baseURL: env.api.baseUrl,
   timeout: 30000,
   headers: {
@@ -35,7 +35,16 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Log errors with correlation ID
+// Attach auth token to all requests
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('auth_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Log errors with correlation ID and handle 401 responses
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -44,6 +53,16 @@ api.interceptors.response.use(
       method: error.config?.method,
       status: error.response?.status,
     });
+
+    // Handle 401 Unauthorized - token expired or invalid
+    if (error.response?.status === 401) {
+      localStorage.removeItem('auth_token');
+      // Only redirect if not already on login page
+      if (!window.location.pathname.includes('/login')) {
+        window.location.href = '/login';
+      }
+    }
+
     return Promise.reject(error);
   },
 );

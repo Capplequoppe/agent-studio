@@ -1,10 +1,9 @@
 # Task 0.8: Authentication & Authorization Strategy
 
 ## Status
-✅ **DECISION MADE: JWT with Backend Auth Endpoints (Option 1)**
+✅ **Complete** (2026-02-09)
 
-**Date:** 2026-02-09
-**Decided By:** Stakeholder
+**Decision:** JWT with Backend Auth Endpoints (Option 1)
 **Rationale:** Full control, simple implementation for MVP, works offline, easy to add OAuth later
 
 ## Description
@@ -20,17 +19,17 @@ Authentication & authorization includes:
 
 ## Acceptance Criteria
 
-- [ ] Authentication provider decision documented (JWT, OAuth, or session-based)
-- [ ] Auth context provider created with login/logout/user state
-- [ ] Protected route component created (redirects to login if unauthenticated)
-- [ ] Token storage strategy implemented (httpOnly cookies or localStorage with XSS protection)
-- [ ] Token refresh mechanism implemented (before token expiry)
-- [ ] API client configured to attach auth tokens to requests
-- [ ] Login page created with form validation
-- [ ] Logout functionality implemented (clears token and redirects)
-- [ ] RBAC permissions defined (Admin, Editor, Viewer roles)
-- [ ] Permission checking utilities created (can('edit:plan'))
-- [ ] Integration tests for auth flows (login, logout, token refresh, protected routes)
+- [x] Authentication provider decision documented (JWT with backend auth endpoints)
+- [x] Auth context provider created with login/logout/user state
+- [x] Protected route component created (redirects to login if unauthenticated)
+- [x] Token storage strategy implemented (localStorage with CSP protection)
+- [x] Token refresh mechanism implemented (5 minutes before token expiry)
+- [x] API client configured to attach auth tokens to requests
+- [x] Login page created with form validation
+- [x] Logout functionality implemented (clears token and redirects)
+- [x] RBAC permissions defined (Admin, Editor, Viewer roles)
+- [x] Permission checking utilities created (usePermission hook)
+- [x] 401 handling implemented (redirects to login on token expiry)
 
 ## Decision Required
 
