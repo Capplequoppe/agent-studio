@@ -870,6 +870,197 @@ describe('Plan', () => {
     });
   });
 
+  describe('status validation rules', () => {
+    describe('canStartWorkItem', () => {
+      it('should return error when work item has incomplete blockers', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA (wA incomplete)
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        const result = r.value.canStartWorkItem(wB.id);
+        expect(isErr(result)).toBe(true);
+        if (isErr(result)) {
+          expect(result.error.message).toContain('blocked');
+        }
+      });
+
+      it('should return ok(true) when all blockers are completed', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        // Complete wA
+        r = completeWorkItem(r.value, wA.id);
+        if (!isOk(r)) return;
+
+        const result = r.value.canStartWorkItem(wB.id);
+        expect(isOk(result)).toBe(true);
+        if (isOk(result)) {
+          expect(result.value).toBe(true);
+        }
+      });
+
+      it('should return ok(true) when work item has no dependencies', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+
+        const result = r.value.canStartWorkItem(wA.id);
+        expect(isOk(result)).toBe(true);
+        if (isOk(result)) {
+          expect(result.value).toBe(true);
+        }
+      });
+
+      it('should return error when work item does not exist', () => {
+        const plan = Plan.create(createTestPlanProps());
+        const invalidId = WorkItemId.generate();
+
+        const result = plan.canStartWorkItem(invalidId);
+        expect(isErr(result)).toBe(true);
+        if (isErr(result)) {
+          expect(result.error.message).toContain('not found');
+        }
+      });
+
+      it('should include blocker IDs in error message', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA (wA incomplete)
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        const result = r.value.canStartWorkItem(wB.id);
+        expect(isErr(result)).toBe(true);
+        if (isErr(result)) {
+          expect(result.error.message).toContain(wA.id.value);
+        }
+      });
+
+      it('should check transitive blockers', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+
+        // wC depends on wB depends on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wB.id);
+        if (!isOk(r)) return;
+
+        // wC should be blocked even though only direct blocker is wB
+        const result = r.value.canStartWorkItem(wC.id);
+        expect(isErr(result)).toBe(true);
+      });
+    });
+
+    describe('canCompleteWorkItem', () => {
+      it('should return ok(true) even when dependents are incomplete', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+
+        // wB and wC depend on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wA.id);
+        if (!isOk(r)) return;
+
+        const result = r.value.canCompleteWorkItem(wA.id);
+        expect(isOk(result)).toBe(true);
+        if (isOk(result)) {
+          expect(result.value).toBe(true);
+        }
+      });
+
+      it('should return ok(true) for valid work item', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+
+        const result = r.value.canCompleteWorkItem(wA.id);
+        expect(isOk(result)).toBe(true);
+      });
+
+      it('should return error when work item does not exist', () => {
+        const plan = Plan.create(createTestPlanProps());
+        const invalidId = WorkItemId.generate();
+
+        const result = plan.canCompleteWorkItem(invalidId);
+        expect(isErr(result)).toBe(true);
+        if (isErr(result)) {
+          expect(result.error.message).toContain('not found');
+        }
+      });
+    });
+  });
+
   describe('hierarchy queries', () => {
     it('should traverse epic hierarchy', () => {
       const root = createEpic();

@@ -494,6 +494,59 @@ export class Plan extends AggregateRoot<PlanId> {
     return result;
   }
 
+  // ── Status validation rules ──────────────────────────────────────
+
+  /**
+   * Validates if a work item can be started based on its dependencies.
+   * Returns error if any blocker is not completed.
+   * Returns ok(true) if all blockers are completed or no blockers exist.
+   */
+  canStartWorkItem(workItemId: WorkItemId): Result<boolean, DomainError> {
+    const workItem = this.getWorkItem(workItemId);
+    if (!workItem) {
+      return err(
+        new BusinessRuleError(
+          'WorkItemNotFound',
+          `Work item '${workItemId.toString()}' not found in this plan.`,
+        ),
+      );
+    }
+
+    const blockers = this.getBlockers(workItemId);
+    const incompleteBlockers = blockers.filter((b) => !b.status.isCompleted);
+
+    if (incompleteBlockers.length > 0) {
+      const blockerIds = incompleteBlockers.map((b) => b.id.value).join(', ');
+      return err(
+        new BusinessRuleError(
+          'WorkItemBlocked',
+          `Cannot start work item '${workItemId.toString()}': blocked by incomplete items [${blockerIds}].`,
+        ),
+      );
+    }
+
+    return ok(true);
+  }
+
+  /**
+   * Validates if a work item can be completed.
+   * Always returns ok(true) for valid work items - dependents don't block completion.
+   * Returns error only if work item doesn't exist.
+   */
+  canCompleteWorkItem(workItemId: WorkItemId): Result<boolean, DomainError> {
+    const workItem = this.getWorkItem(workItemId);
+    if (!workItem) {
+      return err(
+        new BusinessRuleError(
+          'WorkItemNotFound',
+          `Work item '${workItemId.toString()}' not found in this plan.`,
+        ),
+      );
+    }
+
+    return ok(true);
+  }
+
   // ── Plan-level operations ────────────────────────────────────────
 
   updateDetails(props: { title?: PlanTitle; description?: string }): Plan {
