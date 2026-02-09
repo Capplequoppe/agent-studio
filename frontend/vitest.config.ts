@@ -11,14 +11,26 @@ export default defineConfig({
     css: true,
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'json', 'html'],
+      reporter: ['text', 'json', 'html', 'lcov'],
       exclude: [
         'node_modules/',
         'src/test/',
+        '**/*.test.{ts,tsx}',
+        '**/*.spec.{ts,tsx}',
+        '**/*.config.{ts,js}',
         '**/*.d.ts',
-        '**/*.config.*',
+        '**/types.ts',
+        '**/types/**',
+        'src/main.tsx',
+        'src/vite-env.d.ts',
         '**/dist/**',
       ],
+      thresholds: {
+        lines: 60,
+        functions: 60,
+        branches: 60,
+        statements: 60,
+      },
     },
   },
   resolve: {

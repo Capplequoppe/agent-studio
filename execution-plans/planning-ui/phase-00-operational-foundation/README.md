@@ -27,6 +27,7 @@ This phase establishes critical operational infrastructure and architectural fou
 4. **03-observability-monitoring.md** - ✅ **COMPLETE:** Sentry, Web Vitals, structured logging, correlation IDs
 5. **04-security-hardening.md** - ✅ **COMPLETE:** CSP headers, dependency scanning, markdown sanitization, rate limiting
 6. **05-build-optimization.md** - ✅ **COMPLETE:** Code splitting, bundle budgets, Lighthouse CI, bundle analyzer
+7. **06-testing-infrastructure.md** - ✅ **COMPLETE:** Vitest, React Testing Library, Playwright, coverage reporting
 6. **05-build-optimization.md** - Bundle budgets, code splitting, lazy loading, tree shaking
 7. **06-testing-infrastructure.md** - Vitest + React Testing Library + Playwright setup
 8. **07-state-management-architecture.md** - React Query + Context/Zustand patterns
@@ -46,7 +47,7 @@ This phase establishes critical operational infrastructure and architectural fou
 - [x] Error tracking captures frontend errors in Sentry
 - [x] Security scan passes (no critical vulnerabilities)
 - [x] Bundle size under 250KB gzipped for initial load (200.7 KB gzipped)
-- [ ] Test infrastructure runs unit + integration + E2E tests
+- [x] Test infrastructure runs unit + integration + E2E tests (Vitest + Playwright)
 - [ ] State management patterns documented with examples
 - [ ] Authentication flow implemented (login, logout, protected routes)
 - [ ] API client uses versioned endpoints with response validation

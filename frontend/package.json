@@ -13,6 +13,10 @@
     "check": "biome check --write ./src",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "size-limit": "size-limit",
     "analyze": "vite build && open dist/stats.html",
     "lighthouse": "lhci autorun"
@@ -37,6 +41,7 @@
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
     "@lhci/cli": "^0.15.1",
+    "@playwright/test": "^1.58.2",
     "@size-limit/file": "^12.0.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.6.4",
@@ -46,6 +51,7 @@
     "@types/react-dom": "^18.3.5",
     "@types/uuid": "^11.0.0",
     "@vitejs/plugin-react": "^4.5.1",
+    "@vitest/coverage-v8": "^4.0.18",
     "@vitest/ui": "^3.0.5",
     "jsdom": "^26.0.0",
     "rollup-plugin-visualizer": "^6.0.5",
