@@ -47,7 +47,10 @@ const statusConfig: Record<
   },
 };
 
-export function TaskStatusBadge({ status, className = '' }: TaskStatusBadgeProps) {
+export function TaskStatusBadge({
+  status,
+  className = '',
+}: TaskStatusBadgeProps) {
   const config = statusConfig[status];
   const Icon = config.icon;
 

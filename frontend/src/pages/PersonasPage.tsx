@@ -54,6 +54,7 @@ export function PersonasPage() {
           </p>
         </div>
         <button
+          type="button"
           onClick={() => navigate('/personas/new')}
           className="btn-primary flex items-center gap-2"
         >
@@ -95,6 +96,7 @@ export function PersonasPage() {
           </p>
           {!search && (
             <button
+              type="button"
               onClick={() => navigate('/personas/new')}
               className="btn-primary"
             >

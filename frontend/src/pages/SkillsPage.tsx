@@ -38,6 +38,7 @@ export function SkillsPage() {
           </p>
         </div>
         <button
+          type="button"
           onClick={() => navigate('/skills/new')}
           className="btn-primary flex items-center gap-2"
         >
@@ -79,6 +80,7 @@ export function SkillsPage() {
           </p>
           {!search && (
             <button
+              type="button"
               onClick={() => navigate('/skills/new')}
               className="btn-primary"
             >

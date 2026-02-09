@@ -86,6 +86,7 @@ export function SessionCard({ session, onView, onStop }: SessionCardProps) {
         {/* Actions */}
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={onView}
             className="btn-primary flex-1 flex items-center justify-center gap-2 text-sm py-2"
           >
@@ -95,6 +96,7 @@ export function SessionCard({ session, onView, onStop }: SessionCardProps) {
 
           {canStop && onStop && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onStop();

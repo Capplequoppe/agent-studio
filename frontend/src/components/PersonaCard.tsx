@@ -74,14 +74,18 @@ export function PersonaCard({
           <div className="flex items-center gap-2 text-sm">
             <Sparkles className="w-4 h-4 text-amber-500" />
             <span className="text-surface-600">
-              <span className="font-semibold text-surface-900">{skillCount}</span>{' '}
+              <span className="font-semibold text-surface-900">
+                {skillCount}
+              </span>{' '}
               skills
             </span>
           </div>
           <div className="flex items-center gap-2 text-sm">
             <Bot className="w-4 h-4 text-primary-500" />
             <span className="text-surface-600">
-              <span className="font-semibold text-surface-900">{subAgentCount}</span>{' '}
+              <span className="font-semibold text-surface-900">
+                {subAgentCount}
+              </span>{' '}
               agents
             </span>
           </div>
@@ -89,7 +93,9 @@ export function PersonaCard({
             <div className="flex items-center gap-2 text-sm">
               <Bell className="w-4 h-4 text-purple-500" />
               <span className="text-surface-600">
-                <span className="font-semibold text-surface-900">{callbackCount}</span>{' '}
+                <span className="font-semibold text-surface-900">
+                  {callbackCount}
+                </span>{' '}
                 callback{callbackCount !== 1 ? 's' : ''}
               </span>
             </div>
@@ -105,11 +111,16 @@ export function PersonaCard({
 
         {/* Actions */}
         <div className="flex items-center gap-3">
-          <button onClick={onView} className="btn-primary flex-1 flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={onView}
+            className="btn-primary flex-1 flex items-center justify-center gap-2"
+          >
             View Profile
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onDelete();

@@ -38,8 +38,11 @@ export function SkillFormPage() {
 
   const { data: existingSkill } = useQuery({
     queryKey: ['skill', id],
-    queryFn: () => skillsApi.getById(id!),
-    enabled: isEditing,
+    queryFn: () => {
+      if (!id) throw new Error('ID is required');
+      return skillsApi.getById(id);
+    },
+    enabled: isEditing && !!id,
   });
 
   useEffect(() => {
@@ -68,7 +71,10 @@ export function SkillFormPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data: CreateSkillRequest) => skillsApi.update(id!, data),
+    mutationFn: (data: CreateSkillRequest) => {
+      if (!id) throw new Error('ID is required');
+      return skillsApi.update(id, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['skills'] });
       queryClient.invalidateQueries({ queryKey: ['skill', id] });
@@ -105,6 +111,7 @@ export function SkillFormPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <button
+        type="button"
         onClick={() => navigate('/skills')}
         className="flex items-center gap-2 text-surface-600 hover:text-surface-900 mb-6 transition-colors"
       >
@@ -120,10 +127,14 @@ export function SkillFormPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-2">
+              <label
+                htmlFor="skill-name"
+                className="block text-sm font-medium text-surface-700 mb-2"
+              >
                 Name
               </label>
               <input
+                id="skill-name"
                 type="text"
                 value={formData.name}
                 onChange={(e) =>
@@ -136,10 +147,14 @@ export function SkillFormPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-2">
+              <label
+                htmlFor="skill-model"
+                className="block text-sm font-medium text-surface-700 mb-2"
+              >
                 Model
               </label>
               <select
+                id="skill-model"
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
                 className="input"
@@ -155,14 +170,21 @@ export function SkillFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
+            <label
+              htmlFor="skill-description"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
               Description
             </label>
             <input
+              id="skill-description"
               type="text"
               value={formData.description}
               onChange={(e) =>
-                setFormData((prev) => ({ ...prev, description: e.target.value }))
+                setFormData((prev) => ({
+                  ...prev,
+                  description: e.target.value,
+                }))
               }
               placeholder="What does this skill do?"
               className="input"
@@ -171,10 +193,14 @@ export function SkillFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
+            <label
+              htmlFor="skill-content"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
               Skill Content (Prompt)
             </label>
             <textarea
+              id="skill-content"
               value={formData.content}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, content: e.target.value }))
@@ -186,10 +212,14 @@ export function SkillFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
+            <label
+              htmlFor="skill-context"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
               Context (Optional)
             </label>
             <textarea
+              id="skill-context"
               value={formData.context}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, context: e.target.value }))
@@ -201,10 +231,10 @@ export function SkillFormPage() {
 
           {/* Allowed Tools */}
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-3">
+            <div className="block text-sm font-medium text-surface-700 mb-3">
               <Wrench className="w-4 h-4 inline mr-2 text-surface-500" />
               Allowed Tools
-            </label>
+            </div>
             <div className="flex flex-wrap gap-2">
               {COMMON_TOOLS.map((tool) => (
                 <button

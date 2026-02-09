@@ -45,8 +45,11 @@ export function SubAgentFormPage() {
 
   const { data: existingSubAgent } = useQuery({
     queryKey: ['subAgent', id],
-    queryFn: () => subAgentsApi.getById(id!),
-    enabled: isEditing,
+    queryFn: () => {
+      if (!id) throw new Error('ID is required');
+      return subAgentsApi.getById(id);
+    },
+    enabled: isEditing && !!id,
   });
 
   const { data: skills = [] } = useQuery({
@@ -80,7 +83,10 @@ export function SubAgentFormPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data: CreateSubAgentRequest) => subAgentsApi.update(id!, data),
+    mutationFn: (data: CreateSubAgentRequest) => {
+      if (!id) throw new Error('ID is required');
+      return subAgentsApi.update(id, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subAgents'] });
       queryClient.invalidateQueries({ queryKey: ['subAgent', id] });
@@ -139,6 +145,7 @@ export function SubAgentFormPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <button
+        type="button"
         onClick={() => navigate('/subagents')}
         className="flex items-center gap-2 text-surface-600 hover:text-surface-900 mb-6 transition-colors"
       >
@@ -154,11 +161,8 @@ export function SubAgentFormPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-2">
-                Name
-              </label>
-              <input
-                type="text"
+              <label htmlFor="subagent-name" className="block text-sm font-medium text-surface-700 mb-2">Name</label>
+              <input id="subagent-name" type="text"
                 value={formData.name}
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, name: e.target.value }))
@@ -170,11 +174,8 @@ export function SubAgentFormPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-2">
-                Model
-              </label>
-              <select
-                value={selectedModel}
+              <label htmlFor="subagent-model" className="block text-sm font-medium text-surface-700 mb-2">Model</label>
+              <select id="subagent-model" value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
                 className="input"
               >
@@ -189,14 +190,14 @@ export function SubAgentFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Description
-            </label>
-            <input
-              type="text"
+            <label htmlFor="subagent-description" className="block text-sm font-medium text-surface-700 mb-2">Description</label>
+            <input id="subagent-description" type="text"
               value={formData.description}
               onChange={(e) =>
-                setFormData((prev) => ({ ...prev, description: e.target.value }))
+                setFormData((prev) => ({
+                  ...prev,
+                  description: e.target.value,
+                }))
               }
               placeholder="What does this subagent specialize in?"
               className="input"
@@ -205,11 +206,8 @@ export function SubAgentFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              System Prompt
-            </label>
-            <textarea
-              value={formData.content}
+            <label htmlFor="subagent-content" className="block text-sm font-medium text-surface-700 mb-2">System Prompt</label>
+            <textarea id="subagent-content" value={formData.content}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, content: e.target.value }))
               }
@@ -220,11 +218,8 @@ export function SubAgentFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Permission Mode
-            </label>
-            <select
-              value={formData.permissionMode}
+            <label htmlFor="subagent-permission" className="block text-sm font-medium text-surface-700 mb-2">Permission Mode</label>
+            <select id="subagent-permission" value={formData.permissionMode}
               onChange={(e) =>
                 setFormData((prev) => ({
                   ...prev,
@@ -244,10 +239,7 @@ export function SubAgentFormPage() {
           {/* Tool Permissions */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-3">
-                <Wrench className="w-4 h-4 inline mr-2 text-emerald-500" />
-                Allowed Tools
-              </label>
+              <div className="block text-sm font-medium text-surface-700 mb-3"><Wrench className="w-4 h-4 inline mr-2 text-emerald-500" />Allowed Tools</div>
               <div className="flex flex-wrap gap-2">
                 {COMMON_TOOLS.map((tool) => (
                   <button
@@ -267,10 +259,7 @@ export function SubAgentFormPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-3">
-                <Wrench className="w-4 h-4 inline mr-2 text-red-500" />
-                Disallowed Tools
-              </label>
+              <div className="block text-sm font-medium text-surface-700 mb-3"><Wrench className="w-4 h-4 inline mr-2 text-red-500" />Disallowed Tools</div>
               <div className="flex flex-wrap gap-2">
                 {COMMON_TOOLS.map((tool) => (
                   <button
@@ -293,10 +282,7 @@ export function SubAgentFormPage() {
           {/* Skills Selection */}
           {skills.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-3">
-                <Sparkles className="w-4 h-4 inline mr-2 text-amber-500" />
-                Assigned Skills
-              </label>
+              <div className="block text-sm font-medium text-surface-700 mb-3"><Sparkles className="w-4 h-4 inline mr-2 text-amber-500" />Assigned Skills</div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {skills.map((skill) => (
                   <button

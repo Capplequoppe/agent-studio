@@ -108,7 +108,9 @@ export function TaskCard({
             <Link2 className="w-3.5 h-3.5" />
             <span>
               Chain depth: {task.chainDepth} • From:{' '}
-              <span className="font-mono">{task.sourceTaskId.slice(0, 8)}...</span>
+              <span className="font-mono">
+                {task.sourceTaskId.slice(0, 8)}...
+              </span>
             </span>
           </div>
         )}
@@ -137,7 +139,8 @@ export function TaskCard({
             <div className="flex items-center gap-1 text-purple-600">
               <Bell className="w-3.5 h-3.5" />
               <span>
-                {task.callbacks.length} callback{task.callbacks.length !== 1 ? 's' : ''}
+                {task.callbacks.length} callback
+                {task.callbacks.length !== 1 ? 's' : ''}
               </span>
             </div>
           )}
@@ -146,6 +149,7 @@ export function TaskCard({
         {/* Actions */}
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={onView}
             className="btn-primary flex-1 flex items-center justify-center gap-2 text-sm py-2"
           >
@@ -155,6 +159,7 @@ export function TaskCard({
 
           {canStart && onStart && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onStart();
@@ -168,6 +173,7 @@ export function TaskCard({
 
           {canCancel && onCancel && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onCancel();
@@ -181,6 +187,7 @@ export function TaskCard({
 
           {canDelete && onDelete && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();

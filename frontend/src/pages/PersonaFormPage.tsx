@@ -39,8 +39,11 @@ export function PersonaFormPage() {
 
   const { data: existingPersona } = useQuery({
     queryKey: ['identity', id],
-    queryFn: () => identitiesApi.getById(id!),
-    enabled: isEditing,
+    queryFn: () => {
+      if (!id) throw new Error('ID is required');
+      return identitiesApi.getById(id);
+    },
+    enabled: isEditing && !!id,
   });
 
   const { data: skills = [] } = useQuery({
@@ -108,8 +111,10 @@ export function PersonaFormPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data: CreateIdentityRequest) =>
-      identitiesApi.update(id!, data),
+    mutationFn: (data: CreateIdentityRequest) => {
+      if (!id) throw new Error('ID is required');
+      return identitiesApi.update(id, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['identities'] });
       queryClient.invalidateQueries({ queryKey: ['identity', id] });
@@ -156,6 +161,7 @@ export function PersonaFormPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <button
+        type="button"
         onClick={() => navigate('/personas')}
         className="flex items-center gap-2 text-surface-600 hover:text-surface-900 mb-6 transition-colors"
       >
@@ -170,11 +176,8 @@ export function PersonaFormPage() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Name
-            </label>
-            <input
-              type="text"
+            <label htmlFor="persona-name" className="block text-sm font-medium text-surface-700 mb-2">Name</label>
+            <input id="persona-name" type="text"
               value={formData.name}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, name: e.target.value }))
@@ -186,14 +189,14 @@ export function PersonaFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Description
-            </label>
-            <input
-              type="text"
+            <label htmlFor="persona-description" className="block text-sm font-medium text-surface-700 mb-2">Description</label>
+            <input id="persona-description" type="text"
               value={formData.description}
               onChange={(e) =>
-                setFormData((prev) => ({ ...prev, description: e.target.value }))
+                setFormData((prev) => ({
+                  ...prev,
+                  description: e.target.value,
+                }))
               }
               placeholder="A brief description of who this persona is"
               className="input"
@@ -202,11 +205,8 @@ export function PersonaFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Persona Definition
-            </label>
-            <textarea
-              value={formData.content}
+            <label htmlFor="persona-content" className="block text-sm font-medium text-surface-700 mb-2">Persona Definition</label>
+            <textarea id="persona-content" value={formData.content}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, content: e.target.value }))
               }
@@ -223,10 +223,7 @@ export function PersonaFormPage() {
           {/* Skills Selection */}
           {skills.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-3">
-                <Sparkles className="w-4 h-4 inline mr-2 text-amber-500" />
-                Skills
-              </label>
+              <div className="block text-sm font-medium text-surface-700 mb-3"><Sparkles className="w-4 h-4 inline mr-2 text-amber-500" />Skills</div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {skills.map((skill) => (
                   <button
@@ -254,10 +251,7 @@ export function PersonaFormPage() {
           {/* SubAgents Selection */}
           {subAgents.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-3">
-                <Bot className="w-4 h-4 inline mr-2 text-cyan-500" />
-                SubAgents
-              </label>
+              <div className="block text-sm font-medium text-surface-700 mb-3"><Bot className="w-4 h-4 inline mr-2 text-cyan-500" />SubAgents</div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {subAgents.map((subAgent) => (
                   <button
@@ -325,6 +319,7 @@ export function PersonaFormPage() {
               <span className="text-sm text-surface-500">({tasks.length})</span>
             </div>
             <button
+              type="button"
               onClick={() => navigate(`/tasks/new?identityId=${id}`)}
               className="btn-primary text-sm py-1.5"
             >
@@ -333,7 +328,9 @@ export function PersonaFormPage() {
           </div>
 
           {tasks.length === 0 ? (
-            <p className="text-surface-500 text-sm">No tasks for this persona yet.</p>
+            <p className="text-surface-500 text-sm">
+              No tasks for this persona yet.
+            </p>
           ) : (
             <div className="space-y-3">
               {tasks.slice(0, 5).map((task) => (
@@ -356,6 +353,7 @@ export function PersonaFormPage() {
                   <div className="flex items-center gap-2 ml-3">
                     {task.status === 'pending' && (
                       <button
+                        type="button"
                         onClick={() => startTaskMutation.mutate(task.id)}
                         disabled={startTaskMutation.isPending}
                         className="p-1.5 rounded text-green-600 hover:bg-green-50"
@@ -365,6 +363,7 @@ export function PersonaFormPage() {
                       </button>
                     )}
                     <button
+                      type="button"
                       onClick={() => navigate(`/tasks/${task.id}`)}
                       className="p-1.5 rounded text-surface-500 hover:bg-surface-100"
                     >
@@ -375,6 +374,7 @@ export function PersonaFormPage() {
               ))}
               {tasks.length > 5 && (
                 <button
+                  type="button"
                   onClick={() => navigate(`/tasks?identityId=${id}`)}
                   className="text-sm text-primary-600 hover:text-primary-700 font-medium"
                 >
@@ -392,7 +392,9 @@ export function PersonaFormPage() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Terminal className="w-5 h-5 text-cyan-500" />
-              <h2 className="text-lg font-semibold text-surface-900">Sessions</h2>
+              <h2 className="text-lg font-semibold text-surface-900">
+                Sessions
+              </h2>
               <span className="text-sm text-surface-500">
                 ({sessions.length})
               </span>
@@ -401,7 +403,8 @@ export function PersonaFormPage() {
 
           {sessions.length === 0 ? (
             <p className="text-surface-500 text-sm">
-              No sessions for this persona yet. Start a task to create a session.
+              No sessions for this persona yet. Start a task to create a
+              session.
             </p>
           ) : (
             <div className="space-y-3">
@@ -430,6 +433,7 @@ export function PersonaFormPage() {
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={() => navigate(`/sessions/${session.id}`)}
                     className="p-1.5 rounded text-surface-500 hover:bg-surface-100 ml-3"
                   >
@@ -439,6 +443,7 @@ export function PersonaFormPage() {
               ))}
               {sessions.length > 5 && (
                 <button
+                  type="button"
                   onClick={() => navigate(`/sessions?identityId=${id}`)}
                   className="text-sm text-primary-600 hover:text-primary-700 font-medium"
                 >

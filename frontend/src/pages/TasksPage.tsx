@@ -87,6 +87,7 @@ export function TasksPage() {
           </p>
         </div>
         <button
+          type="button"
           onClick={() => navigate('/tasks/new')}
           className="btn-primary flex items-center gap-2"
         >
@@ -110,7 +111,9 @@ export function TasksPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as TaskStatus | 'all')}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as TaskStatus | 'all')
+          }
           className="input min-w-[150px]"
         >
           {statusFilters.map((filter) => (
@@ -148,6 +151,7 @@ export function TasksPage() {
           </p>
           {!search && statusFilter === 'all' && !identityFilter && (
             <button
+              type="button"
               onClick={() => navigate('/tasks/new')}
               className="btn-primary inline-flex items-center gap-2"
             >

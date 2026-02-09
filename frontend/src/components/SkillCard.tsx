@@ -52,6 +52,7 @@ export function SkillCard({ skill, onView, onDelete }: SkillCardProps) {
         {/* Actions */}
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={onView}
             className="btn-secondary flex-1 flex items-center justify-center gap-2"
           >
@@ -59,6 +60,7 @@ export function SkillCard({ skill, onView, onDelete }: SkillCardProps) {
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onDelete();

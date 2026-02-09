@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Initial JS Bundle",
+    "path": "dist/assets/*.js",
+    "limit": "250 KB",
+    "gzip": true
+  },
+  {
+    "name": "Initial CSS Bundle",
+    "path": "dist/assets/*.css",
+    "limit": "50 KB",
+    "gzip": true
+  }
+]

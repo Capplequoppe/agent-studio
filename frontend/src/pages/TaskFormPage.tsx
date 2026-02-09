@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Bell, GitMerge, Link2, Play, Save, XCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bell,
+  GitMerge,
+  Link2,
+  Play,
+  Save,
+  XCircle,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { identitiesApi, tasksApi } from '../api/client';
@@ -41,7 +49,10 @@ export function TaskFormPage() {
 
   const { data: task, isLoading: taskLoading } = useQuery({
     queryKey: ['tasks', id],
-    queryFn: () => tasksApi.getById(id!),
+    queryFn: () => {
+      if (!id) throw new Error('Task ID is required');
+      return tasksApi.getById(id);
+    },
     enabled: !isNew && !!id,
   });
 
@@ -86,7 +97,10 @@ export function TaskFormPage() {
       resultFormat?: TaskResultFormat;
       callbacks?: CreateCallbackRequest[];
       callbackMergeStrategy?: CallbackMergeStrategy;
-    }) => tasksApi.update(id!, data),
+    }) => {
+      if (!id) throw new Error('Task ID is required');
+      return tasksApi.update(id, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['tasks', id] });
@@ -94,7 +108,10 @@ export function TaskFormPage() {
   });
 
   const startMutation = useMutation({
-    mutationFn: () => tasksApi.start(id!),
+    mutationFn: () => {
+      if (!id) throw new Error('Task ID is required');
+      return tasksApi.start(id);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['tasks', id] });
@@ -102,7 +119,10 @@ export function TaskFormPage() {
   });
 
   const cancelMutation = useMutation({
-    mutationFn: () => tasksApi.cancel(id!),
+    mutationFn: () => {
+      if (!id) throw new Error('Task ID is required');
+      return tasksApi.cancel(id);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['tasks', id] });
@@ -118,7 +138,8 @@ export function TaskFormPage() {
         priority: formData.priority,
         resultFormat: formData.resultFormat,
         identityRef: formData.identityRef,
-        callbacks: formData.callbacks.length > 0 ? formData.callbacks : undefined,
+        callbacks:
+          formData.callbacks.length > 0 ? formData.callbacks : undefined,
         callbackMergeStrategy:
           formData.callbacks.length > 0
             ? formData.callbackMergeStrategy
@@ -162,6 +183,7 @@ export function TaskFormPage() {
       {/* Header */}
       <div className="flex items-center gap-4 mb-8">
         <button
+          type="button"
           onClick={() => navigate('/tasks')}
           className="p-2 rounded-lg hover:bg-surface-100 transition-colors"
         >
@@ -184,6 +206,7 @@ export function TaskFormPage() {
           <div className="flex gap-2">
             {canStart && (
               <button
+                type="button"
                 onClick={() => startMutation.mutate()}
                 disabled={startMutation.isPending}
                 className="btn-primary flex items-center gap-2"
@@ -194,6 +217,7 @@ export function TaskFormPage() {
             )}
             {canCancel && (
               <button
+                type="button"
                 onClick={() => cancelMutation.mutate()}
                 disabled={cancelMutation.isPending}
                 className="px-4 py-2 rounded-lg border border-amber-200 text-amber-600 hover:bg-amber-50 flex items-center gap-2"
@@ -216,7 +240,8 @@ export function TaskFormPage() {
                 Created by Callback Chain
               </p>
               <p className="text-xs text-purple-600">
-                Source Task: {task.sourceTaskId} • Chain Depth: {task.chainDepth}
+                Source Task: {task.sourceTaskId} • Chain Depth:{' '}
+                {task.chainDepth}
               </p>
             </div>
           </div>
@@ -228,11 +253,8 @@ export function TaskFormPage() {
         <div className="card p-6 space-y-6">
           {/* Title */}
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Title *
-            </label>
-            <input
-              type="text"
+            <label htmlFor="task-title" className="block text-sm font-medium text-surface-700 mb-2">Title *</label>
+            <input id="task-title" type="text"
               value={formData.title}
               onChange={(e) =>
                 setFormData({ ...formData, title: e.target.value })
@@ -249,11 +271,8 @@ export function TaskFormPage() {
 
           {/* Identity */}
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Identity (Persona) *
-            </label>
-            <select
-              value={formData.identityRef}
+            <label htmlFor="task-identity" className="block text-sm font-medium text-surface-700 mb-2">Identity (Persona) *</label>
+            <select id="task-identity" value={formData.identityRef}
               onChange={(e) =>
                 setFormData({ ...formData, identityRef: e.target.value })
               }
@@ -278,11 +297,8 @@ export function TaskFormPage() {
 
           {/* Priority */}
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Priority: {formData.priority}
-            </label>
-            <input
-              type="range"
+            <label htmlFor="task-priority" className="block text-sm font-medium text-surface-700 mb-2">Priority: {formData.priority}</label>
+            <input id="task-priority" type="range"
               min="1"
               max="10"
               value={formData.priority}
@@ -301,9 +317,7 @@ export function TaskFormPage() {
 
           {/* Result Format */}
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Result Format
-            </label>
+            <div className="block text-sm font-medium text-surface-700 mb-2">Result Format</div>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -347,11 +361,8 @@ export function TaskFormPage() {
 
           {/* Prompt */}
           <div>
-            <label className="block text-sm font-medium text-surface-700 mb-2">
-              Prompt / Instructions *
-            </label>
-            <textarea
-              value={formData.prompt}
+            <label htmlFor="task-prompt" className="block text-sm font-medium text-surface-700 mb-2">Prompt / Instructions *</label>
+            <textarea id="task-prompt" value={formData.prompt}
               onChange={(e) =>
                 setFormData({ ...formData, prompt: e.target.value })
               }
@@ -372,10 +383,7 @@ export function TaskFormPage() {
           {/* Merge Strategy (only show if identity has default callbacks) */}
           {identityCallbackCount > 0 && (
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-2">
-                <GitMerge className="w-4 h-4 inline mr-2 text-purple-500" />
-                Callback Merge Strategy
-              </label>
+              <div className="block text-sm font-medium text-surface-700 mb-2"><GitMerge className="w-4 h-4 inline mr-2 text-purple-500" />Callback Merge Strategy</div>
               <div className="flex gap-4">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -448,8 +456,7 @@ export function TaskFormPage() {
                 <div className="space-y-2">
                   {identity?.defaultCallbacks?.map((cb, index) => (
                     <div
-                      key={index}
-                      className="flex items-center gap-2 text-sm text-surface-600"
+                      key={`${cb.type}-${index}-${cb.type === "webhook" ? cb.webhookConfig?.url : cb.reportToConfig?.targetIdentityId}`} className="flex items-center gap-2 text-sm text-surface-600"
                     >
                       <span
                         className={`px-2 py-0.5 rounded text-xs font-medium ${

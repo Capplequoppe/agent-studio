@@ -29,7 +29,10 @@ export function SessionDetailsPage() {
 
   const { data: session, isLoading } = useQuery({
     queryKey: ['sessions', id],
-    queryFn: () => sessionsApi.getById(id!),
+    queryFn: () => {
+      if (!id) throw new Error('Session ID is required');
+      return sessionsApi.getById(id);
+    },
     enabled: !!id,
     refetchInterval: 5000,
   });
@@ -37,12 +40,18 @@ export function SessionDetailsPage() {
   // Load stored message history - always fetch on page load
   const { data: storedHistory } = useQuery({
     queryKey: ['sessions', id, 'history'],
-    queryFn: () => sessionsApi.getHistory(id!),
+    queryFn: () => {
+      if (!id) throw new Error('Session ID is required');
+      return sessionsApi.getHistory(id);
+    },
     enabled: !!id && !!session,
   });
 
   const stopMutation = useMutation({
-    mutationFn: () => sessionsApi.stop(id!),
+    mutationFn: () => {
+      if (!id) throw new Error('Session ID is required');
+      return sessionsApi.stop(id);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
       queryClient.invalidateQueries({ queryKey: ['sessions', id] });
@@ -50,7 +59,10 @@ export function SessionDetailsPage() {
   });
 
   const sendMessageMutation = useMutation({
-    mutationFn: (message: string) => sessionsApi.sendMessage(id!, message),
+    mutationFn: (message: string) => {
+      if (!id) throw new Error('Session ID is required');
+      return sessionsApi.sendMessage(id, message);
+    },
     onSuccess: () => {
       setInputMessage('');
     },
@@ -140,9 +152,10 @@ export function SessionDetailsPage() {
   }, [storedHistory]);
 
   // Auto-scroll to bottom when new messages arrive
+  // biome-ignore lint/correctness/useExhaustiveDependencies: We only want to scroll when length changes
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages.length]);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -205,6 +218,7 @@ export function SessionDetailsPage() {
           The session you're looking for doesn't exist.
         </p>
         <button
+          type="button"
           onClick={() => navigate('/sessions')}
           className="btn-primary inline-flex items-center gap-2"
         >
@@ -220,6 +234,7 @@ export function SessionDetailsPage() {
       {/* Header */}
       <div className="flex items-center gap-4 mb-6">
         <button
+          type="button"
           onClick={() => navigate(-1)}
           className="p-2 rounded-lg hover:bg-surface-100 transition-colors"
         >
@@ -243,6 +258,7 @@ export function SessionDetailsPage() {
         </div>
         {session.status === 'running' && (
           <button
+            type="button"
             onClick={() => stopMutation.mutate()}
             disabled={stopMutation.isPending}
             className="px-4 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 flex items-center gap-2"
@@ -286,7 +302,9 @@ export function SessionDetailsPage() {
         <div className="mt-4 pt-4 border-t border-surface-100">
           <div className="flex items-center gap-2 text-surface-600">
             <FolderOpen className="w-4 h-4" />
-            <span className="font-mono text-sm">{session.workingDirectory}</span>
+            <span className="font-mono text-sm">
+              {session.workingDirectory}
+            </span>
           </div>
         </div>
       </div>
@@ -306,9 +324,7 @@ export function SessionDetailsPage() {
               <Terminal className="w-12 h-12 mx-auto mb-3 text-surface-300" />
               <p>No messages yet</p>
               {session.status === 'running' && (
-                <p className="text-sm mt-1">
-                  Waiting for session activity...
-                </p>
+                <p className="text-sm mt-1">Waiting for session activity...</p>
               )}
             </div>
           ) : (
@@ -355,9 +371,7 @@ export function SessionDetailsPage() {
               />
               <button
                 type="submit"
-                disabled={
-                  sendMessageMutation.isPending || !inputMessage.trim()
-                }
+                disabled={sendMessageMutation.isPending || !inputMessage.trim()}
                 className="btn-primary flex items-center gap-2"
               >
                 <Send className="w-4 h-4" />
@@ -375,7 +389,9 @@ export function SessionDetailsPage() {
             <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
             <div>
               <h3 className="font-medium text-red-700">Error</h3>
-              <p className="text-sm text-red-600 mt-1">{session.errorMessage}</p>
+              <p className="text-sm text-red-600 mt-1">
+                {session.errorMessage}
+              </p>
             </div>
           </div>
         </div>
