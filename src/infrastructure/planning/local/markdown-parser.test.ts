@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Epic } from '../../../domain/planning/epic.entity.js';
 import { Plan } from '../../../domain/planning/plan.aggregate.js';
+import { Dependency } from '../../../domain/planning/value-objects/dependency.js';
 import { EpicId } from '../../../domain/planning/value-objects/epic-id.js';
 import { EpicStatus } from '../../../domain/planning/value-objects/epic-status.js';
 import { PlanId } from '../../../domain/planning/value-objects/plan-id.js';
@@ -13,6 +14,7 @@ import { WorkItemStatus } from '../../../domain/planning/value-objects/work-item
 import { WorkItem } from '../../../domain/planning/work-item.entity.js';
 import {
   epicStatusToMarkdown,
+  generateDependencyGraph,
   generatePhaseDirectoryName,
   generatePhaseReadme,
   generateRootReadme,
@@ -585,6 +587,197 @@ describe('MarkdownParser', () => {
       const firstIndex = markdown.indexOf('First');
       const secondIndex = markdown.indexOf('Second');
       expect(firstIndex).toBeLessThan(secondIndex);
+    });
+  });
+
+  // ── generateDependencyGraph ─────────────────────────────────────
+
+  describe('generateDependencyGraph', () => {
+    it('should generate dependency graph with blocked and unblocked items', () => {
+      const epic = createEpic({ title: 'Test Epic', order: 0 });
+      const workItemA = createWorkItem({
+        title: 'Setup',
+        epicRef: epic.id,
+        status: WorkItemStatus.completed(),
+      });
+      const workItemB = createWorkItem({
+        title: 'Implementation',
+        epicRef: epic.id,
+        status: WorkItemStatus.inProgress(),
+      });
+
+      const dependency = Dependency.reconstitute(
+        workItemB.id.value,
+        workItemA.id.value,
+      );
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: createPlanTitle('Test Plan'),
+        description: 'Test description',
+        epics: [epic],
+        workItems: [workItemA, workItemB],
+        dependencies: [dependency],
+      });
+
+      const markdown = generateDependencyGraph(plan);
+
+      expect(markdown).toContain('## Dependency Graph');
+      expect(markdown).toContain('### Work Items');
+      expect(markdown).toContain('### Legend');
+      expect(markdown).toContain('✅ Unblocked: All blockers completed');
+      expect(markdown).toContain('🚫 Blocked: One or more blockers incomplete');
+
+      // Work item A should be unblocked (no dependencies)
+      expect(markdown).toContain('Setup');
+      expect(markdown).toContain('✅ Unblocked');
+
+      // Work item B should list dependency on A
+      expect(markdown).toContain('Implementation');
+      expect(markdown).toContain('Depends on:');
+      expect(markdown).toContain('Setup');
+    });
+
+    it('should show blocked status when blocker is incomplete', () => {
+      const epic = createEpic({ title: 'Test Epic', order: 0 });
+      const workItemA = createWorkItem({
+        title: 'Setup',
+        epicRef: epic.id,
+        status: WorkItemStatus.draft(),
+      });
+      const workItemB = createWorkItem({
+        title: 'Implementation',
+        epicRef: epic.id,
+        status: WorkItemStatus.draft(),
+      });
+
+      const dependency = Dependency.reconstitute(
+        workItemB.id.value,
+        workItemA.id.value,
+      );
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: createPlanTitle('Test Plan'),
+        description: 'Test description',
+        epics: [epic],
+        workItems: [workItemA, workItemB],
+        dependencies: [dependency],
+      });
+
+      const markdown = generateDependencyGraph(plan);
+
+      // Work item B should be blocked (blocker A is not completed)
+      expect(markdown).toContain('Implementation');
+      expect(markdown).toContain('🚫 Blocked');
+    });
+
+    it('should handle plan with no dependencies', () => {
+      const epic = createEpic({ title: 'Test Epic', order: 0 });
+      const workItem = createWorkItem({
+        title: 'Standalone Task',
+        epicRef: epic.id,
+      });
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: createPlanTitle('Test Plan'),
+        description: 'Test description',
+        epics: [epic],
+        workItems: [workItem],
+        dependencies: [],
+      });
+
+      const markdown = generateDependencyGraph(plan);
+
+      expect(markdown).toContain('## Dependency Graph');
+      expect(markdown).toContain('No dependencies defined for this plan.');
+    });
+
+    it('should handle complex dependency chains', () => {
+      const epic = createEpic({ title: 'Test Epic', order: 0 });
+      const workItemA = createWorkItem({
+        title: 'Task A',
+        epicRef: epic.id,
+        status: WorkItemStatus.completed(),
+      });
+      const workItemB = createWorkItem({
+        title: 'Task B',
+        epicRef: epic.id,
+        status: WorkItemStatus.completed(),
+      });
+      const workItemC = createWorkItem({
+        title: 'Task C',
+        epicRef: epic.id,
+        status: WorkItemStatus.inProgress(),
+      });
+
+      // C depends on both A and B
+      const dep1 = Dependency.reconstitute(
+        workItemC.id.value,
+        workItemA.id.value,
+      );
+      const dep2 = Dependency.reconstitute(
+        workItemC.id.value,
+        workItemB.id.value,
+      );
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: createPlanTitle('Test Plan'),
+        description: 'Test description',
+        epics: [epic],
+        workItems: [workItemA, workItemB, workItemC],
+        dependencies: [dep1, dep2],
+      });
+
+      const markdown = generateDependencyGraph(plan);
+
+      // Task C should list both dependencies
+      expect(markdown).toContain('Task C');
+      expect(markdown).toContain('✅ Unblocked'); // Both blockers are completed
+
+      // Should list both Task A and Task B as dependencies
+      const taskCSection = markdown.split('Task C')[1];
+      expect(taskCSection).toContain('Task A');
+      expect(taskCSection).toContain('Task B');
+    });
+
+    it('should show unblocked status for all items when dependencies are completed', () => {
+      const epic = createEpic({ title: 'Test Epic', order: 0 });
+      const workItemA = createWorkItem({
+        title: 'Setup',
+        epicRef: epic.id,
+        status: WorkItemStatus.completed(),
+      });
+      const workItemB = createWorkItem({
+        title: 'Implementation',
+        epicRef: epic.id,
+        status: WorkItemStatus.completed(),
+      });
+
+      const dependency = Dependency.reconstitute(
+        workItemB.id.value,
+        workItemA.id.value,
+      );
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: createPlanTitle('Test Plan'),
+        description: 'Test description',
+        epics: [epic],
+        workItems: [workItemA, workItemB],
+        dependencies: [dependency],
+      });
+
+      const markdown = generateDependencyGraph(plan);
+
+      // Both items should be unblocked (A has no deps, B's dep is completed)
+      const setupMatch = markdown.match(/Setup.*✅ Unblocked/);
+      const implMatch = markdown.match(/Implementation.*✅ Unblocked/);
+
+      expect(setupMatch).toBeTruthy();
+      expect(implMatch).toBeTruthy();
     });
   });
 

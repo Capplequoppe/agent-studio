@@ -280,6 +280,85 @@ export function parsePhaseReadme(content: string): ParsedPhaseReadme {
 
 // ── Generation functions ─────────────────────────────────────────────
 
+/**
+ * Generates the dependency graph section for markdown export.
+ * Shows work items with their dependencies, blocked status, and direct blockers.
+ *
+ * Format:
+ * ## Dependency Graph
+ *
+ * ### Work Items
+ * - **WI-001** Setup (completed) - ✅ Unblocked
+ * - **WI-002** Implementation (in-progress) - 🚫 Blocked
+ *   - Depends on: WI-001 (Setup)
+ *
+ * ### Legend
+ * - ✅ Unblocked: All blockers completed
+ * - 🚫 Blocked: One or more blockers incomplete
+ *
+ * @param plan - The plan aggregate containing work items and dependencies
+ * @returns Markdown string with dependency graph visualization
+ */
+export function generateDependencyGraph(plan: Plan): string {
+  const depGraph = plan.getDependencyGraph();
+
+  // If no dependencies exist, return a simple statement
+  if (depGraph.edges.length === 0) {
+    return [
+      '## Dependency Graph',
+      '',
+      'No dependencies defined for this plan.',
+      '',
+    ].join('\n');
+  }
+
+  const lines: string[] = ['## Dependency Graph', '', '### Work Items', ''];
+
+  // Build a map of work items for quick lookup
+  const workItemsMap = new Map<string, WorkItem>();
+  for (const workItem of plan.workItems) {
+    workItemsMap.set(workItem.id.value, workItem);
+  }
+
+  // For each node in the graph, show blocked status and dependencies
+  for (const node of depGraph.nodes) {
+    const workItem = workItemsMap.get(node.workItemId);
+    if (!workItem) continue;
+
+    // Determine blocked status indicator
+    const statusIndicator = node.isBlocked ? '🚫 Blocked' : '✅ Unblocked';
+
+    // Main work item line
+    lines.push(
+      `- **${workItem.id.value}** ${workItem.title} (${workItem.status.value}) - ${statusIndicator}`,
+    );
+
+    // Find direct blockers (edges where fromId === this work item)
+    const blockerEdges = depGraph.edges.filter(
+      (edge) => edge.fromId === node.workItemId,
+    );
+
+    if (blockerEdges.length > 0) {
+      // List direct dependencies
+      for (const edge of blockerEdges) {
+        const blockerWorkItem = workItemsMap.get(edge.toId);
+        if (blockerWorkItem) {
+          lines.push(
+            `  - Depends on: ${blockerWorkItem.id.value} (${blockerWorkItem.title})`,
+          );
+        }
+      }
+    }
+  }
+
+  lines.push('', '### Legend', '');
+  lines.push('- ✅ Unblocked: All blockers completed');
+  lines.push('- 🚫 Blocked: One or more blockers incomplete');
+  lines.push('');
+
+  return lines.join('\n');
+}
+
 export function generateRootReadme(plan: Plan): string {
   const epics = plan.epics;
   const sortedEpics = [...epics].sort((a, b) => a.order - b.order);
@@ -316,6 +395,11 @@ export function generateRootReadme(plan: Plan): string {
   }
 
   lines.push('');
+
+  // Add dependency graph section if dependencies exist
+  const dependencyGraph = generateDependencyGraph(plan);
+  lines.push(dependencyGraph);
+
   return lines.join('\n');
 }
 
