@@ -1,5 +1,7 @@
 import axios from 'axios';
+import { v4 as uuidv4 } from 'uuid';
 import { env } from '../config/env';
+import { logger } from '../lib/logger';
 import type {
   CreateIdentityRequest,
   CreateSkillRequest,
@@ -24,6 +26,27 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+// Add correlation ID to all requests
+api.interceptors.request.use((config) => {
+  const correlationId = uuidv4();
+  config.headers['X-Correlation-ID'] = correlationId;
+  logger.setCorrelationId(correlationId);
+  return config;
+});
+
+// Log errors with correlation ID
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    logger.error('API request failed', error, {
+      url: error.config?.url,
+      method: error.config?.method,
+      status: error.response?.status,
+    });
+    return Promise.reject(error);
+  },
+);
 
 // Identities
 export const identitiesApi = {

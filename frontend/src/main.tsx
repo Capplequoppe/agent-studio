@@ -4,10 +4,14 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { validateEnv } from './config/env';
+import { initSentry } from './lib/sentry';
+import { initWebVitals } from './lib/web-vitals';
 import './index.css';
 
-// Validate environment configuration before rendering
+// Initialize observability
 validateEnv();
+initSentry();
+initWebVitals();
 
 const queryClient = new QueryClient({
   defaultOptions: {
