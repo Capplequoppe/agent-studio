@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ApiModule } from './api/api.module.js';
+import { CorrelationIdInterceptor } from './api/interceptors/correlation-id.interceptor.js';
 import { CallbackDomainModule } from './domain/callback/callback.module.js';
 import { HookDomainModule } from './domain/hook/hook.module.js';
 import { IdentityDomainModule } from './domain/identity/identity.module.js';
@@ -41,6 +43,13 @@ import { TaskModule } from './infrastructure/task/task.module.js';
 
     // API module
     ApiModule,
+  ],
+  providers: [
+    // Global interceptors
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: CorrelationIdInterceptor,
+    },
   ],
 })
 export class AppModule {}

@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { Injectable, type LoggerService } from '@nestjs/common';
 import { createLogger, format, type Logger, transports } from 'winston';
 
@@ -10,6 +12,17 @@ export class StructuredLoggerService implements LoggerService {
   private readonly logger: Logger;
 
   constructor() {
+    // Get log directory from environment, default to ./logs
+    const logDir = process.env.LOG_DIR || 'logs';
+
+    // Ensure log directory exists
+    if (!fs.existsSync(logDir)) {
+      fs.mkdirSync(logDir, { recursive: true });
+    }
+
+    const logFile = path.join(logDir, 'dependency-tracking.log');
+    const errorLogFile = path.join(logDir, 'dependency-tracking-error.log');
+
     this.logger = createLogger({
       format: format.combine(
         format.timestamp(),
@@ -21,11 +34,11 @@ export class StructuredLoggerService implements LoggerService {
           format: format.combine(format.colorize(), format.simple()),
         }),
         new transports.File({
-          filename: 'logs/dependency-tracking.log',
+          filename: logFile,
           format: format.json(),
         }),
         new transports.File({
-          filename: 'logs/dependency-tracking-error.log',
+          filename: errorLogFile,
           level: 'error',
           format: format.json(),
         }),
@@ -97,25 +110,55 @@ export class StructuredLoggerService implements LoggerService {
   }
 
   /**
-   * Redact sensitive data from log metadata
+   * Redact sensitive data from log metadata (recursive)
    */
   redactSensitiveData(data: Record<string, unknown>): Record<string, unknown> {
-    const redacted = { ...data };
+    const sensitiveFields = new Set([
+      'title',
+      'description',
+      'epicTitle',
+      'workItemTitle',
+      'name',
+      'acceptanceCriteria',
+      'body',
+      'metadata',
+    ]);
 
-    // Redact work item titles and descriptions
-    if ('title' in redacted && typeof redacted.title === 'string') {
-      redacted.title = '[REDACTED]';
-    }
+    const redact = (obj: unknown): unknown => {
+      if (obj === null || obj === undefined) {
+        return obj;
+      }
 
-    if ('description' in redacted && typeof redacted.description === 'string') {
-      redacted.description = '[REDACTED]';
-    }
+      if (Array.isArray(obj)) {
+        // Redact arrays of strings (e.g., acceptanceCriteria)
+        return obj.map((item) =>
+          typeof item === 'string' ? '[REDACTED]' : redact(item),
+        );
+      }
 
-    // Redact epic titles
-    if ('epicTitle' in redacted && typeof redacted.epicTitle === 'string') {
-      redacted.epicTitle = '[REDACTED]';
-    }
+      if (typeof obj === 'object') {
+        const redacted: Record<string, unknown> = {};
+        for (const [key, value] of Object.entries(obj)) {
+          if (sensitiveFields.has(key)) {
+            // Redact sensitive fields
+            if (typeof value === 'string') {
+              redacted[key] = '[REDACTED]';
+            } else if (Array.isArray(value)) {
+              redacted[key] = value.map(() => '[REDACTED]');
+            } else {
+              redacted[key] = '[REDACTED]';
+            }
+          } else {
+            // Recursively redact nested objects
+            redacted[key] = redact(value);
+          }
+        }
+        return redacted;
+      }
 
-    return redacted;
+      return obj;
+    };
+
+    return redact(data) as Record<string, unknown>;
   }
 }

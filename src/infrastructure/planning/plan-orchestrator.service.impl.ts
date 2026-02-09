@@ -722,6 +722,10 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
     try {
       const plan = await this.planRepository.findById(planId);
       if (!plan) {
+        this.metricsService.recordQueryError(
+          'unblocked_items',
+          'plan_not_found',
+        );
         this.logger.warn(
           'Plan not found for unblocked items query',
           'PlanOrchestratorService',
@@ -790,6 +794,10 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
     try {
       const plan = await this.planRepository.findById(planId);
       if (!plan) {
+        this.metricsService.recordQueryError(
+          'dependency_graph',
+          'plan_not_found',
+        );
         this.logger.warn(
           'Plan not found for dependency graph query',
           'PlanOrchestratorService',
@@ -865,6 +873,7 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
 
     const plan = await this.planRepository.findById(planId);
     if (!plan) {
+      this.metricsService.recordQueryError('blocked_status', 'plan_not_found');
       this.logger.warn(
         'Plan not found for blocked status check',
         'PlanOrchestratorService',
@@ -911,6 +920,10 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
     try {
       const plan = await this.planRepository.findById(planId);
       if (!plan) {
+        this.metricsService.recordQueryError(
+          'transitive_blockers',
+          'plan_not_found',
+        );
         this.logger.warn(
           'Plan not found for transitive blockers query',
           'PlanOrchestratorService',

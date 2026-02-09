@@ -59,6 +59,7 @@ describe('PlanOrchestratorServiceImpl', () => {
 
     mockMetricsService = {
       recordQuery: vi.fn(),
+      recordQueryError: vi.fn(),
       recordValidationFailure: vi.fn(),
       updatePlanAdoption: vi.fn(),
       recordRemoteSync: vi.fn(),

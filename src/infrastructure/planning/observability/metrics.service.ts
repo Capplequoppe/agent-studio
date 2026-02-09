@@ -11,6 +11,7 @@ import {
 export class DependencyMetricsService {
   private readonly queryDurationHistogram: Histogram<string>;
   private readonly queryCounter: Counter<string>;
+  private readonly queryErrorCounter: Counter<string>;
   private readonly validationFailureCounter: Counter<string>;
   private readonly planAdoptionGauge: Gauge<string>;
   private readonly remoteSyncDurationHistogram: Histogram<string>;
@@ -33,6 +34,14 @@ export class DependencyMetricsService {
       name: 'dependency_query_total',
       help: 'Total number of dependency queries',
       labelNames: ['query_type'],
+      registers: [this.registry],
+    });
+
+    // Query error metrics
+    this.queryErrorCounter = new Counter({
+      name: 'dependency_query_errors_total',
+      help: 'Total number of dependency query errors',
+      labelNames: ['query_type', 'error_type'],
       registers: [this.registry],
     });
 
@@ -96,6 +105,20 @@ export class DependencyMetricsService {
       .labels(queryType, planId, workItemCount.toString())
       .observe(durationMs);
     this.queryCounter.labels(queryType).inc();
+  }
+
+  /**
+   * Record a dependency query error
+   */
+  recordQueryError(
+    queryType:
+      | 'dependency_graph'
+      | 'unblocked_items'
+      | 'transitive_blockers'
+      | 'blocked_status',
+    errorType: string,
+  ): void {
+    this.queryErrorCounter.labels(queryType, errorType).inc();
   }
 
   /**

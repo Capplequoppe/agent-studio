@@ -412,38 +412,28 @@ export class GitLabPlanProvider implements RemotePlanProvider {
   ): Promise<Result<void, BusinessRuleError>> {
     const url = this.apiUrl(remoteRef.projectId, 'issues', remoteRef.remoteId);
 
-    // Fetch current labels
-    const getResult = await this._httpClient.get<GitLabIssue>(
-      url,
-      this.headers(),
-    );
+    // Use GitLab's atomic label operations to avoid race conditions
+    // add_labels and remove_labels are applied atomically by GitLab
+    const body: Record<string, string> = {};
 
-    if (!getResult.ok) {
-      return err(getResult.error);
+    if (labelsToAdd.length > 0) {
+      body.add_labels = labelsToAdd.join(',');
     }
 
-    // Calculate new labels: current + add - remove
-    let newLabels = [...getResult.value.data.labels];
-
-    // Remove labels
-    for (const labelToRemove of labelsToRemove) {
-      newLabels = newLabels.filter((l) => l !== labelToRemove);
+    if (labelsToRemove.length > 0) {
+      body.remove_labels = labelsToRemove.join(',');
     }
 
-    // Add labels (avoid duplicates)
-    for (const labelToAdd of labelsToAdd) {
-      if (!newLabels.includes(labelToAdd)) {
-        newLabels.push(labelToAdd);
-      }
+    // If no labels to modify, return success
+    if (Object.keys(body).length === 0) {
+      return ok(undefined);
     }
 
-    // Update labels on remote
+    // Atomic update using add_labels/remove_labels
     const result = await this._httpClient.put<GitLabIssue>(
       url,
       this.headers(),
-      {
-        labels: newLabels.join(','),
-      },
+      body,
     );
 
     if (!result.ok) {
