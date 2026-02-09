@@ -1,27 +1,32 @@
 # Phase 2: Application Layer - Dependency Query Services
 
+## Status
+📋 **Not Started** | **Tasks**: 1 ~~(was 2)~~
+
+> **Expert Review Changes**: Task 2.1 eliminated (Finding C-3 - Redundant abstraction)
+
 ## Overview
 
-This phase extends the application layer with query services that expose dependency tracking capabilities to the API layer. It bridges domain logic with use cases for querying unblocked work items and dependency graphs.
+This phase extends the application layer with query methods on the Plan Orchestrator to expose dependency tracking capabilities to the API layer. It bridges domain logic with use cases for querying unblocked work items and dependency graphs.
 
 ## Goals
 
-- Create port (interface) for dependency query service
-- Extend plan orchestrator with dependency query methods
+- ~~Create port (interface) for dependency query service~~ **ELIMINATED** (Finding C-3)
+- Extend plan orchestrator with dependency query methods ✅
 - Maintain clean separation between application and domain layers
 - Enable API layer to query dependencies without accessing domain directly
 
 ## Tasks
 
-1. **[Task 2.1: Create Dependency Query Service Port](./01-dependency-query-service-port.md)**
-   - Define IDependencyQueryService interface
-   - Specify query methods for unblocked items and graphs
-   - Use Result pattern for error handling
+~~1. **[Task 2.1: Create Dependency Query Service Port](./01-dependency-query-service-port.md)** ❌ ELIMINATED~~
+   - ~~Define IDependencyQueryService interface~~
+   - **Eliminated by Finding C-3 (Critical)**: Redundant abstraction layer that duplicates PlanOrchestratorService functionality. YAGNI violation.
 
-2. **[Task 2.2: Extend Plan Orchestrator with Dependency Queries](./02-extend-plan-orchestrator.md)**
-   - Add query methods to PlanOrchestrator
+1. **[Task 2.2: Extend Plan Orchestrator with Dependency Queries](./02-extend-plan-orchestrator.md)** ✅ ONLY TASK
+   - Add query methods directly to PlanOrchestratorService interface (was PlanOrchestrator)
    - Delegate to Plan aggregate domain methods
-   - Return application-layer DTOs
+   - Return domain types (WorkItem[], DependencyGraph)
+   - Controllers inject PlanOrchestratorService directly (no separate query service)
 
 ## Dependencies
 
@@ -44,7 +49,9 @@ This phase extends the application layer with query services that expose depende
 
 ## Estimated Effort
 
-**2 tasks, ~4-6 hours**
+**1 task, ~2-3 hours** ~~(was 2 tasks, ~4-6 hours)~~
+
+**Effort saved**: ~2-3 hours (redundant service layer eliminated)
 
 ## Phase Completion Checklist
 
