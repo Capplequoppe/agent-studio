@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { env } from '../config/env';
 import type {
   CreateIdentityRequest,
   CreateSkillRequest,
@@ -17,7 +18,8 @@ import type {
 } from '../types';
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: env.api.baseUrl,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -202,6 +204,6 @@ export const sessionsApi = {
 
   // Returns EventSource URL for SSE streaming
   getMessagesStreamUrl: (id: string): string => {
-    return `/api/sessions/${id}/messages`;
+    return `${env.api.baseUrl}/sessions/${id}/messages`;
   },
 };

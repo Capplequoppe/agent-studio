@@ -3,7 +3,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { validateEnv } from './config/env';
 import './index.css';
+
+// Validate environment configuration before rendering
+validateEnv();
 
 const queryClient = new QueryClient({
   defaultOptions: {
