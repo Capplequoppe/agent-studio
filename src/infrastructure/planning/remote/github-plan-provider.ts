@@ -453,6 +453,62 @@ export class GitHubPlanProvider implements RemotePlanProvider {
     return ok(undefined);
   }
 
+  // ── updateWorkItemLabels ───────────────────────────────────────
+
+  async updateWorkItemLabels(
+    remoteRef: RemoteRef,
+    labelsToAdd: string[],
+    labelsToRemove: string[],
+  ): Promise<Result<void, BusinessRuleError>> {
+    const parseResult = parseOwnerRepo(remoteRef.projectId);
+    if (!parseResult.ok) {
+      return err(parseResult.error);
+    }
+    const { owner, repo } = parseResult.value;
+
+    const url = this.repoUrl(owner, repo, 'issues', remoteRef.remoteId);
+
+    // Fetch current labels
+    const getResult = await this._httpClient.get<GitHubIssue>(
+      url,
+      this.headers(),
+    );
+
+    if (!getResult.ok) {
+      return err(getResult.error);
+    }
+
+    // Calculate new labels: current + add - remove
+    let newLabels = getResult.value.data.labels.map((l) => l.name);
+
+    // Remove labels
+    for (const labelToRemove of labelsToRemove) {
+      newLabels = newLabels.filter((l) => l !== labelToRemove);
+    }
+
+    // Add labels (avoid duplicates)
+    for (const labelToAdd of labelsToAdd) {
+      if (!newLabels.includes(labelToAdd)) {
+        newLabels.push(labelToAdd);
+      }
+    }
+
+    // Update labels on remote
+    const result = await this._httpClient.patch<GitHubIssue>(
+      url,
+      this.headers(),
+      {
+        labels: newLabels,
+      },
+    );
+
+    if (!result.ok) {
+      return err(result.error);
+    }
+
+    return ok(undefined);
+  }
+
   // ── publishPlan ────────────────────────────────────────────────
 
   async publishPlan(

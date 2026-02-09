@@ -154,6 +154,41 @@ export class PlanSyncServiceImpl implements PlanSyncService {
       }
     }
 
+    // Sync blocked labels after work items are published
+    for (const workItem of plan.workItems) {
+      if (!workItem.remoteRef) {
+        continue; // Skip items not synced to remote
+      }
+
+      try {
+        const isBlocked = plan.isWorkItemBlocked(workItem.id);
+        const labelsToAdd: string[] = [];
+        const labelsToRemove: string[] = [];
+
+        if (isBlocked) {
+          labelsToAdd.push('blocked');
+        } else {
+          labelsToRemove.push('blocked');
+        }
+
+        const labelResult = await provider.updateWorkItemLabels(
+          workItem.remoteRef,
+          labelsToAdd,
+          labelsToRemove,
+        );
+
+        if (!labelResult.ok) {
+          this.logger.warn(
+            `Failed to update blocked label for work item ${workItem.id.value}: ${labelResult.error.message}`,
+          );
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Unexpected error updating blocked label for work item ${workItem.id.value}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+
     if (published > 0) {
       this.eventEmitter.emit(
         PlanSyncedEvent.eventName,

@@ -9,6 +9,7 @@ import { Epic } from '../../../domain/planning/epic.entity.js';
 import { PlanSyncedEvent } from '../../../domain/planning/events/plan-synced.event.js';
 import { Plan } from '../../../domain/planning/plan.aggregate.js';
 import type { PlanRepository } from '../../../domain/planning/plan.repository.js';
+import { Dependency } from '../../../domain/planning/value-objects/dependency.js';
 import { EpicId } from '../../../domain/planning/value-objects/epic-id.js';
 import { EpicStatus } from '../../../domain/planning/value-objects/epic-status.js';
 import { PlanId } from '../../../domain/planning/value-objects/plan-id.js';
@@ -58,6 +59,7 @@ function createMockProvider(): RemotePlanProvider {
     publishWorkItem: vi.fn(),
     pullWorkItem: vi.fn(),
     updateWorkItemStatus: vi.fn(),
+    updateWorkItemLabels: vi.fn(),
   };
 }
 
@@ -117,6 +119,7 @@ function createTestWorkItem(
     id?: WorkItemId;
     syncMetadata?: SyncMetadata;
     remoteRef?: RemoteRef;
+    status?: WorkItemStatus;
   },
 ): WorkItem {
   const title = unwrap(PlanTitle.create('Test Work Item'));
@@ -126,7 +129,7 @@ function createTestWorkItem(
     id: overrides?.id ?? WorkItemId.generate(),
     title,
     description: 'A test work item',
-    status: WorkItemStatus.draft(),
+    status: overrides?.status ?? WorkItemStatus.draft(),
     priority: WorkItemPriority.medium(),
     epicRef,
     taskRef: undefined,
@@ -1068,6 +1071,234 @@ describe('PlanSyncServiceImpl', () => {
 
       expect(mockProvider.pullWorkItem).toHaveBeenCalledWith(wiRemoteRef);
       expect(mockRepository.save).toHaveBeenCalledOnce();
+    });
+  });
+
+  // ── Blocked Label Syncing ──────────────────────────────────────────
+
+  describe('publishToRemote - blocked label syncing', () => {
+    it('should add blocked label when work item has incomplete blockers', async () => {
+      const epic = createTestEpic();
+      const workItemA = createTestWorkItem(epic.id, {
+        syncMetadata: SyncMetadata.empty(), // No local changes
+        remoteRef: unwrap(RemoteRef.create('gitlab', projectId, '1')),
+      });
+      const workItemB = createTestWorkItem(epic.id, {
+        syncMetadata: SyncMetadata.empty(), // No local changes
+        remoteRef: unwrap(RemoteRef.create('gitlab', projectId, '2')),
+      });
+
+      // B depends on A (B is blocked by A)
+      const dependency = Dependency.reconstitute(
+        workItemB.id.value,
+        workItemA.id.value,
+      );
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: unwrap(PlanTitle.create('Test')),
+        description: 'Test',
+        epics: [epic],
+        workItems: [workItemA, workItemB],
+        dependencies: [dependency],
+      });
+
+      vi.mocked(mockRepository.findById).mockResolvedValue(plan);
+      vi.mocked(mockRepository.save).mockResolvedValue(undefined);
+      vi.mocked(mockProvider.publishEpic).mockResolvedValue(
+        ok(unwrap(RemoteRef.create('gitlab', projectId, '1'))),
+      );
+      vi.mocked(mockProvider.publishWorkItem).mockResolvedValue(
+        ok(unwrap(RemoteRef.create('gitlab', projectId, '2'))),
+      );
+      vi.mocked(mockProvider.updateWorkItemLabels).mockResolvedValue(
+        ok(undefined),
+      );
+
+      const result = await syncService.publishToRemote(
+        plan.id,
+        'gitlab',
+        projectId,
+      );
+
+      expect(result.ok).toBe(true);
+
+      // Verify blocked label was added for workItemB (which is blocked)
+      expect(mockProvider.updateWorkItemLabels).toHaveBeenCalledWith(
+        expect.objectContaining({ remoteId: '2' }),
+        ['blocked'], // Labels to add
+        [], // Labels to remove
+      );
+    });
+
+    it('should remove blocked label when work item has all blockers completed', async () => {
+      const epic = createTestEpic();
+      const workItemA = createTestWorkItem(epic.id, {
+        syncMetadata: SyncMetadata.empty(), // No local changes
+        status: WorkItemStatus.completed(), // Blocker is completed
+        remoteRef: unwrap(RemoteRef.create('gitlab', projectId, '1')),
+      });
+      const workItemB = createTestWorkItem(epic.id, {
+        syncMetadata: SyncMetadata.empty(), // No local changes
+        remoteRef: unwrap(RemoteRef.create('gitlab', projectId, '2')),
+      });
+
+      // B depends on A (B is blocked by A, but A is completed)
+      const dependency = Dependency.reconstitute(
+        workItemB.id.value,
+        workItemA.id.value,
+      );
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: unwrap(PlanTitle.create('Test')),
+        description: 'Test',
+        epics: [epic],
+        workItems: [workItemA, workItemB],
+        dependencies: [dependency],
+      });
+
+      vi.mocked(mockRepository.findById).mockResolvedValue(plan);
+      vi.mocked(mockRepository.save).mockResolvedValue(undefined);
+      vi.mocked(mockProvider.publishEpic).mockResolvedValue(
+        ok(unwrap(RemoteRef.create('gitlab', projectId, '1'))),
+      );
+      vi.mocked(mockProvider.publishWorkItem).mockResolvedValue(
+        ok(unwrap(RemoteRef.create('gitlab', projectId, '2'))),
+      );
+      vi.mocked(mockProvider.updateWorkItemLabels).mockResolvedValue(
+        ok(undefined),
+      );
+
+      const result = await syncService.publishToRemote(
+        plan.id,
+        'gitlab',
+        projectId,
+      );
+
+      expect(result.ok).toBe(true);
+
+      // Verify blocked label was removed for workItemB (which is unblocked)
+      expect(mockProvider.updateWorkItemLabels).toHaveBeenCalledWith(
+        expect.objectContaining({ remoteId: '2' }),
+        [], // Labels to add
+        ['blocked'], // Labels to remove
+      );
+    });
+
+    it('should handle work items with no dependencies', async () => {
+      const epic = createTestEpic();
+      const workItem = createTestWorkItem(epic.id, {
+        syncMetadata: SyncMetadata.empty(), // No local changes
+        remoteRef: unwrap(RemoteRef.create('gitlab', projectId, '1')),
+      });
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: unwrap(PlanTitle.create('Test')),
+        description: 'Test',
+        epics: [epic],
+        workItems: [workItem],
+        dependencies: [], // No dependencies
+      });
+
+      vi.mocked(mockRepository.findById).mockResolvedValue(plan);
+      vi.mocked(mockRepository.save).mockResolvedValue(undefined);
+      vi.mocked(mockProvider.publishEpic).mockResolvedValue(
+        ok(unwrap(RemoteRef.create('gitlab', projectId, '1'))),
+      );
+      vi.mocked(mockProvider.publishWorkItem).mockResolvedValue(
+        ok(unwrap(RemoteRef.create('gitlab', projectId, '1'))),
+      );
+      vi.mocked(mockProvider.updateWorkItemLabels).mockResolvedValue(
+        ok(undefined),
+      );
+
+      const result = await syncService.publishToRemote(
+        plan.id,
+        'gitlab',
+        projectId,
+      );
+
+      expect(result.ok).toBe(true);
+
+      // Verify blocked label was removed (item has no dependencies, so not blocked)
+      expect(mockProvider.updateWorkItemLabels).toHaveBeenCalledWith(
+        expect.objectContaining({ remoteId: '1' }),
+        [], // Labels to add
+        ['blocked'], // Labels to remove
+      );
+    });
+
+    it('should skip work items without remote refs', async () => {
+      const epic = createTestEpic();
+      const workItem = createTestWorkItem(epic.id, {
+        syncMetadata: SyncMetadata.empty(), // No local changes, won't be published
+        remoteRef: undefined, // No remote ref
+      });
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: unwrap(PlanTitle.create('Test')),
+        description: 'Test',
+        epics: [epic],
+        workItems: [workItem],
+        dependencies: [],
+      });
+
+      vi.mocked(mockRepository.findById).mockResolvedValue(plan);
+      vi.mocked(mockRepository.save).mockResolvedValue(undefined);
+
+      const result = await syncService.publishToRemote(
+        plan.id,
+        'gitlab',
+        projectId,
+      );
+
+      expect(result.ok).toBe(true);
+
+      // updateWorkItemLabels should not be called for work items without remote refs
+      expect(mockProvider.updateWorkItemLabels).not.toHaveBeenCalled();
+    });
+
+    it('should continue on label update failure', async () => {
+      const epic = createTestEpic();
+      const workItem = createTestWorkItem(epic.id, {
+        syncMetadata: SyncMetadata.empty(), // No local changes
+        remoteRef: unwrap(RemoteRef.create('gitlab', projectId, '1')),
+      });
+
+      const plan = Plan.create({
+        id: PlanId.generate(),
+        title: unwrap(PlanTitle.create('Test')),
+        description: 'Test',
+        epics: [epic],
+        workItems: [workItem],
+        dependencies: [],
+      });
+
+      vi.mocked(mockRepository.findById).mockResolvedValue(plan);
+      vi.mocked(mockRepository.save).mockResolvedValue(undefined);
+      vi.mocked(mockProvider.publishEpic).mockResolvedValue(
+        ok(unwrap(RemoteRef.create('gitlab', projectId, '1'))),
+      );
+      vi.mocked(mockProvider.publishWorkItem).mockResolvedValue(
+        ok(unwrap(RemoteRef.create('gitlab', projectId, '1'))),
+      );
+      vi.mocked(mockProvider.updateWorkItemLabels).mockResolvedValue(
+        err(
+          new BusinessRuleError('LabelUpdateFailed', 'Failed to update labels'),
+        ),
+      );
+
+      const result = await syncService.publishToRemote(
+        plan.id,
+        'gitlab',
+        projectId,
+      );
+
+      // Sync should still succeed even if label update fails
+      expect(result.ok).toBe(true);
     });
   });
 });

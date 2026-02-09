@@ -1,7 +1,9 @@
 # Task 3.2: Enhance Markdown Export with Dependency Graph
 
 ## Status
-📋 **Not Started**
+✅ **Completed** - 2026-02-09
+
+> **Commit**: 4abb6e4
 
 ## Description
 

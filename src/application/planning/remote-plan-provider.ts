@@ -58,4 +58,19 @@ export interface RemotePlanProvider {
     remoteRef: RemoteRef,
     status: WorkItemStatusType,
   ): Promise<Result<void, DomainError>>;
+
+  /**
+   * Updates labels on a remote work item (issue).
+   * Used to sync blocked status and other metadata that doesn't fit in standard fields.
+   *
+   * @param remoteRef - Reference to the remote work item
+   * @param labelsToAdd - Labels to add (e.g., ['blocked'])
+   * @param labelsToRemove - Labels to remove (e.g., ['blocked'])
+   * @returns Result indicating success or failure
+   */
+  updateWorkItemLabels(
+    remoteRef: RemoteRef,
+    labelsToAdd: string[],
+    labelsToRemove: string[],
+  ): Promise<Result<void, DomainError>>;
 }

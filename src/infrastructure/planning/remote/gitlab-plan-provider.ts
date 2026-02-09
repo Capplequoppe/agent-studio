@@ -405,6 +405,54 @@ export class GitLabPlanProvider implements RemotePlanProvider {
     return ok(undefined);
   }
 
+  async updateWorkItemLabels(
+    remoteRef: RemoteRef,
+    labelsToAdd: string[],
+    labelsToRemove: string[],
+  ): Promise<Result<void, BusinessRuleError>> {
+    const url = this.apiUrl(remoteRef.projectId, 'issues', remoteRef.remoteId);
+
+    // Fetch current labels
+    const getResult = await this._httpClient.get<GitLabIssue>(
+      url,
+      this.headers(),
+    );
+
+    if (!getResult.ok) {
+      return err(getResult.error);
+    }
+
+    // Calculate new labels: current + add - remove
+    let newLabels = [...getResult.value.data.labels];
+
+    // Remove labels
+    for (const labelToRemove of labelsToRemove) {
+      newLabels = newLabels.filter((l) => l !== labelToRemove);
+    }
+
+    // Add labels (avoid duplicates)
+    for (const labelToAdd of labelsToAdd) {
+      if (!newLabels.includes(labelToAdd)) {
+        newLabels.push(labelToAdd);
+      }
+    }
+
+    // Update labels on remote
+    const result = await this._httpClient.put<GitLabIssue>(
+      url,
+      this.headers(),
+      {
+        labels: newLabels.join(','),
+      },
+    );
+
+    if (!result.ok) {
+      return err(result.error);
+    }
+
+    return ok(undefined);
+  }
+
   // ── publishPlan ────────────────────────────────────────────────
 
   async publishPlan(
