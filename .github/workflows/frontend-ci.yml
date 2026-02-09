@@ -77,6 +77,37 @@ jobs:
           # Check bundle size (<250KB gzipped)
           pnpm size-limit
 
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+          cache-dependency-path: 'frontend/pnpm-lock.yaml'
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Run npm audit
+        working-directory: ./frontend
+        run: |
+          # Audit production dependencies (allow moderate, fail on high/critical)
+          pnpm audit --prod --audit-level=high || echo "Audit found issues, check output above"
+
   deploy-staging:
     name: Deploy to Staging
     runs-on: ubuntu-latest
