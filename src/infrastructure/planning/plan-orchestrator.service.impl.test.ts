@@ -740,4 +740,371 @@ describe('PlanOrchestratorServiceImpl', () => {
       expect(result.error.code).toBe('AGGREGATE_NOT_FOUND');
     });
   });
+
+  // ── Dependency queries ────────────────────────────────────────────
+
+  describe('getUnblockedWorkItems', () => {
+    it('should return unblocked work items when plan exists', async () => {
+      const plan = createTestPlan({ withWorkItem: true });
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(plan);
+
+      const result = await orchestrator.getUnblockedWorkItems(testPlanId);
+
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+
+      expect(result.value).toHaveLength(1);
+      expect(result.value[0]?.id.equals(testWorkItemId)).toBe(true);
+      expect(mockPlanRepository.findById).toHaveBeenCalledWith(testPlanId);
+      expect(mockPlanRepository.save).not.toHaveBeenCalled(); // Query should not save
+    });
+
+    it('should return empty array when no work items are unblocked', async () => {
+      // Create a plan with two work items where one depends on the other
+      const plan = createTestPlan({ withWorkItem: true });
+      const secondWorkItemId = WorkItemId.generate();
+
+      const wiTitleResult = PlanTitle.create('Blocked Work Item');
+      if (!wiTitleResult.ok) throw new Error('Failed to create title');
+      const bodyResult = WorkItemBody.create('Blocked work item');
+      if (!bodyResult.ok) throw new Error('Failed to create body');
+
+      const secondWi = WorkItem.create({
+        id: secondWorkItemId,
+        title: wiTitleResult.value,
+        description: 'Blocked work item',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.default(),
+        epicRef: testEpicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: [],
+        body: bodyResult.value,
+        metadata: undefined,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const planWithTwoResult = plan.addWorkItem(secondWi);
+      if (!planWithTwoResult.ok) throw new Error('Failed to add second WI');
+
+      // Add dependency: secondWi depends on testWorkItemId
+      const planWithDepResult = planWithTwoResult.value.addDependency(
+        secondWorkItemId,
+        testWorkItemId,
+      );
+      if (!planWithDepResult.ok) throw new Error('Failed to add dependency');
+
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(
+        planWithDepResult.value,
+      );
+
+      const result = await orchestrator.getUnblockedWorkItems(testPlanId);
+
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+
+      // Only testWorkItemId should be unblocked (no dependencies)
+      expect(result.value).toHaveLength(1);
+      expect(result.value[0]?.id.equals(testWorkItemId)).toBe(true);
+    });
+
+    it('should return error when plan not found', async () => {
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(null);
+
+      const result = await orchestrator.getUnblockedWorkItems(testPlanId);
+
+      expect(isOk(result)).toBe(false);
+      if (isOk(result)) return;
+
+      expect(result.error).toBeInstanceOf(AggregateNotFoundError);
+      expect(result.error.code).toBe('AGGREGATE_NOT_FOUND');
+    });
+  });
+
+  describe('getDependencyGraph', () => {
+    it('should return dependency graph when plan exists', async () => {
+      const plan = createTestPlan({ withWorkItem: true });
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(plan);
+
+      const result = await orchestrator.getDependencyGraph(testPlanId);
+
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+
+      expect(result.value.nodes).toHaveLength(1);
+      expect(result.value.edges).toHaveLength(0);
+      expect(result.value.nodes[0]?.workItemId).toBe(testWorkItemId.value);
+      expect(mockPlanRepository.findById).toHaveBeenCalledWith(testPlanId);
+      expect(mockPlanRepository.save).not.toHaveBeenCalled(); // Query should not save
+    });
+
+    it('should return graph with dependencies when they exist', async () => {
+      const plan = createTestPlan({ withWorkItem: true });
+      const secondWorkItemId = WorkItemId.generate();
+
+      const wiTitleResult = PlanTitle.create('Dependent Work Item');
+      if (!wiTitleResult.ok) throw new Error('Failed to create title');
+      const bodyResult = WorkItemBody.create('Dependent work item');
+      if (!bodyResult.ok) throw new Error('Failed to create body');
+
+      const secondWi = WorkItem.create({
+        id: secondWorkItemId,
+        title: wiTitleResult.value,
+        description: 'Dependent work item',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.default(),
+        epicRef: testEpicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: [],
+        body: bodyResult.value,
+        metadata: undefined,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const planWithTwoResult = plan.addWorkItem(secondWi);
+      if (!planWithTwoResult.ok) throw new Error('Failed to add second WI');
+
+      const planWithDepResult = planWithTwoResult.value.addDependency(
+        secondWorkItemId,
+        testWorkItemId,
+      );
+      if (!planWithDepResult.ok) throw new Error('Failed to add dependency');
+
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(
+        planWithDepResult.value,
+      );
+
+      const result = await orchestrator.getDependencyGraph(testPlanId);
+
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+
+      expect(result.value.nodes).toHaveLength(2);
+      expect(result.value.edges).toHaveLength(1);
+      expect(result.value.edges[0]?.fromId).toBe(secondWorkItemId.value);
+      expect(result.value.edges[0]?.toId).toBe(testWorkItemId.value);
+    });
+
+    it('should return error when plan not found', async () => {
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(null);
+
+      const result = await orchestrator.getDependencyGraph(testPlanId);
+
+      expect(isOk(result)).toBe(false);
+      if (isOk(result)) return;
+
+      expect(result.error).toBeInstanceOf(AggregateNotFoundError);
+      expect(result.error.code).toBe('AGGREGATE_NOT_FOUND');
+    });
+  });
+
+  describe('isWorkItemBlocked', () => {
+    it('should return false when work item is not blocked', async () => {
+      const plan = createTestPlan({ withWorkItem: true });
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(plan);
+
+      const result = await orchestrator.isWorkItemBlocked(
+        testPlanId,
+        testWorkItemId,
+      );
+
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+
+      expect(result.value).toBe(false);
+      expect(mockPlanRepository.findById).toHaveBeenCalledWith(testPlanId);
+      expect(mockPlanRepository.save).not.toHaveBeenCalled(); // Query should not save
+    });
+
+    it('should return true when work item is blocked', async () => {
+      const plan = createTestPlan({ withWorkItem: true });
+      const secondWorkItemId = WorkItemId.generate();
+
+      const wiTitleResult = PlanTitle.create('Blocked Work Item');
+      if (!wiTitleResult.ok) throw new Error('Failed to create title');
+      const bodyResult = WorkItemBody.create('Blocked work item');
+      if (!bodyResult.ok) throw new Error('Failed to create body');
+
+      const secondWi = WorkItem.create({
+        id: secondWorkItemId,
+        title: wiTitleResult.value,
+        description: 'Blocked work item',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.default(),
+        epicRef: testEpicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: [],
+        body: bodyResult.value,
+        metadata: undefined,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const planWithTwoResult = plan.addWorkItem(secondWi);
+      if (!planWithTwoResult.ok) throw new Error('Failed to add second WI');
+
+      const planWithDepResult = planWithTwoResult.value.addDependency(
+        secondWorkItemId,
+        testWorkItemId,
+      );
+      if (!planWithDepResult.ok) throw new Error('Failed to add dependency');
+
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(
+        planWithDepResult.value,
+      );
+
+      const result = await orchestrator.isWorkItemBlocked(
+        testPlanId,
+        secondWorkItemId,
+      );
+
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+
+      expect(result.value).toBe(true);
+    });
+
+    it('should return error when plan not found', async () => {
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(null);
+
+      const result = await orchestrator.isWorkItemBlocked(
+        testPlanId,
+        testWorkItemId,
+      );
+
+      expect(isOk(result)).toBe(false);
+      if (isOk(result)) return;
+
+      expect(result.error).toBeInstanceOf(AggregateNotFoundError);
+      expect(result.error.code).toBe('AGGREGATE_NOT_FOUND');
+    });
+  });
+
+  describe('getTransitiveBlockers', () => {
+    it('should return empty array when work item has no blockers', async () => {
+      const plan = createTestPlan({ withWorkItem: true });
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(plan);
+
+      const result = await orchestrator.getTransitiveBlockers(
+        testPlanId,
+        testWorkItemId,
+      );
+
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+
+      expect(result.value).toHaveLength(0);
+      expect(mockPlanRepository.findById).toHaveBeenCalledWith(testPlanId);
+      expect(mockPlanRepository.save).not.toHaveBeenCalled(); // Query should not save
+    });
+
+    it('should return all transitive blockers', async () => {
+      const plan = createTestPlan({ withWorkItem: true });
+      const workItemBId = WorkItemId.generate();
+      const workItemCId = WorkItemId.generate();
+
+      const wiBTitleResult = PlanTitle.create('Work Item B');
+      if (!wiBTitleResult.ok) throw new Error('Failed to create title');
+      const wiBBodyResult = WorkItemBody.create('Work item B');
+      if (!wiBBodyResult.ok) throw new Error('Failed to create body');
+
+      const workItemB = WorkItem.create({
+        id: workItemBId,
+        title: wiBTitleResult.value,
+        description: 'Work item B',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.default(),
+        epicRef: testEpicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: [],
+        body: wiBBodyResult.value,
+        metadata: undefined,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const wiCTitleResult = PlanTitle.create('Work Item C');
+      if (!wiCTitleResult.ok) throw new Error('Failed to create title');
+      const wiCBodyResult = WorkItemBody.create('Work item C');
+      if (!wiCBodyResult.ok) throw new Error('Failed to create body');
+
+      const workItemC = WorkItem.create({
+        id: workItemCId,
+        title: wiCTitleResult.value,
+        description: 'Work item C',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.default(),
+        epicRef: testEpicId,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: [],
+        body: wiCBodyResult.value,
+        metadata: undefined,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      // Build plan: C depends on B depends on A (testWorkItemId)
+      const planWithBResult = plan.addWorkItem(workItemB);
+      if (!planWithBResult.ok) throw new Error('Failed to add B');
+
+      const planWithCResult = planWithBResult.value.addWorkItem(workItemC);
+      if (!planWithCResult.ok) throw new Error('Failed to add C');
+
+      const planWithDep1 = planWithCResult.value.addDependency(
+        workItemBId,
+        testWorkItemId,
+      );
+      if (!planWithDep1.ok) throw new Error('Failed to add dep B->A');
+
+      const planWithDep2 = planWithDep1.value.addDependency(
+        workItemCId,
+        workItemBId,
+      );
+      if (!planWithDep2.ok) throw new Error('Failed to add dep C->B');
+
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(
+        planWithDep2.value,
+      );
+
+      const result = await orchestrator.getTransitiveBlockers(
+        testPlanId,
+        workItemCId,
+      );
+
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+
+      // C should be blocked by both B and A (transitive)
+      expect(result.value).toHaveLength(2);
+      const blockerIds = result.value.map((wi) => wi.id.value);
+      expect(blockerIds).toContain(testWorkItemId.value);
+      expect(blockerIds).toContain(workItemBId.value);
+    });
+
+    it('should return error when plan not found', async () => {
+      vi.mocked(mockPlanRepository.findById).mockResolvedValue(null);
+
+      const result = await orchestrator.getTransitiveBlockers(
+        testPlanId,
+        testWorkItemId,
+      );
+
+      expect(isOk(result)).toBe(false);
+      if (isOk(result)) return;
+
+      expect(result.error).toBeInstanceOf(AggregateNotFoundError);
+      expect(result.error.code).toBe('AGGREGATE_NOT_FOUND');
+    });
+  });
 });

@@ -17,6 +17,7 @@ import { PlanCreatedEvent } from '../../domain/planning/events/index.js';
 import type { Plan } from '../../domain/planning/plan.aggregate.js';
 import { createPlan } from '../../domain/planning/plan.factory.js';
 import type { PlanRepository } from '../../domain/planning/plan.repository.js';
+import type { DependencyGraph } from '../../domain/planning/value-objects/dependency-graph.vo.js';
 import type { EpicId as EpicIdType } from '../../domain/planning/value-objects/epic-id.js';
 import { EpicId } from '../../domain/planning/value-objects/epic-id.js';
 import { EpicStatus } from '../../domain/planning/value-objects/epic-status.js';
@@ -693,5 +694,57 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
 
     await this.planRepository.save(result.value);
     return result;
+  }
+
+  // ── Dependency queries ────────────────────────────────────────────
+
+  async getUnblockedWorkItems(
+    planId: PlanId,
+  ): Promise<Result<readonly WorkItem[], DomainError>> {
+    const plan = await this.planRepository.findById(planId);
+    if (!plan) {
+      return err(new AggregateNotFoundError('Plan', planId.value));
+    }
+
+    const workItems = plan.getUnblockedWorkItems();
+    return ok(workItems);
+  }
+
+  async getDependencyGraph(
+    planId: PlanId,
+  ): Promise<Result<DependencyGraph, DomainError>> {
+    const plan = await this.planRepository.findById(planId);
+    if (!plan) {
+      return err(new AggregateNotFoundError('Plan', planId.value));
+    }
+
+    const graph = plan.getDependencyGraph();
+    return ok(graph);
+  }
+
+  async isWorkItemBlocked(
+    planId: PlanId,
+    workItemId: WorkItemIdType,
+  ): Promise<Result<boolean, DomainError>> {
+    const plan = await this.planRepository.findById(planId);
+    if (!plan) {
+      return err(new AggregateNotFoundError('Plan', planId.value));
+    }
+
+    const isBlocked = plan.isWorkItemBlocked(workItemId);
+    return ok(isBlocked);
+  }
+
+  async getTransitiveBlockers(
+    planId: PlanId,
+    workItemId: WorkItemIdType,
+  ): Promise<Result<readonly WorkItem[], DomainError>> {
+    const plan = await this.planRepository.findById(planId);
+    if (!plan) {
+      return err(new AggregateNotFoundError('Plan', planId.value));
+    }
+
+    const blockers = plan.getTransitiveBlockers(workItemId);
+    return ok(blockers);
   }
 }

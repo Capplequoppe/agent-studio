@@ -1,8 +1,10 @@
 import type { IdentityId } from '../../domain/identity/value-objects/identity-id.js';
 import type { Plan } from '../../domain/planning/plan.aggregate.js';
+import type { DependencyGraph } from '../../domain/planning/value-objects/dependency-graph.vo.js';
 import type { EpicId } from '../../domain/planning/value-objects/epic-id.js';
 import type { PlanId } from '../../domain/planning/value-objects/plan-id.js';
 import type { WorkItemId } from '../../domain/planning/value-objects/work-item-id.js';
+import type { WorkItem } from '../../domain/planning/work-item.entity.js';
 import type { DomainError } from '../../domain/shared/errors/domain-errors.js';
 import type { Result } from '../../domain/shared/result.js';
 
@@ -149,4 +151,20 @@ export interface PlanOrchestratorService {
     planId: PlanId,
     workItemId: WorkItemId,
   ): Promise<Result<Plan, DomainError>>;
+
+  // ── Dependency queries ────────────────────────────────────────────
+  getUnblockedWorkItems(
+    planId: PlanId,
+  ): Promise<Result<readonly WorkItem[], DomainError>>;
+  getDependencyGraph(
+    planId: PlanId,
+  ): Promise<Result<DependencyGraph, DomainError>>;
+  isWorkItemBlocked(
+    planId: PlanId,
+    workItemId: WorkItemId,
+  ): Promise<Result<boolean, DomainError>>;
+  getTransitiveBlockers(
+    planId: PlanId,
+    workItemId: WorkItemId,
+  ): Promise<Result<readonly WorkItem[], DomainError>>;
 }

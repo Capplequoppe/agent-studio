@@ -1,7 +1,7 @@
 # Task 2.2: Extend Plan Orchestrator with Dependency Queries
 
 ## Status
-📋 **Not Started**
+✅ **Completed**
 
 ## Description
 
@@ -9,26 +9,26 @@ Extend the existing PlanOrchestrator with methods that delegate to Plan aggregat
 
 ## Acceptance Criteria
 
-- [ ] `getUnblockedWorkItems(planId: PlanId): Promise<Result<readonly WorkItem[], DomainError>>` method added
+- [x] `getUnblockedWorkItems(planId: PlanId): Promise<Result<readonly WorkItem[], DomainError>>` method added
   - Loads plan from repository
   - Delegates to plan.getUnblockedWorkItems()
   - Returns Result with work items or error
-- [ ] `getDependencyGraph(planId: PlanId): Promise<Result<DependencyGraph, DomainError>>` method added
+- [x] `getDependencyGraph(planId: PlanId): Promise<Result<DependencyGraph, DomainError>>` method added
   - Loads plan from repository
   - Delegates to plan.getDependencyGraph()
   - Returns Result with graph or error
-- [ ] `isWorkItemBlocked(planId: PlanId, workItemId: WorkItemId): Promise<Result<boolean, DomainError>>` method added
+- [x] `isWorkItemBlocked(planId: PlanId, workItemId: WorkItemId): Promise<Result<boolean, DomainError>>` method added
   - Loads plan from repository
   - Delegates to plan.isWorkItemBlocked(workItemId)
   - Returns Result with boolean or error
-- [ ] `getTransitiveBlockers(planId: PlanId, workItemId: WorkItemId): Promise<Result<readonly WorkItem[], DomainError>>` method added
+- [x] `getTransitiveBlockers(planId: PlanId, workItemId: WorkItemId): Promise<Result<readonly WorkItem[], DomainError>>` method added
   - Loads plan from repository
   - Delegates to plan.getTransitiveBlockers(workItemId)
   - Returns Result with work items or error
-- [ ] Error handling for plan not found
-- [ ] All methods have comprehensive unit tests
-- [ ] Tests use in-memory repository for fast execution
-- [ ] No business logic in orchestrator (pure delegation)
+- [x] Error handling for plan not found (AggregateNotFoundError)
+- [x] All methods have comprehensive unit tests (13 new test cases)
+- [x] Tests use mock repository for fast execution
+- [x] No business logic in orchestrator (pure delegation to Plan aggregate)
 
 ## Test Cases
 
