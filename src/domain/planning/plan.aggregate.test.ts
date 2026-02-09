@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { DomainError } from '../shared/errors/domain-errors.js';
+import type { Result } from '../shared/result.js';
 import { isErr, isOk } from '../shared/result.js';
 import { Epic } from './epic.entity.js';
 import type { PlanProps } from './plan.aggregate.js';
@@ -92,7 +94,7 @@ function completeWorkItem(
   if (!isOk(r)) return r;
 
   // ready -> in_progress
-  const taskRefResult = TaskRef.create('test-session', workItemId.value);
+  const taskRefResult = TaskRef.create(workItemId.value);
   if (!isOk(taskRefResult)) return taskRefResult;
   r = r.value.updateWorkItem(workItemId, (w) => w.start(taskRefResult.value));
   if (!isOk(r)) return r;

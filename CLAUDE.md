@@ -149,6 +149,171 @@ tsx scripts/migrate-work-items-to-templates.ts
 
 This migrates legacy format (files, testCases as direct properties) to new format (body + metadata).
 
+## Remote Provider Configuration
+
+The Planning Bounded Context supports synchronization with external issue trackers (GitLab, GitHub). Remote providers are optional and only registered when configured.
+
+### Environment Variables
+
+Configure remote providers in `.env` file (copy from `.env.example`):
+
+```bash
+# GitLab Configuration (optional)
+GITLAB_BASE_URL=https://gitlab.com  # Or self-hosted URL
+GITLAB_TOKEN=glpat-xxxxxxxxxxxxxxxxxxxx
+
+# GitHub Configuration (optional)
+GITHUB_TOKEN=ghp_1234567890123456789012345678901234567890
+```
+
+### Token Requirements
+
+**SECURITY WARNING**: Never commit tokens to the repository!
+
+#### GitLab
+- **Minimum length**: 20 characters
+- **Required scopes**: `api` (read/write API access)
+- **Format**: Typically starts with `glpat-` for personal access tokens
+
+#### GitHub
+- **Format validation**: Must start with `ghp_` (personal access token) or `ghs_` (server token)
+- **Minimum length**: 36 characters after prefix
+- **Required scopes**: `repo` (read/write repository access)
+
+### Configuration Validation
+
+The application validates token format on startup (fail-fast principle):
+- Invalid tokens cause startup failure with clear error messages
+- Empty or missing tokens are allowed (providers won't be registered)
+- Configuration validation runs automatically via `@nestjs/config`
+
+### Development Setup
+
+1. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Add your personal tokens to `.env`:
+   ```bash
+   GITLAB_TOKEN=your-gitlab-token-here
+   GITHUB_TOKEN=your-github-token-here
+   ```
+
+3. Start the application:
+   ```bash
+   pnpm dev
+   ```
+
+4. Verify providers are registered (check startup logs):
+   ```
+   [INFO] GitLab provider registered
+   [INFO] GitHub provider registered
+   ```
+
+### Production Deployment
+
+**DO NOT use `.env` files in production!**
+
+Use a secrets manager:
+- **AWS**: AWS Secrets Manager
+- **GCP**: GCP Secret Manager
+- **Azure**: Azure Key Vault
+- **Self-hosted**: HashiCorp Vault
+
+Example AWS Secrets Manager configuration:
+```typescript
+// Production configuration loads secrets from AWS Secrets Manager
+const secretsClient = new SecretsManager({ region: process.env.AWS_REGION });
+const secret = await secretsClient.getSecretValue({ SecretId: 'agent-manager/gitlab-token' }).promise();
+```
+
+### Token Rotation Procedure
+
+Rotate tokens quarterly or per organization policy:
+
+1. **Generate new token** in GitLab/GitHub:
+   - GitLab: Settings → Access Tokens → Create personal access token
+   - GitHub: Settings → Developer settings → Personal access tokens → Generate new token
+
+2. **Update secrets manager** with new token:
+   ```bash
+   # AWS example
+   aws secretsmanager update-secret \
+     --secret-id agent-manager/gitlab-token \
+     --secret-string "new-token-value"
+   ```
+
+3. **Restart application** to pick up new token:
+   ```bash
+   # Kubernetes example
+   kubectl rollout restart deployment agent-manager
+   ```
+
+4. **Verify sync works** with new token:
+   ```bash
+   # Test sync endpoint
+   curl -X POST http://localhost:3005/api/plans/{planId}/sync \
+     -H "Content-Type: application/json" \
+     -d '{"provider": "gitlab", "projectId": "123"}'
+   ```
+
+5. **Remove old token** from secrets manager (after 24-48 hours)
+
+6. **Revoke old token** in GitLab/GitHub
+
+### Security Best Practices
+
+- ✅ Use separate tokens per environment (dev/staging/prod)
+- ✅ Use separate tokens per team member (for development)
+- ✅ Rotate tokens quarterly or when team members leave
+- ✅ Grant minimum required scopes only
+- ✅ Monitor token usage via provider audit logs
+- ✅ Use secrets manager in production (never `.env` files)
+- ❌ Never commit tokens to version control
+- ❌ Never share tokens via chat/email
+- ❌ Never use production tokens in development
+
+### Troubleshooting
+
+#### Startup fails with "Configuration validation failed"
+
+**Cause**: Invalid token format in `.env`
+
+**Solution**:
+- Check token format matches requirements (see Token Requirements above)
+- Ensure token has no trailing whitespace
+- Verify token is not expired in GitLab/GitHub
+
+#### Provider not registered (no logs at startup)
+
+**Cause**: Token is empty or missing in `.env`
+
+**Solution**:
+- Add token to `.env` file
+- Ensure `.env` file is in project root
+- Restart application with `pnpm dev`
+
+#### Sync fails with 401 Unauthorized
+
+**Cause**: Token is invalid or expired
+
+**Solution**:
+- Generate new token in GitLab/GitHub
+- Update `.env` with new token
+- Restart application
+
+#### Sync fails with 403 Forbidden
+
+**Cause**: Token lacks required permissions
+
+**Solution**:
+- Regenerate token with required scopes:
+  - GitLab: `api` scope
+  - GitHub: `repo` scope
+- Update `.env` with new token
+- Restart application
+
 ## Code Style
 
 - Uses Biome for linting/formatting (single quotes, semicolons, 2-space indent)
