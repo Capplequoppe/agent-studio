@@ -31,10 +31,10 @@ This phase establishes critical operational infrastructure and architectural fou
 8. **07-state-management-architecture.md** - ✅ **COMPLETE:** React Query, Zustand, React Hook Form, ARCHITECTURE.md
 9. **08-authentication-authorization.md** - ✅ **COMPLETE:** JWT auth, protected routes, RBAC, permissions
 6. **05-build-optimization.md** - Bundle budgets, code splitting, lazy loading, tree shaking
-7. **06-testing-infrastructure.md** - Vitest + React Testing Library + Playwright setup
-8. **07-state-management-architecture.md** - React Query + Context/Zustand patterns
-9. **08-authentication-authorization.md** - ✅ **DECIDED:** JWT with backend auth endpoints
-10. **09-api-contract-versioning.md** - API versioning (/api/v1/), response validation (Zod)
+7. **06-testing-infrastructure.md** - ✅ **COMPLETE:** Vitest, React Testing Library, Playwright, coverage reporting
+8. **07-state-management-architecture.md** - ✅ **COMPLETE:** React Query, Zustand, React Hook Form, ARCHITECTURE.md
+9. **08-authentication-authorization.md** - ✅ **COMPLETE:** JWT auth, protected routes, RBAC, permissions
+10. **09-api-contract-versioning.md** - ✅ **COMPLETE:** API versioning (/api/v1/), response validation (Zod), 13 tests
 11. **10-deployment-strategy.md** - Deployment targets, rollback procedures, runbook
 
 ## Dependencies
@@ -52,7 +52,7 @@ This phase establishes critical operational infrastructure and architectural fou
 - [x] Test infrastructure runs unit + integration + E2E tests (Vitest + Playwright)
 - [x] State management patterns documented with examples (React Query + Zustand + RHF)
 - [x] Authentication flow implemented (login, logout, protected routes, RBAC)
-- [ ] API client uses versioned endpoints with response validation
+- [x] API client uses versioned endpoints with response validation (validated-client.ts, 13 tests)
 - [ ] Deployment runbook validated with successful staging deployment
 
 ## Verification

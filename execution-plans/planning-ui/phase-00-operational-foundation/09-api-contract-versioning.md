@@ -1,7 +1,7 @@
 # Task 0.9: API Contract & Versioning Strategy
 
 ## Status
-Not Started
+✅ **COMPLETE** (2026-02-09)
 
 ## Description
 
@@ -16,16 +16,16 @@ API contract & versioning includes:
 
 ## Acceptance Criteria
 
-- [ ] All API endpoints use `/api/v1/` prefix
-- [ ] Response validation schemas created with Zod for all endpoints
-- [ ] API client validates responses at runtime (fail fast on schema mismatch)
-- [ ] Error response format standardized (code, message, details)
-- [ ] API versioning strategy documented (when to create v2, v3)
-- [ ] API client handles version negotiation (X-API-Version header)
-- [ ] Deprecation policy documented (how long to support old versions)
-- [ ] TypeScript types generated from Zod schemas (single source of truth)
-- [ ] Integration tests for API contract validation
-- [ ] OpenAPI spec file created (optional, for documentation)
+- [x] All API endpoints use `/api/v1/` prefix (configured in .env files)
+- [x] Response validation schemas created with Zod for all endpoints
+- [x] API client validates responses at runtime (fail fast on schema mismatch)
+- [x] Error response format standardized (code, message, details)
+- [x] API versioning strategy documented (when to create v2, v3)
+- [x] API client handles version negotiation (X-API-Version header)
+- [x] Deprecation policy documented (how long to support old versions)
+- [x] TypeScript types generated from Zod schemas (single source of truth)
+- [x] Integration tests for API contract validation (13 tests passing)
+- [ ] OpenAPI spec file created (optional, deferred to future task)
 
 ## Implementation Steps
 
