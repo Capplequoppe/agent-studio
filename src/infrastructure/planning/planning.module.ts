@@ -1,4 +1,6 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
+// biome-ignore lint/style/useImportType: NestJS DI requires the actual class
+import { ConfigService } from '@nestjs/config';
 import { AppConfigModule } from '../config/config.module.js';
 import type { RemoteProviderConfigService } from '../config/remote-provider.config.js';
 import { PersistenceModule } from '../persistence/persistence.module.js';
@@ -18,6 +20,7 @@ import { GitHubPlanProvider } from './remote/github-plan-provider.js';
 import { GitLabPlanProvider } from './remote/gitlab-plan-provider.js';
 import { RemoteProviderRegistry } from './remote/remote-provider-registry.js';
 import { PlanSyncServiceImpl } from './sync/plan-sync.service.impl.js';
+import { TemplateRegistry } from './templates/template-registry.js';
 
 /**
  * PlanningModule - Infrastructure module for the Planning bounded context
@@ -32,6 +35,8 @@ import { PlanSyncServiceImpl } from './sync/plan-sync.service.impl.js';
 @Module({
   imports: [PersistenceModule, TaskModule, AppConfigModule],
   providers: [
+    // Template registry for markdown template selection
+    TemplateRegistry,
     // Bridge for cross-context communication (Planning <-> Task)
     {
       provide: WORK_ITEM_TASK_BRIDGE,
@@ -42,10 +47,13 @@ import { PlanSyncServiceImpl } from './sync/plan-sync.service.impl.js';
       provide: PLAN_ORCHESTRATOR_SERVICE,
       useClass: PlanOrchestratorServiceImpl,
     },
-    // Local markdown storage
+    // Local markdown storage with template registry
     {
       provide: LOCAL_PLAN_STORAGE,
-      useClass: MarkdownPlanStorage,
+      useFactory: (templateRegistry: TemplateRegistry) => {
+        return new MarkdownPlanStorage(templateRegistry);
+      },
+      inject: [TemplateRegistry],
     },
     // Sync service for remote synchronization
     {
@@ -72,24 +80,34 @@ import { PlanSyncServiceImpl } from './sync/plan-sync.service.impl.js';
 })
 export class PlanningModule implements OnModuleInit {
   constructor(
+    private readonly templateRegistry: TemplateRegistry,
     private readonly providerRegistry: RemoteProviderRegistry,
-    private readonly configService: RemoteProviderConfigService,
+    private readonly remoteProviderConfig: RemoteProviderConfigService,
+    private readonly configService: ConfigService,
     private readonly gitlabProvider: GitLabPlanProvider,
     private readonly githubProvider: GitHubPlanProvider,
   ) {}
 
   /**
-   * Register remote providers with the registry on module initialization
-   * Providers are only registered if their respective tokens are configured
+   * Initialize module:
+   * - Set default template from environment configuration
+   * - Register remote providers if configured
    */
   onModuleInit(): void {
+    // Configure default template
+    const defaultTemplate = this.configService.get<string>(
+      'PLAN_TEMPLATE',
+      'execution-plan',
+    );
+    this.templateRegistry.setDefaultTemplate(defaultTemplate);
+
     // Register GitLab provider if configured
-    if (this.configService.isGitLabConfigured) {
+    if (this.remoteProviderConfig.isGitLabConfigured) {
       this.providerRegistry.register(this.gitlabProvider);
     }
 
     // Register GitHub provider if configured
-    if (this.configService.isGitHubConfigured) {
+    if (this.remoteProviderConfig.isGitHubConfigured) {
       this.providerRegistry.register(this.githubProvider);
     }
   }

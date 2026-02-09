@@ -111,8 +111,28 @@ export class WorkItemResponseDto {
   @IsString({ each: true })
   acceptanceCriteria!: string[];
 
+  @ApiProperty({
+    description: 'Markdown body content',
+    example: 'Detailed work item body in markdown format',
+    type: String,
+  })
+  @IsString()
+  body!: string;
+
   @ApiPropertyOptional({
-    description: 'List of related file paths',
+    description: 'Template-specific metadata',
+    example: {
+      templateType: 'execution-plan',
+      data: { files: ['src/file.ts'], testCases: 'Test case details' },
+    },
+    nullable: true,
+  })
+  @IsOptional()
+  metadata?: { templateType: string; data: Record<string, unknown> } | null;
+
+  @ApiPropertyOptional({
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: ['src/components/Button.tsx', 'src/components/Input.tsx'],
     type: [String],
     nullable: true,
@@ -123,7 +143,8 @@ export class WorkItemResponseDto {
   files?: string[] | null;
 
   @ApiPropertyOptional({
-    description: 'Test cases for the work item',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Test with valid input\nTest with edge cases\nTest error handling',
     type: String,
     nullable: true,
@@ -133,7 +154,8 @@ export class WorkItemResponseDto {
   testCases?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Additional notes for implementation',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Consider performance implications\nHandle edge cases carefully',
     type: String,
     nullable: true,
@@ -143,7 +165,8 @@ export class WorkItemResponseDto {
   additionalNotes?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Architecture and dependency notes',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Depends on task 1.1\nRequires domain layer completion',
     type: String,
     nullable: true,
@@ -499,7 +522,28 @@ export class CreateWorkItemRequestDto {
   acceptanceCriteria!: string[];
 
   @ApiPropertyOptional({
-    description: 'List of related file paths',
+    description: 'Markdown body content',
+    example: 'Detailed work item body in markdown format',
+    type: String,
+  })
+  @IsString()
+  @IsOptional()
+  body?: string;
+
+  @ApiPropertyOptional({
+    description: 'Template-specific metadata',
+    example: {
+      templateType: 'execution-plan',
+      data: { files: ['src/file.ts'], testCases: 'Test case details' },
+    },
+    nullable: true,
+  })
+  @IsOptional()
+  metadata?: { templateType: string; data: Record<string, unknown> } | null;
+
+  @ApiPropertyOptional({
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: ['src/components/Button.tsx', 'src/components/Input.tsx'],
     type: [String],
     nullable: true,
@@ -510,7 +554,8 @@ export class CreateWorkItemRequestDto {
   files?: string[] | null;
 
   @ApiPropertyOptional({
-    description: 'Test cases for the work item',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Test with valid input\nTest with edge cases\nTest error handling',
     type: String,
     nullable: true,
@@ -520,7 +565,8 @@ export class CreateWorkItemRequestDto {
   testCases?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Additional notes for implementation',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Consider performance implications\nHandle edge cases carefully',
     type: String,
     nullable: true,
@@ -530,7 +576,8 @@ export class CreateWorkItemRequestDto {
   additionalNotes?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Architecture and dependency notes',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Depends on task 1.1\nRequires domain layer completion',
     type: String,
     nullable: true,
@@ -582,7 +629,28 @@ export class UpdateWorkItemRequestDto {
   acceptanceCriteria?: string[];
 
   @ApiPropertyOptional({
-    description: 'List of related file paths',
+    description: 'Markdown body content',
+    example: 'Detailed work item body in markdown format',
+    type: String,
+  })
+  @IsString()
+  @IsOptional()
+  body?: string;
+
+  @ApiPropertyOptional({
+    description: 'Template-specific metadata',
+    example: {
+      templateType: 'execution-plan',
+      data: { files: ['src/file.ts'], testCases: 'Test case details' },
+    },
+    nullable: true,
+  })
+  @IsOptional()
+  metadata?: { templateType: string; data: Record<string, unknown> } | null;
+
+  @ApiPropertyOptional({
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: ['src/components/Button.tsx', 'src/components/Input.tsx'],
     type: [String],
     nullable: true,
@@ -593,7 +661,8 @@ export class UpdateWorkItemRequestDto {
   files?: string[] | null;
 
   @ApiPropertyOptional({
-    description: 'Test cases for the work item',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Test with valid input\nTest with edge cases\nTest error handling',
     type: String,
     nullable: true,
@@ -603,7 +672,8 @@ export class UpdateWorkItemRequestDto {
   testCases?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Additional notes for implementation',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Consider performance implications\nHandle edge cases carefully',
     type: String,
     nullable: true,
@@ -613,7 +683,8 @@ export class UpdateWorkItemRequestDto {
   additionalNotes?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Architecture and dependency notes',
+    description: '(Deprecated) Use body and metadata instead',
+    deprecated: true,
     example: 'Depends on task 1.1\nRequires domain layer completion',
     type: String,
     nullable: true,

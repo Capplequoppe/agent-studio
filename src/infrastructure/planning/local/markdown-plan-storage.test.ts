@@ -8,10 +8,13 @@ import { EpicStatus } from '../../../domain/planning/value-objects/epic-status.j
 import { PlanId } from '../../../domain/planning/value-objects/plan-id.js';
 import { PlanTitle } from '../../../domain/planning/value-objects/plan-title.js';
 import { SyncMetadata } from '../../../domain/planning/value-objects/sync-metadata.js';
+import { WorkItemBody } from '../../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../../domain/planning/value-objects/work-item-id.js';
+import { WorkItemMetadata } from '../../../domain/planning/value-objects/work-item-metadata.vo.js';
 import { WorkItemPriority } from '../../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../../domain/planning/value-objects/work-item-status.js';
 import { WorkItem } from '../../../domain/planning/work-item.entity.js';
+import { TemplateRegistry } from '../templates/template-registry.js';
 import {
   MarkdownPlanStorage,
   validateBasePath,
@@ -51,7 +54,38 @@ function createWorkItem(overrides: {
   description?: string;
   status?: WorkItemStatus;
   acceptanceCriteria?: string[];
+  files?: string[];
+  testCases?: string;
+  additionalNotes?: string;
+  architectureNotes?: string;
 }): WorkItem {
+  // Create body VO
+  const bodyResult = WorkItemBody.create(
+    overrides.description ?? `Description for ${overrides.title}`,
+  );
+  if (!bodyResult.ok) throw new Error('Failed to create WorkItemBody');
+  const body = bodyResult.value;
+
+  // Create metadata VO if execution-plan fields are provided
+  let metadata: WorkItemMetadata | undefined;
+  const metadataData: Record<string, unknown> = {};
+  if (overrides.files) metadataData.files = overrides.files;
+  if (overrides.testCases) metadataData.testCases = overrides.testCases;
+  if (overrides.additionalNotes)
+    metadataData.additionalNotes = overrides.additionalNotes;
+  if (overrides.architectureNotes)
+    metadataData.architectureNotes = overrides.architectureNotes;
+
+  if (Object.keys(metadataData).length > 0) {
+    const metadataResult = WorkItemMetadata.create(
+      'execution-plan',
+      metadataData,
+    );
+    if (!metadataResult.ok)
+      throw new Error('Failed to create WorkItemMetadata');
+    metadata = metadataResult.value;
+  }
+
   return WorkItem.create({
     id: WorkItemId.generate(),
     title: createPlanTitle(overrides.title),
@@ -63,6 +97,8 @@ function createWorkItem(overrides: {
     remoteRef: undefined,
     syncMetadata: SyncMetadata.empty(),
     acceptanceCriteria: overrides.acceptanceCriteria ?? [],
+    body,
+    metadata,
     createdAt: new Date('2025-01-01'),
     updatedAt: new Date('2025-01-01'),
   });
@@ -102,7 +138,8 @@ describe('MarkdownPlanStorage', () => {
   beforeEach(async () => {
     await fs.mkdir(testBaseDir, { recursive: true });
     tmpDir = await fs.mkdtemp(path.join(testBaseDir, 'plan-storage-test-'));
-    storage = new MarkdownPlanStorage();
+    const templateRegistry = new TemplateRegistry();
+    storage = new MarkdownPlanStorage(templateRegistry);
   });
 
   afterEach(async () => {

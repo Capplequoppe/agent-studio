@@ -41,10 +41,20 @@ export interface WorkItemDto {
   remoteRef: RemoteRefDto | null;
   syncMetadata: SyncMetadataDto;
   acceptanceCriteria: string[];
+
+  // NEW fields (v2 format)
+  body?: string;
+  metadata?: {
+    templateType: string;
+    data: Record<string, unknown>;
+  };
+
+  // Legacy fields (kept for backward compatibility)
   files: string[] | null;
   testCases: string | null;
   additionalNotes: string | null;
   architectureNotes: string | null;
+
   createdAt: string;
   updatedAt: string;
 }

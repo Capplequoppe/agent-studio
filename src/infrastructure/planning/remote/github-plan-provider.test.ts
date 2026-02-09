@@ -7,6 +7,7 @@ import { PlanId } from '../../../domain/planning/value-objects/plan-id.js';
 import { PlanTitle } from '../../../domain/planning/value-objects/plan-title.js';
 import { RemoteRef } from '../../../domain/planning/value-objects/remote-ref.js';
 import { SyncMetadata } from '../../../domain/planning/value-objects/sync-metadata.js';
+import { WorkItemBody } from '../../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../../domain/planning/value-objects/work-item-id.js';
 import { WorkItemPriority } from '../../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../../domain/planning/value-objects/work-item-status.js';
@@ -100,21 +101,9 @@ function createTestWorkItem(
   }>,
 ): WorkItem {
   const title = unwrap(PlanTitle.create('Test Work Item'));
+  const body = unwrap(WorkItemBody.create('A test work item'));
 
-  const props: {
-    id: WorkItemId;
-    title: PlanTitle;
-    description: string;
-    status: WorkItemStatus;
-    priority: WorkItemPriority;
-    epicRef: EpicId;
-    taskRef: undefined;
-    remoteRef: RemoteRef | undefined;
-    syncMetadata: SyncMetadata;
-    acceptanceCriteria: string[];
-    createdAt: Date;
-    updatedAt: Date;
-  } = {
+  return WorkItem.create({
     id: WorkItemId.generate(),
     title,
     description: 'A test work item',
@@ -122,18 +111,14 @@ function createTestWorkItem(
     priority: WorkItemPriority.medium(),
     epicRef,
     taskRef: undefined,
-    remoteRef: undefined,
+    remoteRef: overrides?.remoteRef,
     syncMetadata: SyncMetadata.empty(),
     acceptanceCriteria: overrides?.acceptanceCriteria ?? ['Criterion 1'],
+    body,
+    metadata: undefined,
     createdAt: new Date(),
     updatedAt: new Date(),
-  };
-
-  if (overrides?.remoteRef !== undefined) {
-    props.remoteRef = overrides.remoteRef;
-  }
-
-  return WorkItem.create(props);
+  });
 }
 
 // ── Tests ────────────────────────────────────────────────────────

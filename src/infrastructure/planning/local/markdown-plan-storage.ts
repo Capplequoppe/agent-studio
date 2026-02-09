@@ -9,7 +9,9 @@ import { EpicStatus } from '../../../domain/planning/value-objects/epic-status.j
 import { PlanId } from '../../../domain/planning/value-objects/plan-id.js';
 import { PlanTitle } from '../../../domain/planning/value-objects/plan-title.js';
 import { SyncMetadata } from '../../../domain/planning/value-objects/sync-metadata.js';
+import { WorkItemBody } from '../../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../../domain/planning/value-objects/work-item-id.js';
+import { WorkItemMetadata } from '../../../domain/planning/value-objects/work-item-metadata.vo.js';
 import { WorkItemPriority } from '../../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../../domain/planning/value-objects/work-item-status.js';
 import {
@@ -21,17 +23,16 @@ import {
   type DomainError,
 } from '../../../domain/shared/errors/domain-errors.js';
 import { err, ok, type Result } from '../../../domain/shared/result.js';
+import type { TemplateRegistry } from '../templates/template-registry.js';
 import {
   generatePhaseDirectoryName,
   generatePhaseReadme,
   generateRootReadme,
-  generateTaskFile,
   generateTaskFileName,
   markdownToEpicStatus,
   markdownToWorkItemStatus,
   parsePhaseReadme,
   parseRootReadme,
-  parseTaskFile,
 } from './markdown-parser.js';
 
 // ── Sensitive directory patterns ─────────────────────────────────────
@@ -101,6 +102,8 @@ const TASK_FILE_PATTERN = /^(\d+)-.*\.md$/;
 // ── MarkdownPlanStorage ──────────────────────────────────────────────
 
 export class MarkdownPlanStorage implements LocalPlanStorage {
+  constructor(private readonly templateRegistry: TemplateRegistry) {}
+
   async save(plan: Plan, basePath: string): Promise<void> {
     const validationResult = validateBasePath(basePath);
     if (!validationResult.ok) {
@@ -156,14 +159,19 @@ export class MarkdownPlanStorage implements LocalPlanStorage {
       const taskFileNames = new Set<string>();
       currentTaskFiles.set(phaseDirName, taskFileNames);
 
-      // Write task files
+      // Write task files using template adapter
       for (let j = 0; j < workItems.length; j++) {
         const workItem = workItems[j];
         if (!workItem) continue;
 
         const taskNumber = `${phaseNumber}.${j + 1}`;
         const taskFileName = generateTaskFileName(j + 1, workItem.title.value);
-        const taskFileContent = generateTaskFile(workItem, taskNumber);
+
+        // Determine template type from work item metadata
+        const templateType =
+          workItem.metadata?.templateType ?? 'execution-plan';
+        const template = this.templateRegistry.getTemplate(templateType);
+        const taskFileContent = template.generateWorkItem(workItem, taskNumber);
 
         taskFileNames.add(taskFileName);
 
@@ -295,7 +303,27 @@ export class MarkdownPlanStorage implements LocalPlanStorage {
       for (const taskFile of taskFiles) {
         const taskFilePath = path.join(phaseDirPath, taskFile.name);
         const taskContent = await fs.readFile(taskFilePath, 'utf8');
-        const parsedTask = parseTaskFile(taskContent);
+
+        // Try default template first (execution-plan), fall back to generic
+        const defaultTemplate = this.templateRegistry.getTemplate();
+        let parsedTask = defaultTemplate.parseWorkItem(taskContent);
+
+        // If default template fails, try other registered templates
+        if (!parsedTask) {
+          const registeredTemplates =
+            this.templateRegistry.getRegisteredTemplates();
+          for (const templateType of registeredTemplates) {
+            if (templateType === defaultTemplate.templateType) continue;
+            const template = this.templateRegistry.getTemplate(templateType);
+            parsedTask = template.parseWorkItem(taskContent);
+            if (parsedTask) break;
+          }
+        }
+
+        // If all templates fail, skip this task file
+        if (!parsedTask) {
+          continue;
+        }
 
         const workItemTitleResult = PlanTitle.create(parsedTask.title);
         if (!workItemTitleResult.ok) {
@@ -309,6 +337,25 @@ export class MarkdownPlanStorage implements LocalPlanStorage {
           return workItemStatusResult;
         }
 
+        // Create body VO
+        const bodyResult = WorkItemBody.create(parsedTask.body ?? '');
+        if (!bodyResult.ok) {
+          return bodyResult;
+        }
+
+        // Create metadata VO if present
+        let metadata: WorkItemMetadata | undefined;
+        if (parsedTask.metadata) {
+          const metadataResult = WorkItemMetadata.create(
+            parsedTask.metadata.templateType,
+            parsedTask.metadata.data,
+          );
+          if (!metadataResult.ok) {
+            return metadataResult;
+          }
+          metadata = metadataResult.value;
+        }
+
         const workItemProps: WorkItemProps = {
           id: WorkItemId.generate(),
           title: workItemTitleResult.value,
@@ -320,19 +367,11 @@ export class MarkdownPlanStorage implements LocalPlanStorage {
           remoteRef: undefined,
           syncMetadata: SyncMetadata.empty(),
           acceptanceCriteria: [...parsedTask.acceptanceCriteria],
+          body: bodyResult.value,
+          metadata,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
-
-        // Conditionally add execution plan fields if present in parsed task
-        if (parsedTask.files !== undefined)
-          workItemProps.files = parsedTask.files;
-        if (parsedTask.testCases !== undefined)
-          workItemProps.testCases = parsedTask.testCases;
-        if (parsedTask.additionalNotes !== undefined)
-          workItemProps.additionalNotes = parsedTask.additionalNotes;
-        if (parsedTask.architectureNotes !== undefined)
-          workItemProps.architectureNotes = parsedTask.architectureNotes;
 
         const workItem = WorkItem.create(workItemProps);
         workItems.push(workItem);

@@ -9,13 +9,12 @@ import { PlanTitle } from '../../domain/planning/value-objects/plan-title.js';
 import { RemoteRef } from '../../domain/planning/value-objects/remote-ref.js';
 import { SyncMetadata } from '../../domain/planning/value-objects/sync-metadata.js';
 import { TaskRef } from '../../domain/planning/value-objects/task-ref.js';
+import { WorkItemBody } from '../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../domain/planning/value-objects/work-item-id.js';
+import { WorkItemMetadata } from '../../domain/planning/value-objects/work-item-metadata.vo.js';
 import { WorkItemPriority } from '../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../domain/planning/value-objects/work-item-status.js';
-import {
-  WorkItem,
-  type WorkItemProps,
-} from '../../domain/planning/work-item.entity.js';
+import { WorkItem } from '../../domain/planning/work-item.entity.js';
 import type {
   CreateEpicRequestDto,
   CreatePlanRequestDto,
@@ -117,9 +116,35 @@ function createTestWorkItem(overrides?: {
   );
   if (!titleResult.ok) throw new Error('Failed to create title');
 
+  const bodyResult = WorkItemBody.create(
+    overrides?.description ?? 'Test work item description',
+  );
+  if (!bodyResult.ok) throw new Error('Failed to create body');
+
   const now = new Date('2023-01-01T00:00:00.000Z');
 
-  const props: WorkItemProps = {
+  // Create metadata if any execution plan fields are provided
+  let metadata: WorkItemMetadata | undefined;
+  if (
+    overrides?.files ||
+    overrides?.testCases ||
+    overrides?.additionalNotes ||
+    overrides?.architectureNotes
+  ) {
+    const data: Record<string, unknown> = {};
+    if (overrides?.files) data.files = overrides.files;
+    if (overrides?.testCases) data.testCases = overrides.testCases;
+    if (overrides?.additionalNotes)
+      data.additionalNotes = overrides.additionalNotes;
+    if (overrides?.architectureNotes)
+      data.architectureNotes = overrides.architectureNotes;
+
+    const metadataResult = WorkItemMetadata.create('execution-plan', data);
+    if (!metadataResult.ok) throw new Error('Failed to create metadata');
+    metadata = metadataResult.value;
+  }
+
+  return WorkItem.create({
     id: workItemId,
     title: titleResult.value,
     description: overrides?.description ?? 'Test work item description',
@@ -133,19 +158,11 @@ function createTestWorkItem(overrides?: {
       'Acceptance criterion 1',
       'Acceptance criterion 2',
     ],
+    body: bodyResult.value,
+    metadata,
     createdAt: overrides?.createdAt ?? now,
     updatedAt: overrides?.updatedAt ?? now,
-  };
-
-  // Conditionally add execution plan fields to avoid assigning undefined
-  if (overrides?.files !== undefined) props.files = overrides.files;
-  if (overrides?.testCases !== undefined) props.testCases = overrides.testCases;
-  if (overrides?.additionalNotes !== undefined)
-    props.additionalNotes = overrides.additionalNotes;
-  if (overrides?.architectureNotes !== undefined)
-    props.architectureNotes = overrides.architectureNotes;
-
-  return WorkItem.create(props);
+  });
 }
 
 function createTestDependency(
@@ -389,6 +406,7 @@ describe('PlanningMapper - workItemToResponseDto', () => {
       'Criterion B',
       'Criterion C',
     ]);
+    expect(dto.body).toBe('A comprehensive work item');
     expect(dto.remoteRef).toBe(null);
     expect(dto.createdAt).toBeInstanceOf(Date);
     expect(dto.updatedAt).toBeInstanceOf(Date);
@@ -515,7 +533,8 @@ describe('PlanningMapper - workItemToResponseDto', () => {
 
     const dto = PlanningMapper.workItemToResponseDto(workItem);
 
-    expect(dto.files).toBe(null);
+    expect(dto.files).toBeUndefined();
+    expect(dto.metadata).toBeUndefined();
   });
 
   it('should map work item with testCases', () => {
@@ -575,6 +594,46 @@ describe('PlanningMapper - workItemToResponseDto', () => {
     expect(dto.testCases).toBe('Test cases here');
     expect(dto.additionalNotes).toBe('Additional notes here');
     expect(dto.architectureNotes).toBe('Architecture notes here');
+  });
+
+  it('should map work item with metadata field', () => {
+    const epicId = EpicId.generate();
+    const workItem = createTestWorkItem({
+      epicRef: epicId,
+      files: ['file1.ts'],
+      testCases: 'Test cases',
+    });
+
+    const dto = PlanningMapper.workItemToResponseDto(workItem);
+
+    expect(dto.metadata).toBeDefined();
+    expect(dto.metadata?.templateType).toBe('execution-plan');
+    expect(dto.metadata?.data).toEqual({
+      files: ['file1.ts'],
+      testCases: 'Test cases',
+    });
+  });
+
+  it('should provide backward-compatible deprecated fields for execution-plan metadata', () => {
+    const epicId = EpicId.generate();
+    const workItem = createTestWorkItem({
+      epicRef: epicId,
+      files: ['src/test.ts'],
+      testCases: 'Unit tests',
+      additionalNotes: 'Notes',
+      architectureNotes: 'Arch notes',
+    });
+
+    const dto = PlanningMapper.workItemToResponseDto(workItem);
+
+    // New field should have the metadata
+    expect(dto.metadata?.templateType).toBe('execution-plan');
+
+    // Old fields should still be populated for backward compatibility
+    expect(dto.files).toEqual(['src/test.ts']);
+    expect(dto.testCases).toBe('Unit tests');
+    expect(dto.additionalNotes).toBe('Notes');
+    expect(dto.architectureNotes).toBe('Arch notes');
   });
 });
 
@@ -917,107 +976,6 @@ describe('PlanningMapper - createWorkItemRequestToDomain', () => {
     }
   });
 
-  it('should include files when provided', () => {
-    const epicId = EpicId.generate();
-    const dto: CreateWorkItemRequestDto = {
-      title: 'Work Item',
-      description: 'Description',
-      priority: 'medium',
-      epicRef: epicId.value,
-      acceptanceCriteria: [],
-      files: ['src/file1.ts', 'src/file2.ts'],
-    };
-
-    const result = PlanningMapper.createWorkItemRequestToDomain(dto);
-
-    expect(result.files).toEqual(['src/file1.ts', 'src/file2.ts']);
-  });
-
-  it('should not include files when not provided', () => {
-    const epicId = EpicId.generate();
-    const dto: CreateWorkItemRequestDto = {
-      title: 'Work Item',
-      description: 'Description',
-      priority: 'medium',
-      epicRef: epicId.value,
-      acceptanceCriteria: [],
-    };
-
-    const result = PlanningMapper.createWorkItemRequestToDomain(dto);
-
-    expect('files' in result).toBe(false);
-  });
-
-  it('should include testCases when provided', () => {
-    const epicId = EpicId.generate();
-    const dto: CreateWorkItemRequestDto = {
-      title: 'Work Item',
-      description: 'Description',
-      priority: 'medium',
-      epicRef: epicId.value,
-      acceptanceCriteria: [],
-      testCases: 'Test case 1\nTest case 2',
-    };
-
-    const result = PlanningMapper.createWorkItemRequestToDomain(dto);
-
-    expect(result.testCases).toBe('Test case 1\nTest case 2');
-  });
-
-  it('should include additionalNotes when provided', () => {
-    const epicId = EpicId.generate();
-    const dto: CreateWorkItemRequestDto = {
-      title: 'Work Item',
-      description: 'Description',
-      priority: 'medium',
-      epicRef: epicId.value,
-      acceptanceCriteria: [],
-      additionalNotes: 'Important notes here',
-    };
-
-    const result = PlanningMapper.createWorkItemRequestToDomain(dto);
-
-    expect(result.additionalNotes).toBe('Important notes here');
-  });
-
-  it('should include architectureNotes when provided', () => {
-    const epicId = EpicId.generate();
-    const dto: CreateWorkItemRequestDto = {
-      title: 'Work Item',
-      description: 'Description',
-      priority: 'medium',
-      epicRef: epicId.value,
-      acceptanceCriteria: [],
-      architectureNotes: 'Depends on task 1.1',
-    };
-
-    const result = PlanningMapper.createWorkItemRequestToDomain(dto);
-
-    expect(result.architectureNotes).toBe('Depends on task 1.1');
-  });
-
-  it('should include all new fields when provided', () => {
-    const epicId = EpicId.generate();
-    const dto: CreateWorkItemRequestDto = {
-      title: 'Work Item',
-      description: 'Description',
-      priority: 'medium',
-      epicRef: epicId.value,
-      acceptanceCriteria: ['AC1'],
-      files: ['file1.ts', 'file2.ts'],
-      testCases: 'Test cases',
-      additionalNotes: 'Notes',
-      architectureNotes: 'Architecture',
-    };
-
-    const result = PlanningMapper.createWorkItemRequestToDomain(dto);
-
-    expect(result.files).toEqual(['file1.ts', 'file2.ts']);
-    expect(result.testCases).toBe('Test cases');
-    expect(result.additionalNotes).toBe('Notes');
-    expect(result.architectureNotes).toBe('Architecture');
-  });
-
   it('should not include new fields when set to null', () => {
     const epicId = EpicId.generate();
     const dto: CreateWorkItemRequestDto = {
@@ -1034,10 +992,58 @@ describe('PlanningMapper - createWorkItemRequestToDomain', () => {
 
     const result = PlanningMapper.createWorkItemRequestToDomain(dto);
 
-    expect('files' in result).toBe(false);
-    expect('testCases' in result).toBe(false);
-    expect('additionalNotes' in result).toBe(false);
-    expect('architectureNotes' in result).toBe(false);
+    expect('body' in result).toBe(true);
+    expect(result.body.content).toBe('Description');
+    expect('metadata' in result).toBe(false);
+  });
+
+  it('should handle new format with body and metadata', () => {
+    const epicId = EpicId.generate();
+    const dto: CreateWorkItemRequestDto = {
+      title: 'Work Item',
+      description: 'Description',
+      priority: 'medium',
+      epicRef: epicId.value,
+      acceptanceCriteria: [],
+      body: 'Detailed body content',
+      metadata: {
+        templateType: 'execution-plan',
+        data: { files: ['src/test.ts'], testCases: 'Test cases' },
+      },
+    };
+
+    const result = PlanningMapper.createWorkItemRequestToDomain(dto);
+
+    expect(result.body.content).toBe('Detailed body content');
+    expect(result.metadata).toBeDefined();
+    expect(result.metadata?.templateType).toBe('execution-plan');
+    expect(result.metadata?.data).toEqual({
+      files: ['src/test.ts'],
+      testCases: 'Test cases',
+    });
+  });
+
+  it('should migrate legacy fields to body and metadata', () => {
+    const epicId = EpicId.generate();
+    const dto: CreateWorkItemRequestDto = {
+      title: 'Work Item',
+      description: 'Description',
+      priority: 'medium',
+      epicRef: epicId.value,
+      acceptanceCriteria: [],
+      files: ['src/legacy.ts'],
+      testCases: 'Legacy test cases',
+    };
+
+    const result = PlanningMapper.createWorkItemRequestToDomain(dto);
+
+    expect(result.body.content).toBe('Description');
+    expect(result.metadata).toBeDefined();
+    expect(result.metadata?.templateType).toBe('execution-plan');
+    expect(result.metadata?.data).toEqual({
+      files: ['src/legacy.ts'],
+      testCases: 'Legacy test cases',
+    });
   });
 });
 
@@ -1150,104 +1156,6 @@ describe('PlanningMapper - updateWorkItemRequestToDomain', () => {
     expect(result.acceptanceCriteria).toEqual([]);
   });
 
-  it('should include files when provided', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      files: ['src/new-file.ts'],
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.files).toEqual(['src/new-file.ts']);
-  });
-
-  it('should include files as null to clear them', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      files: null,
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.files).toBe(null);
-  });
-
-  it('should include testCases when provided', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      testCases: 'Updated test cases',
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.testCases).toBe('Updated test cases');
-  });
-
-  it('should include testCases as null to clear them', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      testCases: null,
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.testCases).toBe(null);
-  });
-
-  it('should include additionalNotes when provided', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      additionalNotes: 'Updated notes',
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.additionalNotes).toBe('Updated notes');
-  });
-
-  it('should include additionalNotes as null to clear them', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      additionalNotes: null,
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.additionalNotes).toBe(null);
-  });
-
-  it('should include architectureNotes when provided', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      architectureNotes: 'Updated architecture notes',
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.architectureNotes).toBe('Updated architecture notes');
-  });
-
-  it('should include architectureNotes as null to clear them', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      architectureNotes: null,
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.architectureNotes).toBe(null);
-  });
-
-  it('should include all new fields when provided', () => {
-    const dto: UpdateWorkItemRequestDto = {
-      title: 'Updated Title',
-      files: ['file1.ts', 'file2.ts'],
-      testCases: 'Test cases',
-      additionalNotes: 'Notes',
-      architectureNotes: 'Architecture',
-    };
-
-    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
-
-    expect(result.title).toBe('Updated Title');
-    expect(result.files).toEqual(['file1.ts', 'file2.ts']);
-    expect(result.testCases).toBe('Test cases');
-    expect(result.additionalNotes).toBe('Notes');
-    expect(result.architectureNotes).toBe('Architecture');
-  });
-
   it('should not include new fields when not provided', () => {
     const dto: UpdateWorkItemRequestDto = {
       title: 'Only Title',
@@ -1255,10 +1163,72 @@ describe('PlanningMapper - updateWorkItemRequestToDomain', () => {
 
     const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
 
-    expect('files' in result).toBe(false);
-    expect('testCases' in result).toBe(false);
-    expect('additionalNotes' in result).toBe(false);
-    expect('architectureNotes' in result).toBe(false);
+    expect('body' in result).toBe(false);
+    expect('metadata' in result).toBe(false);
+  });
+
+  it('should handle update with new body field', () => {
+    const dto: UpdateWorkItemRequestDto = {
+      body: 'Updated body content',
+    };
+
+    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
+
+    expect(result.body).toBeDefined();
+    expect(result.body?.content).toBe('Updated body content');
+  });
+
+  it('should handle update with new metadata field', () => {
+    const dto: UpdateWorkItemRequestDto = {
+      metadata: {
+        templateType: 'execution-plan',
+        data: { files: ['src/updated.ts'] },
+      },
+    };
+
+    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
+
+    expect(result.metadata).toBeDefined();
+    expect(result.metadata?.templateType).toBe('execution-plan');
+    expect(result.metadata?.data).toEqual({ files: ['src/updated.ts'] });
+  });
+
+  it('should handle update with metadata set to null', () => {
+    const dto: UpdateWorkItemRequestDto = {
+      metadata: null,
+    };
+
+    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
+
+    expect(result.metadata).toBe(null);
+  });
+
+  it('should migrate legacy update fields to metadata when body/metadata not provided', () => {
+    const dto: UpdateWorkItemRequestDto = {
+      files: ['src/legacy-update.ts'],
+      testCases: 'Updated test cases',
+    };
+
+    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
+
+    expect(result.metadata).toBeDefined();
+    expect(result.metadata?.templateType).toBe('execution-plan');
+    expect(result.metadata?.data).toEqual({
+      files: ['src/legacy-update.ts'],
+      testCases: 'Updated test cases',
+    });
+  });
+
+  it('should not migrate legacy fields when body or metadata is explicitly provided', () => {
+    const dto: UpdateWorkItemRequestDto = {
+      body: 'New body',
+      files: ['src/should-be-ignored.ts'],
+    };
+
+    const result = PlanningMapper.updateWorkItemRequestToDomain(dto);
+
+    expect(result.body?.content).toBe('New body');
+    expect(result.metadata).toBeUndefined();
   });
 });
 

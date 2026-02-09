@@ -10,6 +10,7 @@ import { PlanTitle } from './value-objects/plan-title.js';
 import { RemoteRef } from './value-objects/remote-ref.js';
 import { SyncMetadata } from './value-objects/sync-metadata.js';
 import { TaskRef } from './value-objects/task-ref.js';
+import { WorkItemBody } from './value-objects/work-item-body.vo.js';
 import { WorkItemId } from './value-objects/work-item-id.js';
 import { WorkItemPriority } from './value-objects/work-item-priority.js';
 import { WorkItemStatus } from './value-objects/work-item-status.js';
@@ -61,6 +62,9 @@ function createWorkItem(
   epicRef: EpicId,
   overrides?: { id?: WorkItemId },
 ): WorkItem {
+  const bodyResult = WorkItemBody.create('Work item description');
+  if (!bodyResult.ok) throw new Error('Failed to create WorkItemBody');
+
   return WorkItem.create({
     id: overrides?.id ?? WorkItemId.generate(),
     title: createTitle('Test Work Item'),
@@ -72,6 +76,8 @@ function createWorkItem(
     remoteRef: undefined,
     syncMetadata: SyncMetadata.empty(),
     acceptanceCriteria: [],
+    body: bodyResult.value,
+    metadata: undefined,
     createdAt: new Date(),
     updatedAt: new Date(),
   });

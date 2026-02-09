@@ -38,6 +38,11 @@ export interface AddWorkItemInput {
   epicId: string;
   priority?: string;
   acceptanceCriteria?: string[];
+  // Execution plan fields (legacy, but still supported for backward compatibility)
+  files?: string[];
+  testCases?: string;
+  additionalNotes?: string;
+  architectureNotes?: string;
 }
 
 export interface UpdateWorkItemInput {
@@ -45,6 +50,11 @@ export interface UpdateWorkItemInput {
   description?: string;
   priority?: string;
   acceptanceCriteria?: string[];
+  // Execution plan fields (legacy, but still supported for backward compatibility)
+  files?: string[] | null;
+  testCases?: string | null;
+  additionalNotes?: string | null;
+  architectureNotes?: string | null;
 }
 
 export interface PlanOrchestratorService {

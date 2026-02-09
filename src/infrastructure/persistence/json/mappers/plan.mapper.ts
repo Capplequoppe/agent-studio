@@ -14,13 +14,12 @@ import { PlanTitle } from '../../../../domain/planning/value-objects/plan-title.
 import { RemoteRef } from '../../../../domain/planning/value-objects/remote-ref.js';
 import { SyncMetadata } from '../../../../domain/planning/value-objects/sync-metadata.js';
 import { TaskRef } from '../../../../domain/planning/value-objects/task-ref.js';
+import { WorkItemBody } from '../../../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../../../domain/planning/value-objects/work-item-id.js';
+import { WorkItemMetadata } from '../../../../domain/planning/value-objects/work-item-metadata.vo.js';
 import { WorkItemPriority } from '../../../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../../../domain/planning/value-objects/work-item-status.js';
-import {
-  WorkItem,
-  type WorkItemProps,
-} from '../../../../domain/planning/work-item.entity.js';
+import { WorkItem } from '../../../../domain/planning/work-item.entity.js';
 import type { DomainError } from '../../../../domain/shared/errors/domain-errors.js';
 import { isOk, ok, type Result } from '../../../../domain/shared/result.js';
 import type { MappingError } from '../../errors/persistence-errors.js';
@@ -159,7 +158,7 @@ export function dtoToEpic(
 // ── WorkItem ────────────────────────────────────────────────────
 
 export function workItemToDto(workItem: WorkItem): WorkItemDto {
-  return {
+  const dto: WorkItemDto = {
     id: workItem.id.value,
     title: workItem.title.value,
     description: workItem.description,
@@ -170,13 +169,41 @@ export function workItemToDto(workItem: WorkItem): WorkItemDto {
     remoteRef: workItem.remoteRef ? remoteRefToDto(workItem.remoteRef) : null,
     syncMetadata: syncMetadataToDto(workItem.syncMetadata),
     acceptanceCriteria: [...workItem.acceptanceCriteria],
-    files: workItem.files ? [...workItem.files] : null,
-    testCases: workItem.testCases ?? null,
-    additionalNotes: workItem.additionalNotes ?? null,
-    architectureNotes: workItem.architectureNotes ?? null,
+
+    // NEW format: body and metadata
+    body: workItem.body.content,
+
+    // Initialize legacy fields as null (will be set below if metadata exists)
+    files: null,
+    testCases: null,
+    additionalNotes: null,
+    architectureNotes: null,
+
     createdAt: workItem.createdAt.toISOString(),
     updatedAt: workItem.updatedAt.toISOString(),
   };
+
+  // Add metadata if present
+  if (workItem.metadata) {
+    dto.metadata = {
+      templateType: workItem.metadata.templateType,
+      data: workItem.metadata.data,
+    };
+
+    // Also save in old format for backward compatibility
+    if (workItem.metadata.templateType === 'execution-plan') {
+      const execData = workItem.metadata.data;
+      // Defensively copy arrays to prevent mutation
+      if (execData.files) dto.files = [...(execData.files as string[])];
+      if (execData.testCases) dto.testCases = execData.testCases as string;
+      if (execData.additionalNotes)
+        dto.additionalNotes = execData.additionalNotes as string;
+      if (execData.architectureNotes)
+        dto.architectureNotes = execData.architectureNotes as string;
+    }
+  }
+
+  return dto;
 }
 
 export function dtoToWorkItem(
@@ -211,28 +238,68 @@ export function dtoToWorkItem(
     remoteRef = remoteResult.value;
   }
 
-  const props: WorkItemProps = {
-    id: idResult.value,
-    title: titleResult.value,
-    description: dto.description,
-    status: statusResult.value,
-    priority: priorityResult.value,
-    epicRef: epicRefResult.value,
-    taskRef,
-    remoteRef,
-    syncMetadata: dtoToSyncMetadata(dto.syncMetadata),
-    acceptanceCriteria: [...dto.acceptanceCriteria],
-    createdAt: new Date(dto.createdAt),
-    updatedAt: new Date(dto.updatedAt),
-  };
+  // Handle body and metadata (new format) OR migrate from legacy format
+  let body: WorkItemBody;
+  let metadata: WorkItemMetadata | undefined;
 
-  // Conditionally add execution plan fields to avoid assigning undefined
-  if (dto.files) props.files = [...dto.files];
-  if (dto.testCases) props.testCases = dto.testCases;
-  if (dto.additionalNotes) props.additionalNotes = dto.additionalNotes;
-  if (dto.architectureNotes) props.architectureNotes = dto.architectureNotes;
+  if (dto.body !== undefined) {
+    // New format - use body directly
+    const bodyResult = WorkItemBody.create(dto.body);
+    if (!isOk(bodyResult)) return bodyResult;
+    body = bodyResult.value;
 
-  return ok(WorkItem.create(props));
+    // Parse metadata if present
+    if (dto.metadata) {
+      const metadataResult = WorkItemMetadata.create(
+        dto.metadata.templateType,
+        dto.metadata.data,
+      );
+      if (!isOk(metadataResult)) return metadataResult;
+      metadata = metadataResult.value;
+    }
+  } else {
+    // Legacy format - migrate from description and old fields
+    const bodyResult = WorkItemBody.create(dto.description);
+    if (!isOk(bodyResult)) return bodyResult;
+    body = bodyResult.value;
+
+    // If any legacy fields exist, migrate to metadata
+    if (
+      dto.files ||
+      dto.testCases ||
+      dto.additionalNotes ||
+      dto.architectureNotes
+    ) {
+      const data: Record<string, unknown> = {};
+      if (dto.files) data.files = dto.files;
+      if (dto.testCases) data.testCases = dto.testCases;
+      if (dto.additionalNotes) data.additionalNotes = dto.additionalNotes;
+      if (dto.architectureNotes) data.architectureNotes = dto.architectureNotes;
+
+      const metadataResult = WorkItemMetadata.create('execution-plan', data);
+      if (!isOk(metadataResult)) return metadataResult;
+      metadata = metadataResult.value;
+    }
+  }
+
+  return ok(
+    WorkItem.create({
+      id: idResult.value,
+      title: titleResult.value,
+      description: dto.description,
+      status: statusResult.value,
+      priority: priorityResult.value,
+      epicRef: epicRefResult.value,
+      taskRef,
+      remoteRef,
+      syncMetadata: dtoToSyncMetadata(dto.syncMetadata),
+      acceptanceCriteria: [...dto.acceptanceCriteria],
+      body,
+      metadata,
+      createdAt: new Date(dto.createdAt),
+      updatedAt: new Date(dto.updatedAt),
+    }),
+  );
 }
 
 // ── Plan ────────────────────────────────────────────────────────

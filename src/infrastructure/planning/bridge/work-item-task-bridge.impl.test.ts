@@ -10,6 +10,7 @@ import { PlanId } from '../../../domain/planning/value-objects/plan-id.js';
 import { PlanTitle } from '../../../domain/planning/value-objects/plan-title.js';
 import { SyncMetadata } from '../../../domain/planning/value-objects/sync-metadata.js';
 import { TaskRef } from '../../../domain/planning/value-objects/task-ref.js';
+import { WorkItemBody } from '../../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../../domain/planning/value-objects/work-item-id.js';
 import { WorkItemPriority } from '../../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../../domain/planning/value-objects/work-item-status.js';
@@ -93,6 +94,9 @@ describe('WorkItemTaskBridgeImpl', () => {
       updatedAt: new Date(),
     });
 
+    const bodyResult = WorkItemBody.create('Test work item description');
+    if (!bodyResult.ok) throw new Error('Failed to create WorkItemBody');
+
     const workItem = WorkItem.create({
       id: testWorkItemId,
       title: workItemTitleResult.value,
@@ -104,6 +108,8 @@ describe('WorkItemTaskBridgeImpl', () => {
       remoteRef: undefined,
       syncMetadata: SyncMetadata.empty(),
       acceptanceCriteria: [],
+      body: bodyResult.value,
+      metadata: undefined,
       createdAt: new Date(),
       updatedAt: new Date(),
     });

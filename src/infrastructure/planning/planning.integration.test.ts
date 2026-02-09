@@ -29,7 +29,9 @@ import { PlanTitle } from '../../domain/planning/value-objects/plan-title.js';
 import { RemoteRef } from '../../domain/planning/value-objects/remote-ref.js';
 import { SyncMetadata } from '../../domain/planning/value-objects/sync-metadata.js';
 import type { TaskRef } from '../../domain/planning/value-objects/task-ref.js';
+import { WorkItemBody } from '../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../domain/planning/value-objects/work-item-id.js';
+import { WorkItemMetadata } from '../../domain/planning/value-objects/work-item-metadata.vo.js';
 import { WorkItemPriority } from '../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../domain/planning/value-objects/work-item-status.js';
 import { WorkItem } from '../../domain/planning/work-item.entity.js';
@@ -44,6 +46,7 @@ import { MarkdownPlanStorage } from './local/markdown-plan-storage.js';
 import { PlanOrchestratorServiceImpl } from './plan-orchestrator.service.impl.js';
 import { RemoteProviderRegistry } from './remote/remote-provider-registry.js';
 import { PlanSyncServiceImpl } from './sync/plan-sync.service.impl.js';
+import { TemplateRegistry } from './templates/template-registry.js';
 
 // ── In-memory repository implementations ────────────────────────────
 
@@ -438,7 +441,8 @@ describe('Planning Integration', () => {
       const testBaseDir = path.join(projectRoot, '.test-tmp-plans');
       await fs.mkdir(testBaseDir, { recursive: true });
       tmpDir = await fs.mkdtemp(path.join(testBaseDir, 'integration-'));
-      storage = new MarkdownPlanStorage();
+      const templateRegistry = new TemplateRegistry();
+      storage = new MarkdownPlanStorage(templateRegistry);
     });
 
     afterEach(async () => {
@@ -450,6 +454,11 @@ describe('Planning Integration', () => {
     });
 
     it('should preserve plan structure through export and import', async () => {
+      // Create body for work items
+      const testBodyResult = WorkItemBody.create('test description');
+      if (!testBodyResult.ok) throw new Error('Failed to create WorkItemBody');
+      const testBody = testBodyResult.value;
+
       // Create a plan with epics and work items
       const epic1 = Epic.create({
         id: EpicId.generate(),
@@ -488,6 +497,8 @@ describe('Planning Integration', () => {
         remoteRef: undefined,
         syncMetadata: SyncMetadata.empty(),
         acceptanceCriteria: ['Repository created', 'README added'],
+        body: testBody,
+        metadata: undefined,
         createdAt: new Date('2025-01-01'),
         updatedAt: new Date('2025-01-01'),
       });
@@ -503,6 +514,8 @@ describe('Planning Integration', () => {
         remoteRef: undefined,
         syncMetadata: SyncMetadata.empty(),
         acceptanceCriteria: ['Feature works', 'Tests pass'],
+        body: testBody,
+        metadata: undefined,
         createdAt: new Date('2025-01-02'),
         updatedAt: new Date('2025-01-02'),
       });
@@ -600,21 +613,12 @@ describe('Planning Integration', () => {
       });
 
       // Create work item with all execution plan fields
-      const workItem = WorkItem.create({
-        id: WorkItemId.generate(),
-        title: createPlanTitle('Entity ID Value Objects'),
-        description: 'Create PlanId, EpicId, WorkItemId value objects',
-        status: WorkItemStatus.draft(),
-        priority: WorkItemPriority.high(),
-        epicRef: epic.id,
-        taskRef: undefined,
-        remoteRef: undefined,
-        syncMetadata: SyncMetadata.empty(),
-        acceptanceCriteria: [
-          'PlanId created with UUID validation',
-          'EpicId created with UUID validation',
-          'WorkItemId created with UUID validation',
-        ],
+      const wiBodyResult = WorkItemBody.create(
+        'Create PlanId, EpicId, WorkItemId value objects',
+      );
+      if (!wiBodyResult.ok) throw new Error('Failed to create body');
+
+      const metadataResult = WorkItemMetadata.create('execution-plan', {
         files: [
           'src/domain/planning/value-objects/plan-id.ts',
           'src/domain/planning/value-objects/epic-id.ts',
@@ -632,6 +636,31 @@ describe("PlanId", () => {
           'Follow the same pattern as task-id.ts for consistency',
         architectureNotes:
           '**Value Object Pattern**: Immutable, equality by value, validation in factory',
+      });
+      if (!metadataResult.ok) throw new Error('Failed to create metadata');
+
+      const bodyResult2 = WorkItemBody.create(
+        'Create PlanId, EpicId, WorkItemId value objects',
+      );
+      if (!bodyResult2.ok) throw new Error('Failed to create WorkItemBody');
+
+      const workItem = WorkItem.create({
+        id: WorkItemId.generate(),
+        title: createPlanTitle('Entity ID Value Objects'),
+        description: 'Create PlanId, EpicId, WorkItemId value objects',
+        status: WorkItemStatus.draft(),
+        priority: WorkItemPriority.high(),
+        epicRef: epic.id,
+        taskRef: undefined,
+        remoteRef: undefined,
+        syncMetadata: SyncMetadata.empty(),
+        acceptanceCriteria: [
+          'PlanId created with UUID validation',
+          'EpicId created with UUID validation',
+          'WorkItemId created with UUID validation',
+        ],
+        body: bodyResult2.value,
+        metadata: metadataResult.value,
         createdAt: new Date('2025-01-01'),
         updatedAt: new Date('2025-01-01'),
       });
@@ -666,32 +695,36 @@ describe("PlanId", () => {
       expect(importedWorkItem).toBeDefined();
       if (!importedWorkItem) return;
 
+      // Verify execution plan metadata preserved
+      const execData = importedWorkItem.getExecutionPlanMetadata();
+      expect(execData).toBeDefined();
+
       // Verify files preserved
-      expect(importedWorkItem.files).toBeDefined();
-      expect(importedWorkItem.files).toHaveLength(3);
-      expect(importedWorkItem.files).toEqual([
+      expect(execData?.files).toBeDefined();
+      expect(execData?.files).toHaveLength(3);
+      expect(execData?.files).toEqual([
         'src/domain/planning/value-objects/plan-id.ts',
         'src/domain/planning/value-objects/epic-id.ts',
         'src/domain/planning/value-objects/work-item-id.ts',
       ]);
 
       // Verify testCases preserved
-      expect(importedWorkItem.testCases).toBeDefined();
-      expect(importedWorkItem.testCases).toContain('describe("PlanId"');
-      expect(importedWorkItem.testCases).toContain(
+      expect(execData?.testCases).toBeDefined();
+      expect(execData?.testCases).toContain('describe("PlanId"');
+      expect(execData?.testCases).toContain(
         'should create valid PlanId from UUID',
       );
 
       // Verify additionalNotes preserved
-      expect(importedWorkItem.additionalNotes).toBeDefined();
-      expect(importedWorkItem.additionalNotes).toBe(
+      expect(execData?.additionalNotes).toBeDefined();
+      expect(execData?.additionalNotes).toBe(
         'Follow the same pattern as task-id.ts for consistency',
       );
 
       // Verify architectureNotes preserved
-      expect(importedWorkItem.architectureNotes).toBeDefined();
-      expect(importedWorkItem.architectureNotes).toContain('Value Object');
-      expect(importedWorkItem.architectureNotes).toContain('Immutable');
+      expect(execData?.architectureNotes).toBeDefined();
+      expect(execData?.architectureNotes).toContain('Value Object');
+      expect(execData?.architectureNotes).toContain('Immutable');
 
       // Verify other work item properties still preserved
       expect(importedWorkItem.description).toBe(

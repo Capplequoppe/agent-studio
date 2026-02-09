@@ -6,7 +6,9 @@ export { PlanTitle } from './plan-title.js';
 export { type RemoteProviderType, RemoteRef } from './remote-ref.js';
 export { SyncMetadata } from './sync-metadata.js';
 export { TaskRef } from './task-ref.js';
+export { WorkItemBody } from './work-item-body.vo.js';
 export { WorkItemId } from './work-item-id.js';
+export { WorkItemMetadata } from './work-item-metadata.vo.js';
 export {
   WorkItemPriority,
   type WorkItemPriorityType,

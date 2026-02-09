@@ -3,6 +3,8 @@ import { plainToInstance } from 'class-transformer';
 import type { Epic } from '../../domain/planning/epic.entity.js';
 import type { Plan } from '../../domain/planning/plan.aggregate.js';
 import type { Dependency } from '../../domain/planning/value-objects/dependency.js';
+import { WorkItemBody } from '../../domain/planning/value-objects/work-item-body.vo.js';
+import { WorkItemMetadata } from '../../domain/planning/value-objects/work-item-metadata.vo.js';
 import type { WorkItem } from '../../domain/planning/work-item.entity.js';
 import {
   type CreateEpicRequestDto,
@@ -104,7 +106,7 @@ export class PlanningMapper {
   }
 
   static workItemToResponseDto(workItem: WorkItem): WorkItemResponseDto {
-    return plainToInstance(WorkItemResponseDto, {
+    const response: WorkItemResponseDto = plainToInstance(WorkItemResponseDto, {
       id: workItem.id.value,
       title: workItem.title.value,
       description: workItem.description,
@@ -113,14 +115,30 @@ export class PlanningMapper {
       epicRef: workItem.epicRef.value,
       taskRef: workItem.taskRef?.value ?? null,
       acceptanceCriteria: workItem.acceptanceCriteria,
-      files: workItem.files ? [...workItem.files] : null,
-      testCases: workItem.testCases ?? null,
-      additionalNotes: workItem.additionalNotes ?? null,
-      architectureNotes: workItem.architectureNotes ?? null,
+      body: workItem.body.content,
       remoteRef: workItem.remoteRef?.url ?? null,
       createdAt: workItem.createdAt,
       updatedAt: workItem.updatedAt,
     });
+
+    // Add metadata if present
+    if (workItem.metadata) {
+      response.metadata = {
+        templateType: workItem.metadata.templateType,
+        data: workItem.metadata.data,
+      };
+
+      // Backward compatibility: expose execution-plan metadata as top-level deprecated fields
+      const execMetadata = workItem.getExecutionPlanMetadata();
+      if (execMetadata) {
+        response.files = execMetadata.files ?? null;
+        response.testCases = execMetadata.testCases ?? null;
+        response.additionalNotes = execMetadata.additionalNotes ?? null;
+        response.architectureNotes = execMetadata.architectureNotes ?? null;
+      }
+    }
+
+    return response;
   }
 
   static createWorkItemRequestToDomain(dto: CreateWorkItemRequestDto): {
@@ -129,35 +147,74 @@ export class PlanningMapper {
     priority: string;
     epicId: string;
     acceptanceCriteria: string[];
-    files?: string[];
-    testCases?: string;
-    additionalNotes?: string;
-    architectureNotes?: string;
+    body: WorkItemBody;
+    metadata?: WorkItemMetadata;
   } {
+    // Handle new format (body + metadata)
+    let body: WorkItemBody;
+    let metadata: WorkItemMetadata | undefined;
+
+    if (dto.body) {
+      const bodyResult = WorkItemBody.create(dto.body);
+      if (!bodyResult.ok) throw new Error('Failed to create WorkItemBody');
+      body = bodyResult.value;
+
+      if (dto.metadata) {
+        const metadataResult = WorkItemMetadata.create(
+          dto.metadata.templateType,
+          dto.metadata.data,
+        );
+        if (!metadataResult.ok)
+          throw new Error('Failed to create WorkItemMetadata');
+        metadata = metadataResult.value;
+      }
+    } else {
+      // Legacy support: migrate old fields to new structure
+      const bodyResult = WorkItemBody.create(dto.description);
+      if (!bodyResult.ok) throw new Error('Failed to create WorkItemBody');
+      body = bodyResult.value;
+
+      if (
+        dto.files ||
+        dto.testCases ||
+        dto.additionalNotes ||
+        dto.architectureNotes
+      ) {
+        const data: Record<string, unknown> = {};
+        if (dto.files) data.files = dto.files;
+        if (dto.testCases) data.testCases = dto.testCases;
+        if (dto.additionalNotes) data.additionalNotes = dto.additionalNotes;
+        if (dto.architectureNotes)
+          data.architectureNotes = dto.architectureNotes;
+
+        const metadataResult = WorkItemMetadata.create('execution-plan', data);
+        if (!metadataResult.ok)
+          throw new Error('Failed to create WorkItemMetadata');
+        metadata = metadataResult.value;
+      }
+    }
+
     const result: {
       title: string;
       description: string;
       priority: string;
       epicId: string;
       acceptanceCriteria: string[];
-      files?: string[];
-      testCases?: string;
-      additionalNotes?: string;
-      architectureNotes?: string;
+      body: WorkItemBody;
+      metadata?: WorkItemMetadata;
     } = {
       title: dto.title,
       description: dto.description,
       priority: dto.priority,
       epicId: dto.epicRef,
       acceptanceCriteria: dto.acceptanceCriteria,
+      body,
     };
-    if (dto.files !== undefined && dto.files !== null) result.files = dto.files;
-    if (dto.testCases !== undefined && dto.testCases !== null)
-      result.testCases = dto.testCases;
-    if (dto.additionalNotes !== undefined && dto.additionalNotes !== null)
-      result.additionalNotes = dto.additionalNotes;
-    if (dto.architectureNotes !== undefined && dto.architectureNotes !== null)
-      result.architectureNotes = dto.architectureNotes;
+
+    if (metadata) {
+      result.metadata = metadata;
+    }
+
     return result;
   }
 
@@ -166,32 +223,85 @@ export class PlanningMapper {
     description?: string;
     priority?: string;
     acceptanceCriteria?: string[];
-    files?: string[] | null;
-    testCases?: string | null;
-    additionalNotes?: string | null;
-    architectureNotes?: string | null;
+    body?: WorkItemBody;
+    metadata?: WorkItemMetadata | null;
   } {
     const result: {
       title?: string;
       description?: string;
       priority?: string;
       acceptanceCriteria?: string[];
-      files?: string[] | null;
-      testCases?: string | null;
-      additionalNotes?: string | null;
-      architectureNotes?: string | null;
+      body?: WorkItemBody;
+      metadata?: WorkItemMetadata | null;
     } = {};
+
     if (dto.title !== undefined) result.title = dto.title;
     if (dto.description !== undefined) result.description = dto.description;
     if (dto.priority !== undefined) result.priority = dto.priority;
     if (dto.acceptanceCriteria !== undefined)
       result.acceptanceCriteria = dto.acceptanceCriteria;
-    if (dto.files !== undefined) result.files = dto.files;
-    if (dto.testCases !== undefined) result.testCases = dto.testCases;
-    if (dto.additionalNotes !== undefined)
-      result.additionalNotes = dto.additionalNotes;
-    if (dto.architectureNotes !== undefined)
-      result.architectureNotes = dto.architectureNotes;
+
+    // Handle new format (body + metadata)
+    if (dto.body !== undefined) {
+      const bodyResult = WorkItemBody.create(dto.body);
+      if (!bodyResult.ok) throw new Error('Failed to create WorkItemBody');
+      result.body = bodyResult.value;
+    }
+
+    if (dto.metadata !== undefined) {
+      if (dto.metadata === null) {
+        result.metadata = null;
+      } else {
+        const metadataResult = WorkItemMetadata.create(
+          dto.metadata.templateType,
+          dto.metadata.data,
+        );
+        if (!metadataResult.ok)
+          throw new Error('Failed to create WorkItemMetadata');
+        result.metadata = metadataResult.value;
+      }
+    }
+
+    // Legacy support: if old fields are provided without body/metadata, migrate them
+    if (
+      dto.body === undefined &&
+      dto.metadata === undefined &&
+      (dto.files !== undefined ||
+        dto.testCases !== undefined ||
+        dto.additionalNotes !== undefined ||
+        dto.architectureNotes !== undefined)
+    ) {
+      const data: Record<string, unknown> = {};
+      let hasData = false;
+
+      if (dto.files !== undefined && dto.files !== null) {
+        data.files = dto.files;
+        hasData = true;
+      }
+      if (dto.testCases !== undefined && dto.testCases !== null) {
+        data.testCases = dto.testCases;
+        hasData = true;
+      }
+      if (dto.additionalNotes !== undefined && dto.additionalNotes !== null) {
+        data.additionalNotes = dto.additionalNotes;
+        hasData = true;
+      }
+      if (
+        dto.architectureNotes !== undefined &&
+        dto.architectureNotes !== null
+      ) {
+        data.architectureNotes = dto.architectureNotes;
+        hasData = true;
+      }
+
+      if (hasData) {
+        const metadataResult = WorkItemMetadata.create('execution-plan', data);
+        if (!metadataResult.ok)
+          throw new Error('Failed to create WorkItemMetadata');
+        result.metadata = metadataResult.value;
+      }
+    }
+
     return result;
   }
 

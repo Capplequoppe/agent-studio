@@ -1,5 +1,9 @@
 export type { LocalPlanStorage } from './local-plan-storage.js';
 export type {
+  MarkdownTemplate,
+  ParsedWorkItem,
+} from './markdown-template.js';
+export type {
   AddEpicInput,
   AddWorkItemInput,
   CreatePlanInput,

@@ -36,17 +36,7 @@ export interface ParsedTaskTableRow {
   status: string;
 }
 
-export interface ParsedTaskFile {
-  taskNumber: string;
-  title: string;
-  description: string;
-  acceptanceCriteria: string[];
-  status: string;
-  files?: string[];
-  testCases?: string;
-  architectureNotes?: string;
-  additionalNotes?: string;
-}
+// ParsedTaskFile removed - use MarkdownTemplate's ParsedWorkItem instead
 
 // ── Status mapping ───────────────────────────────────────────────────
 
@@ -286,95 +276,7 @@ export function parsePhaseReadme(content: string): ParsedPhaseReadme {
   };
 }
 
-export function parseTaskFile(content: string): ParsedTaskFile {
-  const rawTitle = extractTitle(content);
-  // Extract task number and title from "Task N.M: Title"
-  const taskMatch = /^Task\s+([\d.]+):\s*(.+)$/i.exec(rawTitle);
-  const taskNumber = taskMatch ? (taskMatch[1] ?? '') : '';
-  const fallbackTitle = taskMatch ? (taskMatch[2] ?? '').trim() : rawTitle;
-
-  // Try to get title from dedicated section, fall back to heading
-  const titleSection = extractSection(content, 'Title');
-  const title = titleSection || fallbackTitle;
-
-  const description = extractSection(content, 'Description');
-
-  // Parse acceptance criteria
-  const acSection = extractSection(content, 'Acceptance Criteria');
-  const acceptanceCriteria = parseAcceptanceCriteria(acSection);
-
-  // Determine status from acceptance criteria checkboxes
-  const status = deriveStatusFromCriteria(acSection);
-
-  // Extract new optional sections
-  const files = extractFilesSection(content);
-  const testCases = extractSection(content, 'Test Cases');
-  const architectureNotes = extractSection(content, 'Architecture Notes');
-  const additionalNotes = extractSection(content, 'Additional Notes');
-
-  const result: ParsedTaskFile = {
-    taskNumber,
-    title,
-    description,
-    acceptanceCriteria,
-    status,
-  };
-
-  if (files !== undefined) result.files = files;
-  if (testCases) result.testCases = testCases;
-  if (architectureNotes) result.architectureNotes = architectureNotes;
-  if (additionalNotes) result.additionalNotes = additionalNotes;
-
-  return result;
-}
-
-function parseAcceptanceCriteria(section: string): string[] {
-  if (!section) return [];
-
-  const criteria: string[] = [];
-  const lines = section.split('\n');
-
-  for (const line of lines) {
-    const match = /^\s*-\s+\[[ xX]\]\s+(.+)$/.exec(line);
-    const captured = match?.[1];
-    if (captured) {
-      criteria.push(captured.trim());
-    }
-  }
-
-  return criteria;
-}
-
-function extractFilesSection(content: string): string[] | undefined {
-  const section = extractSection(content, 'Files');
-  if (!section) return undefined;
-
-  const files: string[] = [];
-  const lines = section.split('\n');
-
-  for (const line of lines) {
-    const match = /^\s*-\s+`?([^`]+)`?\s*$/.exec(line);
-    const captured = match?.[1];
-    if (captured) {
-      files.push(captured.trim());
-    }
-  }
-
-  return files.length > 0 ? files : undefined;
-}
-
-function deriveStatusFromCriteria(acSection: string): string {
-  if (!acSection) return 'Not Started';
-
-  const checked = (acSection.match(/- \[[xX]\]/g) ?? []).length;
-  const unchecked = (acSection.match(/- \[ \]/g) ?? []).length;
-  const total = checked + unchecked;
-
-  if (total === 0) return 'Not Started';
-  if (checked === total) return 'Done';
-  if (checked > 0) return 'In Progress';
-  return 'Not Started';
-}
+// parseTaskFile removed - use MarkdownTemplate adapters instead
 
 // ── Generation functions ─────────────────────────────────────────────
 
@@ -461,63 +363,7 @@ export function generatePhaseReadme(
   return lines.join('\n');
 }
 
-export function generateTaskFile(
-  workItem: WorkItem,
-  taskNumber: string,
-): string {
-  const lines: string[] = [
-    `# Task ${taskNumber}: ${workItem.title.value}`,
-    '',
-    '## Title',
-    '',
-    workItem.title.value,
-    '',
-    '## Description',
-    '',
-  ];
-
-  if (workItem.description) {
-    lines.push(workItem.description, '');
-  }
-
-  lines.push('## Acceptance Criteria', '');
-
-  if (workItem.acceptanceCriteria.length > 0) {
-    const isCompleted = workItem.status.isCompleted;
-    for (const criterion of workItem.acceptanceCriteria) {
-      const checkbox = isCompleted ? '[x]' : '[ ]';
-      lines.push(`- ${checkbox} ${criterion}`);
-    }
-  }
-
-  lines.push('');
-
-  // Add Files section if present
-  if (workItem.files && workItem.files.length > 0) {
-    lines.push('## Files', '');
-    for (const file of workItem.files) {
-      lines.push(`- \`${file}\``);
-    }
-    lines.push('');
-  }
-
-  // Add Test Cases section if present
-  if (workItem.testCases) {
-    lines.push('## Test Cases', '', workItem.testCases, '');
-  }
-
-  // Add Additional Notes section if present
-  if (workItem.additionalNotes) {
-    lines.push('## Additional Notes', '', workItem.additionalNotes, '');
-  }
-
-  // Add Architecture Notes section if present
-  if (workItem.architectureNotes) {
-    lines.push('## Architecture Notes', '', workItem.architectureNotes, '');
-  }
-
-  return lines.join('\n');
-}
+// generateTaskFile removed - use MarkdownTemplate adapters instead
 
 // ── Path generation helpers ──────────────────────────────────────────
 

@@ -6,7 +6,9 @@ import type { PlanTitle } from './value-objects/plan-title.js';
 import type { RemoteRef } from './value-objects/remote-ref.js';
 import type { SyncMetadata } from './value-objects/sync-metadata.js';
 import type { TaskRef } from './value-objects/task-ref.js';
+import type { WorkItemBody } from './value-objects/work-item-body.vo.js';
 import type { WorkItemId } from './value-objects/work-item-id.js';
+import type { WorkItemMetadata } from './value-objects/work-item-metadata.vo.js';
 import type { WorkItemPriority } from './value-objects/work-item-priority.js';
 import { WorkItemStatus } from './value-objects/work-item-status.js';
 
@@ -21,10 +23,8 @@ export interface WorkItemProps {
   remoteRef: RemoteRef | undefined;
   syncMetadata: SyncMetadata;
   acceptanceCriteria: string[];
-  files?: string[];
-  testCases?: string;
-  additionalNotes?: string;
-  architectureNotes?: string;
+  body: WorkItemBody;
+  metadata: WorkItemMetadata | undefined;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -39,10 +39,8 @@ export class WorkItem extends Entity<WorkItemId> {
   private readonly _remoteRef: RemoteRef | undefined;
   private readonly _syncMetadata: SyncMetadata;
   private readonly _acceptanceCriteria: readonly string[];
-  private readonly _files: readonly string[] | undefined;
-  private readonly _testCases: string | undefined;
-  private readonly _additionalNotes: string | undefined;
-  private readonly _architectureNotes: string | undefined;
+  private readonly _body: WorkItemBody;
+  private readonly _metadata: WorkItemMetadata | undefined;
   private readonly _createdAt: Date;
   private readonly _updatedAt: Date;
 
@@ -57,10 +55,8 @@ export class WorkItem extends Entity<WorkItemId> {
     this._remoteRef = props.remoteRef;
     this._syncMetadata = props.syncMetadata;
     this._acceptanceCriteria = [...props.acceptanceCriteria];
-    this._files = props.files ? [...props.files] : undefined;
-    this._testCases = props.testCases;
-    this._additionalNotes = props.additionalNotes;
-    this._architectureNotes = props.architectureNotes;
+    this._body = props.body;
+    this._metadata = props.metadata;
     this._createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
   }
@@ -101,20 +97,23 @@ export class WorkItem extends Entity<WorkItemId> {
     return this._acceptanceCriteria;
   }
 
-  get files(): readonly string[] | undefined {
-    return this._files;
+  get body(): WorkItemBody {
+    return this._body;
   }
 
-  get testCases(): string | undefined {
-    return this._testCases;
+  get metadata(): WorkItemMetadata | undefined {
+    return this._metadata;
   }
 
-  get additionalNotes(): string | undefined {
-    return this._additionalNotes;
-  }
-
-  get architectureNotes(): string | undefined {
-    return this._architectureNotes;
+  getExecutionPlanMetadata():
+    | {
+        files?: string[];
+        testCases?: string;
+        additionalNotes?: string;
+        architectureNotes?: string;
+      }
+    | undefined {
+    return this._metadata?.getExecutionPlanData();
   }
 
   get createdAt(): Date {
@@ -268,10 +267,8 @@ export class WorkItem extends Entity<WorkItemId> {
     description?: string;
     priority?: WorkItemPriority;
     acceptanceCriteria?: string[];
-    files?: string[];
-    testCases?: string;
-    additionalNotes?: string;
-    architectureNotes?: string;
+    body?: WorkItemBody;
+    metadata?: WorkItemMetadata;
   }): Result<WorkItem, BusinessRuleError> {
     if (!this._status.isDraft && !this._status.isReady) {
       return err(
@@ -290,32 +287,15 @@ export class WorkItem extends Entity<WorkItemId> {
       acceptanceCriteria: props.acceptanceCriteria ?? [
         ...this._acceptanceCriteria,
       ],
+      body: props.body ?? this._body,
       updatedAt: new Date(),
     };
 
-    // Conditionally add execution plan fields to avoid assigning undefined
-    if (props.files !== undefined) {
-      updatedProps.files = props.files;
-    } else if (this._files) {
-      updatedProps.files = [...this._files];
-    }
-
-    if (props.testCases !== undefined) {
-      updatedProps.testCases = props.testCases;
-    } else if (this._testCases) {
-      updatedProps.testCases = this._testCases;
-    }
-
-    if (props.additionalNotes !== undefined) {
-      updatedProps.additionalNotes = props.additionalNotes;
-    } else if (this._additionalNotes) {
-      updatedProps.additionalNotes = this._additionalNotes;
-    }
-
-    if (props.architectureNotes !== undefined) {
-      updatedProps.architectureNotes = props.architectureNotes;
-    } else if (this._architectureNotes) {
-      updatedProps.architectureNotes = this._architectureNotes;
+    // Conditionally add metadata to avoid assigning undefined
+    if (props.metadata !== undefined) {
+      updatedProps.metadata = props.metadata;
+    } else if (this._metadata) {
+      updatedProps.metadata = this._metadata;
     }
 
     return ok(new WorkItem(updatedProps));
@@ -338,7 +318,7 @@ export class WorkItem extends Entity<WorkItemId> {
   }
 
   private toProps(): WorkItemProps {
-    const props: WorkItemProps = {
+    return {
       id: this._id,
       title: this._title,
       description: this._description,
@@ -349,17 +329,10 @@ export class WorkItem extends Entity<WorkItemId> {
       remoteRef: this._remoteRef,
       syncMetadata: this._syncMetadata,
       acceptanceCriteria: [...this._acceptanceCriteria],
+      body: this._body,
+      metadata: this._metadata,
       createdAt: this._createdAt,
       updatedAt: this._updatedAt,
     };
-
-    // Conditionally add execution plan fields to avoid assigning undefined
-    if (this._files) props.files = [...this._files];
-    if (this._testCases) props.testCases = this._testCases;
-    if (this._additionalNotes) props.additionalNotes = this._additionalNotes;
-    if (this._architectureNotes)
-      props.architectureNotes = this._architectureNotes;
-
-    return props;
   }
 }

@@ -11,6 +11,7 @@ import { EpicStatus } from '../../domain/planning/value-objects/epic-status.js';
 import { PlanId } from '../../domain/planning/value-objects/plan-id.js';
 import { PlanTitle } from '../../domain/planning/value-objects/plan-title.js';
 import { SyncMetadata } from '../../domain/planning/value-objects/sync-metadata.js';
+import { WorkItemBody } from '../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../domain/planning/value-objects/work-item-id.js';
 import { WorkItemPriority } from '../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../domain/planning/value-objects/work-item-status.js';
@@ -98,6 +99,9 @@ describe('PlanOrchestratorServiceImpl', () => {
       if (!wiTitleResult.ok)
         throw new Error('Failed to create work item title');
 
+      const bodyResult = WorkItemBody.create('Test work item description');
+      if (!bodyResult.ok) throw new Error('Failed to create WorkItemBody');
+
       workItems.push(
         WorkItem.create({
           id: testWorkItemId,
@@ -110,6 +114,8 @@ describe('PlanOrchestratorServiceImpl', () => {
           remoteRef: undefined,
           syncMetadata: SyncMetadata.empty(),
           acceptanceCriteria: [],
+          body: bodyResult.value,
+          metadata: undefined,
           createdAt: new Date(),
           updatedAt: new Date(),
         }),
@@ -630,6 +636,8 @@ describe('PlanOrchestratorServiceImpl', () => {
       // Add a second work item to the plan
       const wiTitleResult = PlanTitle.create('Second Work Item');
       if (!wiTitleResult.ok) throw new Error('Failed to create title');
+      const wiBodyResult = WorkItemBody.create('Second work item');
+      if (!wiBodyResult.ok) throw new Error('Failed to create WorkItemBody');
       const secondWi = WorkItem.create({
         id: secondWorkItemId,
         title: wiTitleResult.value,
@@ -641,6 +649,8 @@ describe('PlanOrchestratorServiceImpl', () => {
         remoteRef: undefined,
         syncMetadata: SyncMetadata.empty(),
         acceptanceCriteria: [],
+        body: wiBodyResult.value,
+        metadata: undefined,
         createdAt: new Date(),
         updatedAt: new Date(),
       });
@@ -671,6 +681,8 @@ describe('PlanOrchestratorServiceImpl', () => {
       // Add second work item
       const wiTitleResult = PlanTitle.create('Second Work Item');
       if (!wiTitleResult.ok) throw new Error('Failed to create title');
+      const wi2BodyResult = WorkItemBody.create('Second work item');
+      if (!wi2BodyResult.ok) throw new Error('Failed to create WorkItemBody');
       const secondWi = WorkItem.create({
         id: secondWorkItemId,
         title: wiTitleResult.value,
@@ -682,6 +694,8 @@ describe('PlanOrchestratorServiceImpl', () => {
         remoteRef: undefined,
         syncMetadata: SyncMetadata.empty(),
         acceptanceCriteria: [],
+        body: wi2BodyResult.value,
+        metadata: undefined,
         createdAt: new Date(),
         updatedAt: new Date(),
       });

@@ -23,8 +23,10 @@ import { EpicStatus } from '../../domain/planning/value-objects/epic-status.js';
 import type { PlanId } from '../../domain/planning/value-objects/plan-id.js';
 import { PlanTitle } from '../../domain/planning/value-objects/plan-title.js';
 import { SyncMetadata } from '../../domain/planning/value-objects/sync-metadata.js';
+import { WorkItemBody } from '../../domain/planning/value-objects/work-item-body.vo.js';
 import type { WorkItemId as WorkItemIdType } from '../../domain/planning/value-objects/work-item-id.js';
 import { WorkItemId } from '../../domain/planning/value-objects/work-item-id.js';
+import { WorkItemMetadata } from '../../domain/planning/value-objects/work-item-metadata.vo.js';
 import { WorkItemPriority } from '../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../domain/planning/value-objects/work-item-status.js';
 import { WorkItem } from '../../domain/planning/work-item.entity.js';
@@ -315,6 +317,34 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
       priority = priorityResult.value;
     }
 
+    // Create body from description
+    const bodyResult = WorkItemBody.create(input.description);
+    if (!isOk(bodyResult)) {
+      return bodyResult;
+    }
+
+    // Create metadata if execution plan fields are provided
+    let metadata: WorkItemMetadata | undefined;
+    if (
+      input.files ||
+      input.testCases ||
+      input.additionalNotes ||
+      input.architectureNotes
+    ) {
+      const data: Record<string, unknown> = {};
+      if (input.files) data.files = input.files;
+      if (input.testCases) data.testCases = input.testCases;
+      if (input.additionalNotes) data.additionalNotes = input.additionalNotes;
+      if (input.architectureNotes)
+        data.architectureNotes = input.architectureNotes;
+
+      const metadataResult = WorkItemMetadata.create('execution-plan', data);
+      if (!isOk(metadataResult)) {
+        return metadataResult;
+      }
+      metadata = metadataResult.value;
+    }
+
     const now = new Date();
     const workItem = WorkItem.create({
       id: workItemIdResult.value,
@@ -327,6 +357,8 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
       remoteRef: undefined,
       syncMetadata: SyncMetadata.empty(),
       acceptanceCriteria: input.acceptanceCriteria ?? [],
+      body: bodyResult.value,
+      metadata,
       createdAt: now,
       updatedAt: now,
     });
@@ -368,11 +400,80 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
       priority = priorityResult.value;
     }
 
+    // Handle body update
+    let body: WorkItemBody | undefined;
+    if (input.description !== undefined) {
+      const bodyResult = WorkItemBody.create(input.description);
+      if (!isOk(bodyResult)) {
+        return bodyResult;
+      }
+      body = bodyResult.value;
+    }
+
+    // Handle metadata update - if any execution plan field is provided
+    let metadata: WorkItemMetadata | undefined;
+    if (
+      input.files !== undefined ||
+      input.testCases !== undefined ||
+      input.additionalNotes !== undefined ||
+      input.architectureNotes !== undefined
+    ) {
+      // Get existing work item to merge with existing metadata
+      const workItem = plan.getWorkItem(workItemId);
+      if (!workItem) {
+        return err(new AggregateNotFoundError('WorkItem', workItemId.value));
+      }
+
+      const existingData = workItem.getExecutionPlanMetadata() || {};
+      const data: Record<string, unknown> = { ...existingData };
+
+      // Update only provided fields, handle null to clear
+      if (input.files !== undefined) {
+        if (input.files === null) {
+          delete data.files;
+        } else {
+          data.files = input.files;
+        }
+      }
+      if (input.testCases !== undefined) {
+        if (input.testCases === null) {
+          delete data.testCases;
+        } else {
+          data.testCases = input.testCases;
+        }
+      }
+      if (input.additionalNotes !== undefined) {
+        if (input.additionalNotes === null) {
+          delete data.additionalNotes;
+        } else {
+          data.additionalNotes = input.additionalNotes;
+        }
+      }
+      if (input.architectureNotes !== undefined) {
+        if (input.architectureNotes === null) {
+          delete data.architectureNotes;
+        } else {
+          data.architectureNotes = input.architectureNotes;
+        }
+      }
+
+      // Only create metadata if there's data
+      if (Object.keys(data).length > 0) {
+        const metadataResult = WorkItemMetadata.create('execution-plan', data);
+        if (!isOk(metadataResult)) {
+          return metadataResult;
+        }
+        metadata = metadataResult.value;
+      }
+    }
+
     const details: {
       title?: PlanTitle;
       description?: string;
       priority?: WorkItemPriority;
       acceptanceCriteria?: string[];
+      body?: WorkItemBody;
+      metadata?: WorkItemMetadata;
     } = {};
     if (title !== undefined) {
       details.title = title;
@@ -385,6 +486,12 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
     }
     if (input.acceptanceCriteria !== undefined) {
       details.acceptanceCriteria = input.acceptanceCriteria;
+    }
+    if (body !== undefined) {
+      details.body = body;
+    }
+    if (metadata !== undefined) {
+      details.metadata = metadata;
     }
 
     const updateResult = plan.updateWorkItem(workItemId, (wi) =>

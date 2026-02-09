@@ -13,6 +13,7 @@ import { PlanId } from '../../../domain/planning/value-objects/plan-id.js';
 import { PlanTitle } from '../../../domain/planning/value-objects/plan-title.js';
 import { SyncMetadata } from '../../../domain/planning/value-objects/sync-metadata.js';
 import { TaskRef } from '../../../domain/planning/value-objects/task-ref.js';
+import { WorkItemBody } from '../../../domain/planning/value-objects/work-item-body.vo.js';
 import { WorkItemId } from '../../../domain/planning/value-objects/work-item-id.js';
 import { WorkItemPriority } from '../../../domain/planning/value-objects/work-item-priority.js';
 import { WorkItemStatus } from '../../../domain/planning/value-objects/work-item-status.js';
@@ -49,7 +50,10 @@ function createWorkItemProps(
   const titleResult = PlanTitle.create('Test Work Item');
   if (!titleResult.ok) throw new Error('Failed to create title');
 
-  return {
+  const bodyResult = WorkItemBody.create('A test work item');
+  if (!bodyResult.ok) throw new Error('Failed to create body');
+
+  const props: WorkItemProps = {
     id: WorkItemId.generate(),
     title: titleResult.value,
     description: 'A test work item',
@@ -60,10 +64,14 @@ function createWorkItemProps(
     remoteRef: undefined,
     syncMetadata: SyncMetadata.empty(),
     acceptanceCriteria: [],
+    body: bodyResult.value,
+    metadata: undefined,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
   };
+
+  return props;
 }
 
 function createPlanProps(overrides?: Partial<PlanProps>): PlanProps {

@@ -85,6 +85,70 @@ Repositories use dependency injection tokens defined in `persistence.constants.t
 - **Session** - Chat session with messages
 - **Task** - Executable task with status tracking
 
+## Template Adapter Pattern
+
+The Planning Bounded Context uses the Template Adapter Pattern to support multiple markdown formats while maintaining the Open/Closed Principle.
+
+### Architecture
+
+**Domain Layer** (`src/domain/planning/`):
+- `WorkItem` entity stores:
+  - `body: WorkItemBody` - Generic markdown content
+  - `metadata: WorkItemMetadata | undefined` - Template-specific structured data
+  - `acceptanceCriteria: string[]` - Synced to remote systems
+- `getExecutionPlanMetadata()` convenience method for backward compatibility
+
+**Application Layer** (`src/application/planning/`):
+- `MarkdownTemplate` interface - Port for template adapters
+- `ParsedWorkItem` interface - Data structure for parsed work items
+
+**Infrastructure Layer** (`src/infrastructure/planning/templates/`):
+- `GenericTemplateAdapter` - Basic title + body + criteria format
+- `ExecutionPlanTemplateAdapter` - Rich format with files, test cases, notes
+- `TemplateRegistry` - Runtime template selection and registration
+
+### Configuration
+
+Configure default template in `.env`:
+```
+PLAN_TEMPLATE=execution-plan  # Options: generic, execution-plan
+```
+
+### Adding New Templates
+
+1. Create adapter implementing `MarkdownTemplate`:
+```typescript
+export class JiraTemplateAdapter implements MarkdownTemplate {
+  readonly templateType = 'jira';
+
+  parseWorkItem(content: string): ParsedWorkItem | null {
+    // Parse Jira-style markdown
+  }
+
+  generateWorkItem(workItem: WorkItem, taskNumber: string): string {
+    // Generate Jira-style markdown
+  }
+}
+```
+
+2. Register in `TemplateRegistry` constructor:
+```typescript
+this.register(new JiraTemplateAdapter());
+```
+
+3. Use via `PLAN_TEMPLATE=jira`
+
+No changes needed to domain, storage, or API layers!
+
+### Migration
+
+For existing plans, run:
+```bash
+tsx scripts/migrate-work-items-to-templates.ts
+```
+
+This migrates legacy format (files, testCases as direct properties) to new format (body + metadata).
+
 ## Code Style
 
 - Uses Biome for linting/formatting (single quotes, semicolons, 2-space indent)
