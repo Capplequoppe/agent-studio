@@ -868,6 +868,139 @@ describe('Plan', () => {
         expect(blockers.some((w) => w.id.equals(wD.id))).toBe(true);
       });
     });
+
+    describe('getDependencyGraph', () => {
+      it('should return graph with all work items and dependencies', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        const graph = r.value.getDependencyGraph();
+
+        expect(graph.nodes).toHaveLength(2);
+        expect(graph.edges).toHaveLength(1);
+        expect(graph.nodes.some((n) => n.workItemId === wA.id.value)).toBe(
+          true,
+        );
+        expect(graph.nodes.some((n) => n.workItemId === wB.id.value)).toBe(
+          true,
+        );
+        expect(graph.edges[0]?.fromId).toBe(wB.id.value);
+        expect(graph.edges[0]?.toId).toBe(wA.id.value);
+      });
+
+      it('should return empty graph when no work items exist', () => {
+        const plan = Plan.create(createTestPlanProps());
+
+        const graph = plan.getDependencyGraph();
+
+        expect(graph.nodes).toHaveLength(0);
+        expect(graph.edges).toHaveLength(0);
+      });
+
+      it('should correctly mark blocked status in nodes', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+
+        // wB depends on wA (not completed)
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+
+        const graph = r.value.getDependencyGraph();
+
+        const nodeA = graph.nodes.find((n) => n.workItemId === wA.id.value);
+        const nodeB = graph.nodes.find((n) => n.workItemId === wB.id.value);
+
+        expect(nodeA?.isBlocked).toBe(false); // wA has no dependencies
+        expect(nodeB?.isBlocked).toBe(true); // wB depends on incomplete wA
+      });
+
+      it('should include all work items even without dependencies', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+
+        const graph = r.value.getDependencyGraph();
+
+        expect(graph.nodes).toHaveLength(3);
+        expect(graph.edges).toHaveLength(0);
+        expect(graph.nodes.every((n) => !n.isBlocked)).toBe(true);
+      });
+
+      it('should handle complex dependency graph with diamond pattern', () => {
+        const epic = createEpic();
+        const plan = Plan.create(createTestPlanProps());
+        const wA = createWorkItem(epic.id);
+        const wB = createWorkItem(epic.id);
+        const wC = createWorkItem(epic.id);
+        const wD = createWorkItem(epic.id);
+
+        let r = plan.addEpic(epic);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wA);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wB);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wC);
+        if (!isOk(r)) return;
+        r = r.value.addWorkItem(wD);
+        if (!isOk(r)) return;
+
+        // Diamond: D depends on B and C, both depend on A
+        r = r.value.addDependency(wB.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wC.id, wA.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wD.id, wB.id);
+        if (!isOk(r)) return;
+        r = r.value.addDependency(wD.id, wC.id);
+        if (!isOk(r)) return;
+
+        const graph = r.value.getDependencyGraph();
+
+        expect(graph.nodes).toHaveLength(4);
+        expect(graph.edges).toHaveLength(4);
+
+        // Verify structure using graph methods
+        const nodeD = graph.nodes.find((n) => n.workItemId === wD.id.value);
+        expect(nodeD?.isBlocked).toBe(true);
+
+        // Verify D can reach A through the graph
+        expect(graph.hasPath(wD.id.value, wA.id.value)).toBe(true);
+      });
+    });
   });
 
   describe('status validation rules', () => {

@@ -7,6 +7,7 @@ import {
 import { err, ok, type Result } from '../shared/result.js';
 import type { Epic } from './epic.entity.js';
 import { Dependency } from './value-objects/dependency.js';
+import { DependencyGraph } from './value-objects/dependency-graph.vo.js';
 import type { EpicId } from './value-objects/epic-id.js';
 import type { PlanId } from './value-objects/plan-id.js';
 import type { PlanTitle } from './value-objects/plan-title.js';
@@ -492,6 +493,27 @@ export class Plan extends AggregateRoot<PlanId> {
     }
 
     return result;
+  }
+
+  /**
+   * Returns a dependency graph representation of all work items and their dependencies.
+   * The graph structure is suitable for visualization, serialization, and graph algorithms.
+   */
+  getDependencyGraph(): DependencyGraph {
+    // Build nodes from work items
+    const nodes = this._workItems.map((workItem) => ({
+      workItemId: workItem.id.value,
+      status: workItem.status.value,
+      isBlocked: this.isWorkItemBlocked(workItem.id),
+    }));
+
+    // Build edges from dependencies
+    const edges = this._dependencies.map((dep) => ({
+      fromId: dep.fromId,
+      toId: dep.toId,
+    }));
+
+    return DependencyGraph.create(nodes, edges);
   }
 
   // ── Status validation rules ──────────────────────────────────────

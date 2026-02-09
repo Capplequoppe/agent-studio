@@ -1,4 +1,9 @@
 export { Dependency } from './dependency.js';
+export {
+  DependencyGraph,
+  type DependencyGraphEdge,
+  type DependencyGraphNode,
+} from './dependency-graph.vo.js';
 export { EpicId } from './epic-id.js';
 export { EpicStatus, type EpicStatusType } from './epic-status.js';
 export { PlanId } from './plan-id.js';
