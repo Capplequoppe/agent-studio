@@ -2,19 +2,21 @@
  * Walking Skeleton Integration Test
  *
  * Verifies the core end-to-end flow of the Planning bounded context:
- * create plan -> add epic -> add work item -> mark ready -> start -> complete
+ * - Basic flow: create plan -> add epic -> add work item -> mark ready -> start -> complete
+ * - Dependency tracking: add dependencies -> query unblocked items -> query graph -> query blockers
  *
  * Uses in-memory repositories and real service wiring (no filesystem dependency).
  * The bridge, event listener, and orchestrator collaborate as they would in production.
  *
- * Known limitations (to be addressed in Phase 11):
+ * Known limitations:
  * - Uses in-memory Map-based repositories, not the real JSON persistence
  * - EventEmitter2 is constructed directly, not via NestJS DI module
  * - No NestJS Test module wiring (avoids full app bootstrap)
  * - Task execution is simulated, not run through the real agent SDK
+ * - Event-driven auto-unblocking deferred to v2.0 (Phase 5 removed from MVP)
  */
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IdentityId } from '../../domain/identity/value-objects/identity-id.js';
 import { IdentityId as IdentityIdClass } from '../../domain/identity/value-objects/identity-id.js';
 import type { Plan } from '../../domain/planning/plan.aggregate.js';
@@ -32,6 +34,8 @@ import type { TaskRepository } from '../../domain/task/task.repository.js';
 import type { TaskId } from '../../domain/task/value-objects/task-id.js';
 import type { TaskStatusType } from '../../domain/task/value-objects/task-status.js';
 import { WorkItemTaskBridgeImpl } from './bridge/work-item-task-bridge.impl.js';
+import type { DependencyMetricsService } from './observability/metrics.service.js';
+import type { StructuredLoggerService } from './observability/structured-logger.service.js';
 import { PlanOrchestratorServiceImpl } from './plan-orchestrator.service.impl.js';
 import { PlanningEventListener } from './planning-event.listener.js';
 
@@ -130,11 +134,37 @@ describe('Planning Walking Skeleton', () => {
   let listener: PlanningEventListener;
   let orchestrator: PlanOrchestratorServiceImpl;
   let testIdentityId: IdentityId;
+  let metricsService: DependencyMetricsService;
+  let logger: StructuredLoggerService;
 
   beforeEach(() => {
     eventEmitter = new EventEmitter2();
     planRepository = new InMemoryPlanRepository();
     taskRepository = new InMemoryTaskRepository();
+
+    // Mock logger and metrics service
+    logger = {
+      log: vi.fn(),
+      error: vi.fn(),
+      warn: vi.fn(),
+      debug: vi.fn(),
+      verbose: vi.fn(),
+      generateCorrelationId: vi.fn(() => 'test-correlation-id'),
+      redactSensitiveData: vi.fn((data) => data),
+    } as unknown as StructuredLoggerService;
+
+    metricsService = {
+      recordQueryDuration: vi.fn(),
+      recordQuery: vi.fn(),
+      recordQueryError: vi.fn(),
+      recordValidationFailure: vi.fn(),
+      recordPlanAdoption: vi.fn(),
+      recordRemoteSyncDuration: vi.fn(),
+      recordRemoteSyncError: vi.fn(),
+      recordDependencyGraphSize: vi.fn(),
+      recordAvgBlockerDepth: vi.fn(),
+      getRegistry: vi.fn(),
+    } as unknown as DependencyMetricsService;
 
     bridge = new WorkItemTaskBridgeImpl(
       planRepository,
@@ -148,6 +178,8 @@ describe('Planning Walking Skeleton', () => {
       planRepository,
       bridge,
       eventEmitter,
+      metricsService,
+      logger,
     );
 
     testIdentityId = IdentityIdClass.generate();
@@ -421,5 +453,177 @@ describe('Planning Walking Skeleton', () => {
 
     expect(completedWi?.status.isCompleted).toBe(true);
     expect(inProgressWi?.status.isInProgress).toBe(true);
+  });
+
+  it('should handle full dependency tracking workflow: create dependencies -> query unblocked -> query graph -> query blockers', async () => {
+    // 1. Create plan with epic
+    const createResult = await orchestrator.createPlan({
+      title: 'Dependency Tracking Test Plan',
+      description: 'Plan for testing dependency tracking features',
+    });
+    expect(isOk(createResult)).toBe(true);
+    const plan = unwrap(createResult);
+    const planId = plan.id;
+
+    const addEpicResult = await orchestrator.addEpic(planId, {
+      title: 'Feature Development Epic',
+      description: 'Epic for dependent features',
+      order: 0,
+    });
+    const epicPlan = unwrap(addEpicResult);
+    const epic = epicPlan.epics[0];
+    expect(epic).toBeDefined();
+    if (!epic) return;
+    const epicId = epic.id;
+
+    // 2. Add three work items: A, B, C (B depends on A, C depends on B)
+    const addWiAResult = await orchestrator.addWorkItem(planId, {
+      title: 'Work Item A - Foundation',
+      description: 'Base work item with no dependencies',
+      epicId: epicId.value,
+      priority: 'high',
+      acceptanceCriteria: ['Foundation complete'],
+    });
+    const planWithA = unwrap(addWiAResult);
+    const workItemA = planWithA.workItems[0];
+    expect(workItemA).toBeDefined();
+    if (!workItemA) return;
+    const wiAId = workItemA.id;
+
+    const addWiBResult = await orchestrator.addWorkItem(planId, {
+      title: 'Work Item B - Middle Layer',
+      description: 'Work item that depends on A',
+      epicId: epicId.value,
+      priority: 'medium',
+      acceptanceCriteria: ['Middle layer works'],
+    });
+    const planWithB = unwrap(addWiBResult);
+    const workItemB = planWithB.workItems[1];
+    expect(workItemB).toBeDefined();
+    if (!workItemB) return;
+    const wiBId = workItemB.id;
+
+    const addWiCResult = await orchestrator.addWorkItem(planId, {
+      title: 'Work Item C - Top Layer',
+      description: 'Work item that depends on B',
+      epicId: epicId.value,
+      priority: 'low',
+      acceptanceCriteria: ['Top layer integrated'],
+    });
+    const planWithC = unwrap(addWiCResult);
+    const workItemC = planWithC.workItems[2];
+    expect(workItemC).toBeDefined();
+    if (!workItemC) return;
+    const wiCId = workItemC.id;
+
+    // 3. Add dependencies: B depends on A, C depends on B
+    const addDep1Result = await orchestrator.addDependency(
+      planId,
+      wiBId, // B depends on
+      wiAId, // A
+    );
+    expect(isOk(addDep1Result)).toBe(true);
+
+    const addDep2Result = await orchestrator.addDependency(
+      planId,
+      wiCId, // C depends on
+      wiBId, // B
+    );
+    expect(isOk(addDep2Result)).toBe(true);
+    const planWithDeps = unwrap(addDep2Result);
+
+    // 4. Query unblocked work items (should be only A)
+    const unblockedResult = await orchestrator.getUnblockedWorkItems(planId);
+    expect(isOk(unblockedResult)).toBe(true);
+    const unblockedItems = unwrap(unblockedResult);
+    expect(unblockedItems).toHaveLength(1);
+    expect(unblockedItems[0]?.id.value).toBe(wiAId.value);
+
+    // 5. Query dependency graph
+    const graphResult = await orchestrator.getDependencyGraph(planId);
+    expect(isOk(graphResult)).toBe(true);
+    const graph = unwrap(graphResult);
+    expect(graph.nodes).toHaveLength(3);
+    expect(graph.edges).toHaveLength(2);
+
+    // Verify node blocked status
+    const nodeA = graph.getNode(wiAId.value);
+    const nodeB = graph.getNode(wiBId.value);
+    const nodeC = graph.getNode(wiCId.value);
+    expect(nodeA?.isBlocked).toBe(false); // A is unblocked
+    expect(nodeB?.isBlocked).toBe(true); // B blocked by A
+    expect(nodeC?.isBlocked).toBe(true); // C blocked by B
+
+    // 6. Query blocked status for specific work items
+    const aBlockedResult = await orchestrator.isWorkItemBlocked(planId, wiAId);
+    expect(isOk(aBlockedResult)).toBe(true);
+    expect(unwrap(aBlockedResult)).toBe(false);
+
+    const bBlockedResult = await orchestrator.isWorkItemBlocked(planId, wiBId);
+    expect(isOk(bBlockedResult)).toBe(true);
+    expect(unwrap(bBlockedResult)).toBe(true);
+
+    const cBlockedResult = await orchestrator.isWorkItemBlocked(planId, wiCId);
+    expect(isOk(cBlockedResult)).toBe(true);
+    expect(unwrap(cBlockedResult)).toBe(true);
+
+    // 7. Query transitive blockers for C (should return both A and B)
+    const cBlockersResult = await orchestrator.getTransitiveBlockers(
+      planId,
+      wiCId,
+    );
+    expect(isOk(cBlockersResult)).toBe(true);
+    const cBlockers = unwrap(cBlockersResult);
+    expect(cBlockers).toHaveLength(2);
+    const blockerIds = cBlockers.map((wi) => wi.id.value);
+    expect(blockerIds).toContain(wiAId.value);
+    expect(blockerIds).toContain(wiBId.value);
+
+    // 8. Mark A as ready, start it, then complete it
+    await orchestrator.markWorkItemReady(planId, wiAId);
+    await orchestrator.startWorkItem(planId, wiAId, testIdentityId);
+    const updateAResult = await orchestrator.completeWorkItem(planId, wiAId);
+    expect(isOk(updateAResult)).toBe(true);
+
+    // 9. Query unblocked items again (should now include A and B)
+    const unblockedAfterResult =
+      await orchestrator.getUnblockedWorkItems(planId);
+    expect(isOk(unblockedAfterResult)).toBe(true);
+    const unblockedAfter = unwrap(unblockedAfterResult);
+    expect(unblockedAfter).toHaveLength(2);
+    const unblockedIds = unblockedAfter.map((wi) => wi.id.value);
+    expect(unblockedIds).toContain(wiAId.value); // A (completed)
+    expect(unblockedIds).toContain(wiBId.value); // B (now unblocked)
+
+    // 10. Verify B is now unblocked, C still blocked
+    const bBlockedAfterResult = await orchestrator.isWorkItemBlocked(
+      planId,
+      wiBId,
+    );
+    expect(unwrap(bBlockedAfterResult)).toBe(false);
+
+    const cStillBlockedResult = await orchestrator.isWorkItemBlocked(
+      planId,
+      wiCId,
+    );
+    expect(unwrap(cStillBlockedResult)).toBe(true);
+
+    // 11. Mark B as ready, start it, then complete it
+    await orchestrator.markWorkItemReady(planId, wiBId);
+    await orchestrator.startWorkItem(planId, wiBId, testIdentityId);
+    const updateBResult = await orchestrator.completeWorkItem(planId, wiBId);
+    expect(isOk(updateBResult)).toBe(true);
+
+    const unblockedFinalResult =
+      await orchestrator.getUnblockedWorkItems(planId);
+    expect(isOk(unblockedFinalResult)).toBe(true);
+    const unblockedFinal = unwrap(unblockedFinalResult);
+    expect(unblockedFinal).toHaveLength(3); // All three unblocked now
+
+    const cFinalBlockedResult = await orchestrator.isWorkItemBlocked(
+      planId,
+      wiCId,
+    );
+    expect(unwrap(cFinalBlockedResult)).toBe(false); // C now unblocked
   });
 });

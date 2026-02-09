@@ -46,7 +46,7 @@ src/
 
 ### Domain Layer (`src/domain/`)
 
-Domain modules: `identity`, `skill`, `subagent`, `hook`, `session`, `task`
+Domain modules: `identity`, `skill`, `subagent`, `hook`, `session`, `task`, `planning`
 
 Each domain module follows a consistent structure:
 - `*.aggregate.ts` / `*.entity.ts` - Domain entities extending `AggregateRoot<TId>` or `Entity<TId>`
@@ -84,6 +84,72 @@ Repositories use dependency injection tokens defined in `persistence.constants.t
 - **Hook** - Lifecycle event handlers (attached to SubAgents or Skills)
 - **Session** - Chat session with messages
 - **Task** - Executable task with status tracking
+- **Plan** - Execution plan aggregate with Epics, WorkItems, and Dependencies
+
+## Dependency Tracking
+
+The Planning Bounded Context includes comprehensive dependency tracking for work items, enabling teams to identify unblocked tasks and visualize dependency graphs.
+
+### Features
+
+- **Dependency Management**: Add and remove dependencies between work items
+- **Circular Dependency Detection**: Prevents cycles in the dependency graph
+- **Unblocked Query**: Find work items ready to be worked on (no incomplete blockers)
+- **Dependency Graph**: Visualize all work items and their relationships
+- **Blocked Status**: Check if a specific work item is blocked
+- **Transitive Blockers**: Get complete chain of work items blocking another
+
+### API Endpoints
+
+```
+GET /api/plans/:id/unblocked-items         # Get work items with no incomplete blockers
+GET /api/plans/:id/dependency-graph        # Get complete dependency graph (nodes + edges)
+GET /api/plans/:id/work-items/:id/blocked  # Check if work item is blocked
+GET /api/plans/:id/work-items/:id/blockers # Get all transitive blockers
+```
+
+### Domain Model
+
+**Value Objects**:
+- `Dependency` - Represents a dependency relationship (fromId → toId)
+- `DependencyGraph` - Computed graph structure with nodes (work items + blocked status) and edges (dependencies)
+
+**Aggregate Methods** (Plan):
+- `addDependency(from, to)` - Add dependency with circular detection
+- `removeDependency(from, to)` - Remove dependency
+- `getDependencyGraph()` - Compute dependency graph with blocked status
+- `getUnblockedWorkItems()` - Find work items ready to work on
+- `isWorkItemBlocked(workItemId)` - Check if specific work item is blocked
+- `getTransitiveBlockers(workItemId)` - Get complete blocker chain
+
+### Markdown Export
+
+Plans export dependencies as a "Dependency Graph" section in markdown:
+
+```markdown
+## Dependency Graph
+
+### Work Item: Feature A (✅ Unblocked)
+- Status: completed
+
+### Work Item: Feature B (🚫 Blocked)
+- Status: in_progress
+- **Depends on:** Feature A
+```
+
+### Remote Sync
+
+Dependencies sync to GitLab/GitHub as:
+- **Issue Links** - Dependencies represented as "blocks" relationships
+- **Labels** - Blocked work items get `status::blocked` label
+- **Atomic Operations** - Label updates use add_labels/remove_labels for race-free updates
+
+### Observability
+
+Dependency tracking includes comprehensive observability:
+- **Metrics** (Prometheus): Query duration, error rates, graph size, average blocker depth
+- **Structured Logging** (Winston): Query operations with correlation IDs, sensitive data redaction
+- **Endpoints**: `GET /metrics` for Prometheus scraping
 
 ## Template Adapter Pattern
 
