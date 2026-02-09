@@ -1,0 +1,40 @@
+{
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    }
+  ],
+  "env": {
+    "VITE_API_BASE_URL": "@vite_api_base_url",
+    "VITE_SENTRY_DSN": "@vite_sentry_dsn",
+    "VITE_SENTRY_ENVIRONMENT": "@vite_sentry_environment",
+    "VITE_FEATURE_KANBAN_BOARD": "@vite_feature_kanban_board",
+    "VITE_FEATURE_DEPENDENCY_GRAPH": "@vite_feature_dependency_graph",
+    "VITE_FEATURE_SYNC": "@vite_feature_sync",
+    "VITE_DEBUG_MODE": "@vite_debug_mode"
+  }
+}

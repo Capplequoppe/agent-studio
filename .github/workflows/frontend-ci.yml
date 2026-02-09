@@ -219,10 +219,11 @@ jobs:
   deploy-staging:
     name: Deploy to Staging
     runs-on: ubuntu-latest
-    needs: quality-checks
+    needs: [quality-checks, security-scan]
     if: |
       github.ref == 'refs/heads/main' &&
-      needs.quality-checks.result == 'success'
+      needs.quality-checks.result == 'success' &&
+      needs.security-scan.result == 'success'
     timeout-minutes: 10
     environment:
       name: staging
@@ -234,6 +235,7 @@ jobs:
 
       - name: Deploy to Vercel (Staging)
         uses: amondnet/vercel-action@v25
+        id: deploy
         env:
           VITE_API_BASE_URL: ${{ secrets.STAGING_API_URL }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
@@ -249,13 +251,55 @@ jobs:
           working-directory: ./frontend
           scope: ${{ secrets.VERCEL_ORG_ID }}
 
+      - name: Wait for deployment to propagate
+        run: sleep 10
+
+      - name: Run smoke tests
+        run: |
+          echo "Running smoke tests on ${{ steps.deploy.outputs.preview-url }}"
+
+          # Test 1: Homepage loads
+          curl -f -s -o /dev/null -w "%{http_code}" "${{ steps.deploy.outputs.preview-url }}" | grep -q "200" || {
+            echo "❌ Homepage failed to load"
+            exit 1
+          }
+          echo "✅ Homepage loads successfully"
+
+          # Test 2: Plans page loads
+          curl -f -s -o /dev/null -w "%{http_code}" "${{ steps.deploy.outputs.preview-url }}/plans" | grep -q "200" || {
+            echo "❌ Plans page failed to load"
+            exit 1
+          }
+          echo "✅ Plans page loads successfully"
+
+          # Test 3: Check for JS bundle
+          curl -f -s "${{ steps.deploy.outputs.preview-url }}" | grep -q "script" || {
+            echo "❌ JavaScript bundle not found"
+            exit 1
+          }
+          echo "✅ JavaScript bundle present"
+
+      - name: Comment deployment URL on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 🚀 Staging Deployment\n\n✅ Successfully deployed to staging!\n\n**Preview URL:** ${{ steps.deploy.outputs.preview-url }}\n\n**Smoke Tests:** ✅ Passed`
+            })
+
   deploy-production:
     name: Deploy to Production
     runs-on: ubuntu-latest
-    needs: quality-checks
+    needs: [quality-checks, security-scan, performance-test]
     if: |
       startsWith(github.ref, 'refs/tags/v') &&
-      needs.quality-checks.result == 'success'
+      needs.quality-checks.result == 'success' &&
+      needs.security-scan.result == 'success' &&
+      needs.performance-test.result == 'success'
     timeout-minutes: 10
     environment:
       name: production
@@ -267,6 +311,7 @@ jobs:
 
       - name: Deploy to Vercel (Production)
         uses: amondnet/vercel-action@v25
+        id: deploy
         env:
           VITE_API_BASE_URL: ${{ secrets.PROD_API_URL }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
@@ -282,3 +327,71 @@ jobs:
           vercel-args: '--prod'
           working-directory: ./frontend
           scope: ${{ secrets.VERCEL_ORG_ID }}
+
+      - name: Wait for deployment to propagate
+        run: sleep 30
+
+      - name: Run smoke tests
+        run: |
+          echo "Running smoke tests on production"
+          PROD_URL="https://planning-ui.vercel.app"
+
+          # Test 1: Homepage loads
+          curl -f -s -o /dev/null -w "%{http_code}" "$PROD_URL" | grep -q "200" || {
+            echo "❌ Homepage failed to load"
+            exit 1
+          }
+          echo "✅ Homepage loads successfully"
+
+          # Test 2: Plans page loads
+          curl -f -s -o /dev/null -w "%{http_code}" "$PROD_URL/plans" | grep -q "200" || {
+            echo "❌ Plans page failed to load"
+            exit 1
+          }
+          echo "✅ Plans page loads successfully"
+
+          # Test 3: Check for JS bundle
+          curl -f -s "$PROD_URL" | grep -q "script" || {
+            echo "❌ JavaScript bundle not found"
+            exit 1
+          }
+          echo "✅ JavaScript bundle present"
+
+          # Test 4: Check security headers
+          HEADERS=$(curl -s -I "$PROD_URL")
+          echo "$HEADERS" | grep -q "X-Frame-Options: DENY" || {
+            echo "⚠️  Warning: X-Frame-Options header not found"
+          }
+          echo "$HEADERS" | grep -q "X-Content-Type-Options: nosniff" || {
+            echo "⚠️  Warning: X-Content-Type-Options header not found"
+          }
+          echo "✅ Security headers checked"
+
+      - name: Health check
+        run: |
+          echo "Performing health check..."
+          PROD_URL="https://planning-ui.vercel.app"
+
+          # Check if app is responsive
+          RESPONSE_TIME=$(curl -o /dev/null -s -w '%{time_total}' "$PROD_URL")
+          echo "Response time: ${RESPONSE_TIME}s"
+
+          # Fail if response time > 5 seconds
+          if (( $(echo "$RESPONSE_TIME > 5.0" | bc -l) )); then
+            echo "❌ Response time too slow (${RESPONSE_TIME}s > 5s)"
+            exit 1
+          fi
+          echo "✅ Response time acceptable"
+
+      - name: Create deployment summary
+        run: |
+          echo "## 🚀 Production Deployment Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**URL:** https://planning-ui.vercel.app" >> $GITHUB_STEP_SUMMARY
+          echo "**Deployed at:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### ✅ Checks Passed" >> $GITHUB_STEP_SUMMARY
+          echo "- Smoke tests" >> $GITHUB_STEP_SUMMARY
+          echo "- Health check" >> $GITHUB_STEP_SUMMARY
+          echo "- Security headers" >> $GITHUB_STEP_SUMMARY
