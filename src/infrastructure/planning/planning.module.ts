@@ -7,6 +7,7 @@ import { PersistenceModule } from '../persistence/persistence.module.js';
 import { TaskModule } from '../task/task.module.js';
 import { WorkItemTaskBridgeImpl } from './bridge/work-item-task-bridge.impl.js';
 import { MarkdownPlanStorage } from './local/markdown-plan-storage.js';
+import { ObservabilityModule } from './observability/observability.module.js';
 import { PlanOrchestratorServiceImpl } from './plan-orchestrator.service.impl.js';
 import {
   LOCAL_PLAN_STORAGE,
@@ -33,7 +34,12 @@ import { TemplateRegistry } from './templates/template-registry.js';
  * - Remote providers (GitLab, GitHub) conditionally registered based on config
  */
 @Module({
-  imports: [PersistenceModule, TaskModule, AppConfigModule],
+  imports: [
+    PersistenceModule,
+    TaskModule,
+    AppConfigModule,
+    ObservabilityModule,
+  ],
   providers: [
     // Template registry for markdown template selection
     TemplateRegistry,

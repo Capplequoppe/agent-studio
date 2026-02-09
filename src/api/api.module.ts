@@ -4,6 +4,7 @@ import { PlanningModule } from '../infrastructure/planning/planning.module.js';
 import { SessionModule } from '../infrastructure/session/session.module.js';
 import { TaskModule } from '../infrastructure/task/task.module.js';
 import { IdentityController } from './controllers/identity.controller.js';
+import { MetricsController } from './controllers/metrics.controller.js';
 import { PlanController } from './controllers/plan.controller.js';
 import { PlanEpicsController } from './controllers/plan-epics.controller.js';
 import {
@@ -25,6 +26,7 @@ import { TaskController } from './controllers/task.controller.js';
   imports: [PersistenceModule, SessionModule, TaskModule, PlanningModule],
   controllers: [
     IdentityController,
+    MetricsController,
     PlanController,
     PlanEpicsController,
     PlanWorkItemsController,

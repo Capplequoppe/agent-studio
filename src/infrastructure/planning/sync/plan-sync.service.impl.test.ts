@@ -26,6 +26,7 @@ import {
   BusinessRuleError,
 } from '../../../domain/shared/errors/domain-errors.js';
 import { err, ok, unwrap } from '../../../domain/shared/result.js';
+import type { DependencyMetricsService } from '../observability/metrics.service.js';
 import type { RemoteProviderRegistry } from '../remote/remote-provider-registry.js';
 import { PlanSyncServiceImpl } from './plan-sync.service.impl.js';
 
@@ -72,6 +73,19 @@ function createMockProviderRegistry(
     hasProvider: vi.fn().mockReturnValue(provider !== null),
     getAvailableProviders: vi.fn().mockReturnValue(provider ? ['gitlab'] : []),
   } as unknown as RemoteProviderRegistry;
+}
+
+function createMockMetricsService(): DependencyMetricsService {
+  return {
+    recordQuery: vi.fn(),
+    recordValidationFailure: vi.fn(),
+    updatePlanAdoption: vi.fn(),
+    recordRemoteSync: vi.fn(),
+    recordRemoteSyncError: vi.fn(),
+    recordDependencyGraphSize: vi.fn(),
+    updateAvgBlockerDepth: vi.fn(),
+    getRegistry: vi.fn(),
+  } as unknown as DependencyMetricsService;
 }
 
 function createTestEpic(overrides?: {
@@ -216,17 +230,20 @@ describe('PlanSyncServiceImpl', () => {
   let mockEventEmitter: EventEmitter2;
   let mockProvider: RemotePlanProvider;
   let mockRegistry: RemoteProviderRegistry;
+  let mockMetricsService: DependencyMetricsService;
 
   beforeEach(() => {
     mockRepository = createMockPlanRepository();
     mockEventEmitter = createMockEventEmitter();
     mockProvider = createMockProvider();
     mockRegistry = createMockProviderRegistry(mockProvider);
+    mockMetricsService = createMockMetricsService();
 
     syncService = new PlanSyncServiceImpl(
       mockRepository,
       mockRegistry,
       mockEventEmitter,
+      mockMetricsService,
     );
   });
 
@@ -439,6 +456,7 @@ describe('PlanSyncServiceImpl', () => {
         mockRepository,
         emptyRegistry,
         mockEventEmitter,
+        mockMetricsService,
       );
 
       const result = await service.publishToRemote(

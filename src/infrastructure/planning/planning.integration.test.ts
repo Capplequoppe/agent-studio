@@ -740,16 +740,29 @@ describe("PlanId", () => {
     let syncService: PlanSyncServiceImpl;
     let providerRegistry: RemoteProviderRegistry;
     let mockProvider: RemotePlanProvider;
+    let mockMetricsService: any;
 
     beforeEach(() => {
       providerRegistry = new RemoteProviderRegistry();
       mockProvider = createMockProvider();
       providerRegistry.register(mockProvider);
 
+      mockMetricsService = {
+        recordQuery: vi.fn(),
+        recordValidationFailure: vi.fn(),
+        updatePlanAdoption: vi.fn(),
+        recordRemoteSync: vi.fn(),
+        recordRemoteSyncError: vi.fn(),
+        recordDependencyGraphSize: vi.fn(),
+        updateAvgBlockerDepth: vi.fn(),
+        getRegistry: vi.fn(),
+      };
+
       syncService = new PlanSyncServiceImpl(
         planRepository,
         providerRegistry,
         eventEmitter,
+        mockMetricsService,
       );
     });
 

@@ -22,6 +22,8 @@ import {
 } from '../../../domain/shared/errors/domain-errors.js';
 import { err, ok, type Result } from '../../../domain/shared/result.js';
 import { PLAN_REPOSITORY } from '../../persistence/persistence.constants.js';
+// biome-ignore lint/style/useImportType: NestJS DI requires the actual class
+import { DependencyMetricsService } from '../observability/metrics.service.js';
 import { REMOTE_PROVIDER_REGISTRY } from '../planning.constants.js';
 import type { RemoteProviderRegistry } from '../remote/remote-provider-registry.js';
 
@@ -35,6 +37,7 @@ export class PlanSyncServiceImpl implements PlanSyncService {
     @Inject(REMOTE_PROVIDER_REGISTRY)
     private readonly providerRegistry: RemoteProviderRegistry,
     private readonly eventEmitter: EventEmitter2,
+    private readonly metricsService: DependencyMetricsService,
   ) {}
 
   // ── Publish ───────────────────────────────────────────────────────
@@ -44,13 +47,17 @@ export class PlanSyncServiceImpl implements PlanSyncService {
     providerType: RemoteProviderType,
     projectId: string,
   ): Promise<Result<SyncResult, DomainError>> {
+    const startTime = Date.now();
+
     const loadedPlan = await this.planRepository.findById(planId);
     if (!loadedPlan) {
+      this.metricsService.recordRemoteSyncError(providerType, 'publish');
       return err(new AggregateNotFoundError('Plan', planId.value));
     }
 
     const provider = this.providerRegistry.getProvider(providerType);
     if (!provider) {
+      this.metricsService.recordRemoteSyncError(providerType, 'publish');
       return err(
         new BusinessRuleError(
           'ProviderNotFound',
@@ -196,6 +203,9 @@ export class PlanSyncServiceImpl implements PlanSyncService {
       );
     }
 
+    const durationMs = Date.now() - startTime;
+    this.metricsService.recordRemoteSync(providerType, 'publish', durationMs);
+
     return ok({
       success: true,
       published,
@@ -211,13 +221,17 @@ export class PlanSyncServiceImpl implements PlanSyncService {
     providerType: RemoteProviderType,
     _projectId: string,
   ): Promise<Result<SyncResult, DomainError>> {
+    const startTime = Date.now();
+
     const loadedPlan = await this.planRepository.findById(planId);
     if (!loadedPlan) {
+      this.metricsService.recordRemoteSyncError(providerType, 'pull');
       return err(new AggregateNotFoundError('Plan', planId.value));
     }
 
     const provider = this.providerRegistry.getProvider(providerType);
     if (!provider) {
+      this.metricsService.recordRemoteSyncError(providerType, 'pull');
       return err(
         new BusinessRuleError(
           'ProviderNotFound',
@@ -373,6 +387,9 @@ export class PlanSyncServiceImpl implements PlanSyncService {
       }
     }
 
+    const durationMs = Date.now() - startTime;
+    this.metricsService.recordRemoteSync(providerType, 'pull', durationMs);
+
     return ok({
       success: true,
       published: 0,
@@ -388,12 +405,15 @@ export class PlanSyncServiceImpl implements PlanSyncService {
     providerType: RemoteProviderType,
     projectId: string,
   ): Promise<Result<SyncResult, DomainError>> {
+    const startTime = Date.now();
+
     const publishResult = await this.publishToRemote(
       planId,
       providerType,
       projectId,
     );
     if (!publishResult.ok) {
+      this.metricsService.recordRemoteSyncError(providerType, 'sync');
       return publishResult;
     }
 
@@ -403,8 +423,12 @@ export class PlanSyncServiceImpl implements PlanSyncService {
       projectId,
     );
     if (!pullResult.ok) {
+      this.metricsService.recordRemoteSyncError(providerType, 'sync');
       return pullResult;
     }
+
+    const durationMs = Date.now() - startTime;
+    this.metricsService.recordRemoteSync(providerType, 'sync', durationMs);
 
     return ok({
       success: true,

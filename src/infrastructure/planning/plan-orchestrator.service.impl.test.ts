@@ -19,6 +19,8 @@ import { WorkItem } from '../../domain/planning/work-item.entity.js';
 import { AggregateNotFoundError } from '../../domain/shared/errors/domain-errors.js';
 import { isOk } from '../../domain/shared/result.js';
 import { TaskId } from '../../domain/task/value-objects/task-id.js';
+import type { DependencyMetricsService } from './observability/metrics.service.js';
+import type { StructuredLoggerService } from './observability/structured-logger.service.js';
 import { PlanOrchestratorServiceImpl } from './plan-orchestrator.service.impl.js';
 
 describe('PlanOrchestratorServiceImpl', () => {
@@ -26,6 +28,8 @@ describe('PlanOrchestratorServiceImpl', () => {
   let mockPlanRepository: PlanRepository;
   let mockBridge: WorkItemTaskBridge;
   let mockEventEmitter: EventEmitter2;
+  let mockMetricsService: DependencyMetricsService;
+  let mockLogger: StructuredLoggerService;
   let testPlanId: PlanId;
   let testEpicId: EpicId;
   let testWorkItemId: WorkItemId;
@@ -53,10 +57,33 @@ describe('PlanOrchestratorServiceImpl', () => {
       emit: vi.fn(),
     } as unknown as EventEmitter2;
 
+    mockMetricsService = {
+      recordQuery: vi.fn(),
+      recordValidationFailure: vi.fn(),
+      updatePlanAdoption: vi.fn(),
+      recordRemoteSync: vi.fn(),
+      recordRemoteSyncError: vi.fn(),
+      recordDependencyGraphSize: vi.fn(),
+      updateAvgBlockerDepth: vi.fn(),
+      getRegistry: vi.fn(),
+    } as unknown as DependencyMetricsService;
+
+    mockLogger = {
+      log: vi.fn(),
+      error: vi.fn(),
+      warn: vi.fn(),
+      debug: vi.fn(),
+      verbose: vi.fn(),
+      generateCorrelationId: vi.fn().mockReturnValue('test-correlation-id'),
+      redactSensitiveData: vi.fn((data) => data),
+    } as unknown as StructuredLoggerService;
+
     orchestrator = new PlanOrchestratorServiceImpl(
       mockPlanRepository,
       mockBridge,
       mockEventEmitter,
+      mockMetricsService,
+      mockLogger,
     );
   });
 

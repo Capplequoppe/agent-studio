@@ -1,0 +1,84 @@
+groups:
+  - name: dependency_tracking
+    interval: 30s
+    rules:
+      # Performance Alerts
+      - alert: DependencyQueryHighLatency
+        expr: histogram_quantile(0.95, rate(dependency_query_duration_ms_bucket[5m])) > 100
+        for: 5m
+        labels:
+          severity: warning
+          component: dependency-tracking
+        annotations:
+          summary: "Dependency query latency is high"
+          description: "p95 latency for {{ $labels.query_type }} queries is {{ $value }}ms (threshold: 100ms)"
+          runbook: "Check query performance and plan size. Consider optimizing dependency graph traversal."
+
+      - alert: DependencyQueryCriticalLatency
+        expr: histogram_quantile(0.95, rate(dependency_query_duration_ms_bucket[5m])) > 500
+        for: 5m
+        labels:
+          severity: critical
+          component: dependency-tracking
+        annotations:
+          summary: "Dependency query latency is CRITICAL"
+          description: "p95 latency for {{ $labels.query_type }} queries is {{ $value }}ms (threshold: 500ms)"
+          runbook: "Immediate investigation required. Check for large dependency graphs, database issues, or performance regressions."
+
+      # Error Rate Alerts
+      - alert: ValidationFailureRateHigh
+        expr: rate(blocked_validation_failures_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: dependency-tracking
+        annotations:
+          summary: "High validation failure rate"
+          description: "Validation failure rate is {{ $value }} per second (threshold: 0.1/s = 10% of typical load)"
+          runbook: "Check for circular dependencies, invalid work item status transitions, or business rule violations."
+
+      - alert: QueryErrorRateCritical
+        expr: rate(dependency_query_errors_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          component: dependency-tracking
+        annotations:
+          summary: "CRITICAL query error rate"
+          description: "Query error rate is {{ $value }} per second (threshold: 0.05/s = 5% of typical load)"
+          runbook: "Immediate investigation required. Check repository errors, database connectivity, or application crashes."
+
+      # Remote Sync Alerts
+      - alert: RemoteSyncFailureRateHigh
+        expr: rate(remote_sync_errors_total[5m]) / rate(remote_sync_duration_ms_count[5m]) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          component: remote-sync
+        annotations:
+          summary: "High remote sync failure rate for {{ $labels.provider }}"
+          description: "Sync failure rate for {{ $labels.provider }} is {{ $value | humanizePercentage }} (threshold: 20%)"
+          runbook: "Check remote provider API availability, authentication tokens, and network connectivity."
+
+      - alert: RemoteSyncFailureRateCritical
+        expr: rate(remote_sync_errors_total[5m]) / rate(remote_sync_duration_ms_count[5m]) > 0.5
+        for: 5m
+        labels:
+          severity: critical
+          component: remote-sync
+        annotations:
+          summary: "CRITICAL remote sync failure rate for {{ $labels.provider }}"
+          description: "Sync failure rate for {{ $labels.provider }} is {{ $value | humanizePercentage }} (threshold: 50%)"
+          runbook: "Immediate investigation required. Remote provider may be down or rate-limiting. Disable sync if necessary."
+
+      # Business Metrics Alerts
+      - alert: DependencyGraphSizeLarge
+        expr: max(dependency_graph_size{metric_type="nodes"}) > 500
+        for: 1h
+        labels:
+          severity: info
+          component: dependency-tracking
+        annotations:
+          summary: "Large dependency graph detected"
+          description: "Dependency graph has {{ $value }} nodes (threshold: 500)"
+          runbook: "Informational alert. Monitor query performance and consider plan decomposition strategies."

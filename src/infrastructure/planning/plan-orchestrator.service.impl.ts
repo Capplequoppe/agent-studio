@@ -37,6 +37,10 @@ import {
 } from '../../domain/shared/errors/domain-errors.js';
 import { err, isOk, ok, type Result } from '../../domain/shared/result.js';
 import { PLAN_REPOSITORY } from '../persistence/persistence.constants.js';
+// biome-ignore lint/style/useImportType: NestJS DI requires the actual class
+import { DependencyMetricsService } from './observability/metrics.service.js';
+// biome-ignore lint/style/useImportType: NestJS DI requires the actual class
+import { StructuredLoggerService } from './observability/structured-logger.service.js';
 import { WORK_ITEM_TASK_BRIDGE } from './planning.constants.js';
 
 @Injectable()
@@ -47,6 +51,8 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
     @Inject(WORK_ITEM_TASK_BRIDGE)
     private readonly bridge: WorkItemTaskBridge,
     private readonly eventEmitter: EventEmitter2,
+    private readonly metricsService: DependencyMetricsService,
+    private readonly logger: StructuredLoggerService,
   ) {}
 
   // ── Plan CRUD ─────────────────────────────────────────────────────
@@ -701,37 +707,187 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
   async getUnblockedWorkItems(
     planId: PlanId,
   ): Promise<Result<readonly WorkItem[], DomainError>> {
-    const plan = await this.planRepository.findById(planId);
-    if (!plan) {
-      return err(new AggregateNotFoundError('Plan', planId.value));
-    }
+    const startTime = Date.now();
+    const correlationId = this.logger.generateCorrelationId();
 
-    const workItems = plan.getUnblockedWorkItems();
-    return ok(workItems);
+    this.logger.debug(
+      'Unblocked items query started',
+      'PlanOrchestratorService',
+      {
+        correlationId,
+        planId: planId.value,
+      },
+    );
+
+    try {
+      const plan = await this.planRepository.findById(planId);
+      if (!plan) {
+        this.logger.warn(
+          'Plan not found for unblocked items query',
+          'PlanOrchestratorService',
+          {
+            correlationId,
+            planId: planId.value,
+          },
+        );
+        return err(new AggregateNotFoundError('Plan', planId.value));
+      }
+
+      const workItems = plan.getUnblockedWorkItems();
+      const durationMs = Date.now() - startTime;
+
+      this.metricsService.recordQuery(
+        'unblocked_items',
+        durationMs,
+        planId.value,
+        plan.workItems.length,
+      );
+
+      this.logger.log(
+        'Unblocked items query succeeded',
+        'PlanOrchestratorService',
+        {
+          correlationId,
+          planId: planId.value,
+          workItemCount: plan.workItems.length,
+          unblockedCount: workItems.length,
+          queryDurationMs: durationMs,
+        },
+      );
+
+      return ok(workItems);
+    } catch (error) {
+      const durationMs = Date.now() - startTime;
+      this.logger.error(
+        'Unblocked items query exception',
+        error instanceof Error ? error.stack : String(error),
+        'PlanOrchestratorService',
+        {
+          correlationId,
+          planId: planId.value,
+          queryDurationMs: durationMs,
+        },
+      );
+      throw error;
+    }
   }
 
   async getDependencyGraph(
     planId: PlanId,
   ): Promise<Result<DependencyGraph, DomainError>> {
-    const plan = await this.planRepository.findById(planId);
-    if (!plan) {
-      return err(new AggregateNotFoundError('Plan', planId.value));
-    }
+    const startTime = Date.now();
+    const correlationId = this.logger.generateCorrelationId();
 
-    const graph = plan.getDependencyGraph();
-    return ok(graph);
+    this.logger.debug(
+      'Dependency graph query started',
+      'PlanOrchestratorService',
+      {
+        correlationId,
+        planId: planId.value,
+      },
+    );
+
+    try {
+      const plan = await this.planRepository.findById(planId);
+      if (!plan) {
+        this.logger.warn(
+          'Plan not found for dependency graph query',
+          'PlanOrchestratorService',
+          {
+            correlationId,
+            planId: planId.value,
+          },
+        );
+        return err(new AggregateNotFoundError('Plan', planId.value));
+      }
+
+      const graph = plan.getDependencyGraph();
+      const durationMs = Date.now() - startTime;
+
+      this.metricsService.recordQuery(
+        'dependency_graph',
+        durationMs,
+        planId.value,
+        plan.workItems.length,
+      );
+
+      this.metricsService.recordDependencyGraphSize(
+        graph.nodes.length,
+        graph.edges.length,
+      );
+
+      this.logger.log(
+        'Dependency graph query succeeded',
+        'PlanOrchestratorService',
+        {
+          correlationId,
+          planId: planId.value,
+          workItemCount: plan.workItems.length,
+          dependencyCount: plan.dependencies.length,
+          nodeCount: graph.nodes.length,
+          edgeCount: graph.edges.length,
+          queryDurationMs: durationMs,
+        },
+      );
+
+      return ok(graph);
+    } catch (error) {
+      const durationMs = Date.now() - startTime;
+      this.logger.error(
+        'Dependency graph query exception',
+        error instanceof Error ? error.stack : String(error),
+        'PlanOrchestratorService',
+        {
+          correlationId,
+          planId: planId.value,
+          queryDurationMs: durationMs,
+        },
+      );
+      throw error;
+    }
   }
 
   async isWorkItemBlocked(
     planId: PlanId,
     workItemId: WorkItemIdType,
   ): Promise<Result<boolean, DomainError>> {
+    const correlationId = this.logger.generateCorrelationId();
+
+    this.logger.debug(
+      'Blocked status check started',
+      'PlanOrchestratorService',
+      {
+        correlationId,
+        planId: planId.value,
+        workItemId: workItemId.value,
+      },
+    );
+
     const plan = await this.planRepository.findById(planId);
     if (!plan) {
+      this.logger.warn(
+        'Plan not found for blocked status check',
+        'PlanOrchestratorService',
+        {
+          correlationId,
+          planId: planId.value,
+          workItemId: workItemId.value,
+        },
+      );
       return err(new AggregateNotFoundError('Plan', planId.value));
     }
 
     const isBlocked = plan.isWorkItemBlocked(workItemId);
+    const blockers = plan.getBlockers(workItemId);
+
+    this.logger.log('Blocked status checked', 'PlanOrchestratorService', {
+      correlationId,
+      planId: planId.value,
+      workItemId: workItemId.value,
+      isBlocked,
+      blockerCount: blockers.length,
+    });
+
     return ok(isBlocked);
   }
 
@@ -739,12 +895,72 @@ export class PlanOrchestratorServiceImpl implements PlanOrchestratorService {
     planId: PlanId,
     workItemId: WorkItemIdType,
   ): Promise<Result<readonly WorkItem[], DomainError>> {
-    const plan = await this.planRepository.findById(planId);
-    if (!plan) {
-      return err(new AggregateNotFoundError('Plan', planId.value));
-    }
+    const startTime = Date.now();
+    const correlationId = this.logger.generateCorrelationId();
 
-    const blockers = plan.getTransitiveBlockers(workItemId);
-    return ok(blockers);
+    this.logger.debug(
+      'Transitive blockers query started',
+      'PlanOrchestratorService',
+      {
+        correlationId,
+        planId: planId.value,
+        workItemId: workItemId.value,
+      },
+    );
+
+    try {
+      const plan = await this.planRepository.findById(planId);
+      if (!plan) {
+        this.logger.warn(
+          'Plan not found for transitive blockers query',
+          'PlanOrchestratorService',
+          {
+            correlationId,
+            planId: planId.value,
+            workItemId: workItemId.value,
+          },
+        );
+        return err(new AggregateNotFoundError('Plan', planId.value));
+      }
+
+      const blockers = plan.getTransitiveBlockers(workItemId);
+      const durationMs = Date.now() - startTime;
+
+      this.metricsService.recordQuery(
+        'transitive_blockers',
+        durationMs,
+        planId.value,
+        plan.workItems.length,
+      );
+
+      this.logger.log(
+        'Transitive blockers query succeeded',
+        'PlanOrchestratorService',
+        {
+          correlationId,
+          planId: planId.value,
+          workItemId: workItemId.value,
+          workItemCount: plan.workItems.length,
+          blockerCount: blockers.length,
+          queryDurationMs: durationMs,
+        },
+      );
+
+      return ok(blockers);
+    } catch (error) {
+      const durationMs = Date.now() - startTime;
+      this.logger.error(
+        'Transitive blockers query exception',
+        error instanceof Error ? error.stack : String(error),
+        'PlanOrchestratorService',
+        {
+          correlationId,
+          planId: planId.value,
+          workItemId: workItemId.value,
+          queryDurationMs: durationMs,
+        },
+      );
+      throw error;
+    }
   }
 }

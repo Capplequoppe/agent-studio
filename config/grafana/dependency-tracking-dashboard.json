@@ -1,0 +1,129 @@
+{
+  "dashboard": {
+    "title": "Dependency Tracking",
+    "tags": ["planning", "dependencies"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Query Latency (p50, p95, p99)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(dependency_query_duration_ms_bucket[5m]))",
+            "legendFormat": "p50 {{query_type}}"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(dependency_query_duration_ms_bucket[5m]))",
+            "legendFormat": "p95 {{query_type}}"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(dependency_query_duration_ms_bucket[5m]))",
+            "legendFormat": "p99 {{query_type}}"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}
+      },
+      {
+        "id": 2,
+        "title": "Query Volume (requests per minute)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(dependency_query_total[1m])",
+            "legendFormat": "{{query_type}}"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}
+      },
+      {
+        "id": 3,
+        "title": "Validation Failure Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(blocked_validation_failures_total[5m])",
+            "legendFormat": "Validation Failures"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8}
+      },
+      {
+        "id": 4,
+        "title": "Top 10 Slowest Queries",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "topk(10, dependency_query_duration_ms{quantile=\"0.95\"})",
+            "format": "table"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}
+      },
+      {
+        "id": 5,
+        "title": "Adoption Metrics (% of plans using dependencies)",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "plans_with_dependencies_total"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 16, "w": 8, "h": 8}
+      },
+      {
+        "id": 6,
+        "title": "Dependency Graph Size Distribution",
+        "type": "heatmap",
+        "targets": [
+          {
+            "expr": "dependency_graph_size"
+          }
+        ],
+        "gridPos": {"x": 8, "y": 16, "w": 8, "h": 8}
+      },
+      {
+        "id": 7,
+        "title": "Error Rate by Type",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(dependency_query_errors_total[5m])",
+            "legendFormat": "{{error_type}}"
+          }
+        ],
+        "gridPos": {"x": 16, "y": 16, "w": 8, "h": 8}
+      },
+      {
+        "id": 8,
+        "title": "Remote Sync Duration",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(remote_sync_duration_ms_bucket[5m]))",
+            "legendFormat": "p95 {{provider}} {{operation}}"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 24, "w": 12, "h": 8}
+      },
+      {
+        "id": 9,
+        "title": "Remote Sync Errors",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(remote_sync_errors_total[5m])",
+            "legendFormat": "{{provider}} {{operation}}"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 24, "w": 12, "h": 8}
+      }
+    ],
+    "refresh": "30s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "version": 1
+  }
+}
