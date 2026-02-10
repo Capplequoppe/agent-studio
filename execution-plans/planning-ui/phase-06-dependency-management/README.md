@@ -1,6 +1,6 @@
 # Phase 6: Dependency Management
 
-## Status: Not Started
+## Status: MVP COMPLETE ✅
 
 ## Overview
 
@@ -37,9 +37,9 @@ This phase implements dependency visualization and management. Based on expert r
 ## Tasks
 
 ### MVP (Core Dependency Features)
-1. **01-dependency-table-view.md** - Tabular view with sortable columns (PRIMARY FEATURE)
-2. **02-add-remove-dependencies.md** - UI for creating and deleting dependencies
-3. **03-blockers-display.md** - Show blocking work items with status
+1. **01-dependency-table-view.md** - Tabular view with sortable columns (PRIMARY FEATURE) ✅ COMPLETE
+2. **02-add-remove-dependencies.md** - UI for creating and deleting dependencies ✅ COMPLETE
+3. **03-blockers-display.md** - Show blocking work items with status ✅ COMPLETE
 
 ### Post-MVP (Enhanced Visualizations)
 4. **04-dependency-graph-flow.md** - Interactive flow diagram using ReactFlow (DEFERRED)
@@ -80,12 +80,12 @@ This phase implements dependency visualization and management. Based on expert r
 - [ ] Success/error notifications
 
 **Blockers Display:**
-- [ ] "Blockers" section in work item detail view
-- [ ] Shows list of blocking work items with status badges
-- [ ] Displays "No blockers" when unblocked
-- [ ] Shows transitive blockers with expandable chain
-- [ ] Blocker indicator badge on work item cards
-- [ ] "Show only blocked items" filter
+- [x] "Blockers" section in work item detail view
+- [x] Shows list of blocking work items with status badges
+- [x] Displays "No blockers" when unblocked
+- [x] Shows transitive blockers with expandable chain
+- [x] Blocker indicator badge on work item cards
+- [x] "Show only blocked items" filter
 
 **General:**
 - [ ] Empty state when no dependencies exist

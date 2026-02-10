@@ -5,9 +5,11 @@ export interface WorkItemFiltersProps {
   selectedEpicId: string | 'all';
   selectedStatuses: WorkItemStatus[];
   selectedPriorities: WorkItemPriority[];
+  showOnlyBlocked: boolean;
   onEpicChange: (epicId: string) => void;
   onStatusChange: (statuses: WorkItemStatus[]) => void;
   onPriorityChange: (priorities: WorkItemPriority[]) => void;
+  onShowOnlyBlockedChange: (showOnlyBlocked: boolean) => void;
 }
 
 const STATUS_OPTIONS = [
@@ -32,6 +34,7 @@ const PRIORITY_OPTIONS = [
  * - Epic dropdown (shows all epics + "All Epics" option)
  * - Status multi-select checkboxes
  * - Priority multi-select checkboxes
+ * - Show only blocked items checkbox
  *
  * Follows Clean Code principles:
  * - Single Responsibility: Only handles filter UI
@@ -43,9 +46,11 @@ export function WorkItemFilters({
   selectedEpicId,
   selectedStatuses,
   selectedPriorities,
+  showOnlyBlocked,
   onEpicChange,
   onStatusChange,
   onPriorityChange,
+  onShowOnlyBlockedChange,
 }: WorkItemFiltersProps) {
   const handleStatusToggle = (status: WorkItemStatus) => {
     if (selectedStatuses.includes(status)) {
@@ -65,7 +70,7 @@ export function WorkItemFilters({
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Epic Filter */}
         <div>
           <label
@@ -140,6 +145,24 @@ export function WorkItemFilters({
                 {option.label}
               </label>
             ))}
+          </div>
+        </div>
+
+        {/* Blocked Filter */}
+        <div>
+          <span className="block text-sm font-medium text-gray-700 mb-2">
+            Blocked Status
+          </span>
+          <div className="space-y-2">
+            <label className="flex items-center text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showOnlyBlocked}
+                onChange={(e) => onShowOnlyBlockedChange(e.target.checked)}
+                className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              />
+              Show only blocked items
+            </label>
           </div>
         </div>
       </div>

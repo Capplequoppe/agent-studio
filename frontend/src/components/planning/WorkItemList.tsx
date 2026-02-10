@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useDependencyGraph } from '../../api/hooks/useDependencies';
 import { useEpics } from '../../api/hooks/useEpics';
 import { useWorkItems } from '../../api/hooks/useWorkItems';
 import type { WorkItemPriority, WorkItemStatus } from '../../api/types';
@@ -52,6 +53,8 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
   const { data: workItems, isLoading: isLoadingWorkItems } =
     useWorkItems(planId);
   const { data: epics, isLoading: isLoadingEpics } = useEpics(planId);
+  const { data: dependencyGraph, isLoading: isLoadingGraph } =
+    useDependencyGraph(planId);
 
   const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [selectedEpicId, setSelectedEpicId] = useState<string | 'all'>('all');
@@ -61,6 +64,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
   const [selectedPriorities, setSelectedPriorities] = useState<
     WorkItemPriority[]
   >([]);
+  const [showOnlyBlocked, setShowOnlyBlocked] = useState(false);
   const [sortColumn, setSortColumn] = useState<SortColumn>('created');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [currentPage, setCurrentPage] = useState(1);
@@ -68,7 +72,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
     null,
   );
 
-  const isLoading = isLoadingWorkItems || isLoadingEpics;
+  const isLoading = isLoadingWorkItems || isLoadingEpics || isLoadingGraph;
 
   // Filter work items
   const filteredWorkItems = useMemo(() => {
@@ -93,8 +97,25 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
       );
     }
 
+    // Filter by blocked status
+    if (showOnlyBlocked && dependencyGraph) {
+      const blockedWorkItemIds = new Set(
+        dependencyGraph.nodes
+          .filter((node) => node.isBlocked)
+          .map((node) => node.id),
+      );
+      filtered = filtered.filter((wi) => blockedWorkItemIds.has(wi.id));
+    }
+
     return filtered;
-  }, [workItems, selectedEpicId, selectedStatuses, selectedPriorities]);
+  }, [
+    workItems,
+    selectedEpicId,
+    selectedStatuses,
+    selectedPriorities,
+    showOnlyBlocked,
+    dependencyGraph,
+  ]);
 
   // Sort work items
   const sortedWorkItems = useMemo(() => {
@@ -185,7 +206,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: setCurrentPage is stable
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedEpicId, selectedStatuses, selectedPriorities]);
+  }, [selectedEpicId, selectedStatuses, selectedPriorities, showOnlyBlocked]);
 
   // Loading state
   if (isLoading) {
@@ -202,7 +223,8 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
   const hasFilters =
     selectedEpicId !== 'all' ||
     selectedStatuses.length > 0 ||
-    selectedPriorities.length > 0;
+    selectedPriorities.length > 0 ||
+    showOnlyBlocked;
 
   // Empty state when no work items exist
   if (!workItems || workItems.length === 0) {
@@ -297,9 +319,11 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
           selectedEpicId={selectedEpicId}
           selectedStatuses={selectedStatuses}
           selectedPriorities={selectedPriorities}
+          showOnlyBlocked={showOnlyBlocked}
           onEpicChange={setSelectedEpicId}
           onStatusChange={setSelectedStatuses}
           onPriorityChange={setSelectedPriorities}
+          onShowOnlyBlockedChange={setShowOnlyBlocked}
         />
 
         <div className="bg-white border border-gray-200 rounded-lg p-8 text-center">
@@ -314,6 +338,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
               setSelectedEpicId('all');
               setSelectedStatuses([]);
               setSelectedPriorities([]);
+              setShowOnlyBlocked(false);
             }}
           >
             Clear Filters
@@ -388,9 +413,11 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
         selectedEpicId={selectedEpicId}
         selectedStatuses={selectedStatuses}
         selectedPriorities={selectedPriorities}
+        showOnlyBlocked={showOnlyBlocked}
         onEpicChange={setSelectedEpicId}
         onStatusChange={setSelectedStatuses}
         onPriorityChange={setSelectedPriorities}
+        onShowOnlyBlockedChange={setShowOnlyBlocked}
       />
 
       {/* Desktop: Table/Card toggle based on view mode */}
@@ -535,6 +562,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
                   workItem={workItem}
                   {...(epic ? { epic } : {})}
                   onClick={() => handleWorkItemClick(workItem.id)}
+                  planId={planId}
                 />
               );
             })}
@@ -552,6 +580,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
               workItem={workItem}
               {...(epic ? { epic } : {})}
               onClick={() => handleWorkItemClick(workItem.id)}
+              planId={planId}
             />
           );
         })}
@@ -594,6 +623,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
         onClose={handleCloseModal}
         planId={planId}
         availableEpics={epics ?? []}
+        onNavigateToWorkItem={handleWorkItemClick}
       />
     </div>
   );

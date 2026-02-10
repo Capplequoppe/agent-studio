@@ -49,5 +49,9 @@ export const cacheKeys = {
       ['plans', planId, 'unblocked-items'] as const,
     dependencyGraph: (planId: string) =>
       ['plans', planId, 'dependency-graph'] as const,
+    workItemBlocked: (planId: string, workItemId: string) =>
+      ['plans', planId, 'work-items', workItemId, 'blocked'] as const,
+    workItemBlockers: (planId: string, workItemId: string) =>
+      ['plans', planId, 'work-items', workItemId, 'blockers'] as const,
   },
 } as const;

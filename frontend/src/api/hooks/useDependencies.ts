@@ -168,3 +168,27 @@ export function useRemoveDependency(planId: string) {
     },
   });
 }
+
+/**
+ * Check if a work item is blocked
+ */
+export function useIsWorkItemBlocked(planId: string, workItemId: string) {
+  return useQuery({
+    queryKey: cacheKeys.plans.workItemBlocked(planId, workItemId),
+    queryFn: () => dependencyApi.isWorkItemBlocked(planId, workItemId),
+    enabled: !!planId && !!workItemId,
+    staleTime: 1 * 60 * 1000, // 1 minute
+  });
+}
+
+/**
+ * Fetch all transitive blockers for a work item
+ */
+export function useWorkItemBlockers(planId: string, workItemId: string) {
+  return useQuery({
+    queryKey: cacheKeys.plans.workItemBlockers(planId, workItemId),
+    queryFn: () => dependencyApi.getWorkItemBlockers(planId, workItemId),
+    enabled: !!planId && !!workItemId,
+    staleTime: 1 * 60 * 1000, // 1 minute
+  });
+}

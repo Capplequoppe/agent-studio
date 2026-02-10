@@ -2,9 +2,9 @@ import { AlertTriangle, CheckCircle } from 'lucide-react';
 import type { Epic, WorkItem, WorkItemStatus } from '../../api/types';
 import { WorkItemPriority } from '../../api/types';
 import {
+  STATUS_LABELS,
   getNextStatus,
   getPreviousStatus,
-  STATUS_LABELS,
 } from '../../utils/status-transitions';
 import { PriorityBadge } from './PriorityBadge';
 
@@ -18,6 +18,9 @@ export interface KanbanCardProps {
   isMobile?: boolean;
   onStatusChange?: (workItemId: string, newStatus: WorkItemStatus) => void;
   disabled?: boolean;
+  // Blocker info (optional, from dependency graph)
+  blockerCount?: number;
+  blockerTitles?: string;
 }
 
 // Priority border colors for left border
@@ -72,10 +75,12 @@ export function KanbanCard({
   isMobile = false,
   onStatusChange,
   disabled = false,
+  blockerCount = 0,
+  blockerTitles = '',
 }: KanbanCardProps) {
   const nextStatus = getNextStatus(workItem.status);
   const prevStatus = getPreviousStatus(workItem.status);
-  const isBlocked = workItem.status === 'blocked';
+  const isBlocked = blockerCount > 0 || workItem.status === 'blocked';
 
   // Handle status change for mobile buttons
   const handleStatusChange = (newStatus: WorkItemStatus) => {
@@ -124,13 +129,18 @@ export function KanbanCard({
           <span>{workItem.acceptanceCriteria.length}</span>
         </div>
         {isBlocked && (
-          <div className="flex items-center gap-1 text-orange-600 ml-auto">
+          <div
+            className="flex items-center gap-1 text-orange-600 ml-auto"
+            title={blockerTitles || 'Blocked'}
+          >
             <AlertTriangle
               className="w-3.5 h-3.5"
               aria-hidden="true"
               aria-label="Blocked"
             />
-            <span className="font-medium">Blocked</span>
+            <span className="font-medium">
+              {blockerCount > 0 ? `Blocked by ${blockerCount}` : 'Blocked'}
+            </span>
           </div>
         )}
       </div>

@@ -16,6 +16,7 @@ import { WorkItemStatus } from '../../api/types';
 import { formatDate } from '../../utils/formatters';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { Button } from '../ui/Button';
+import { BlockersSection } from './BlockersSection';
 import { PriorityBadge } from './PriorityBadge';
 import { StatusBadge } from './StatusBadge';
 import { WorkItemForm } from './WorkItemForm';
@@ -27,6 +28,7 @@ export interface WorkItemDetailProps {
   onClose: () => void;
   planId: string;
   availableEpics: Epic[];
+  onNavigateToWorkItem?: (workItemId: string) => void;
 }
 
 /**
@@ -63,6 +65,7 @@ export function WorkItemDetail({
   onClose,
   planId,
   availableEpics,
+  onNavigateToWorkItem,
 }: WorkItemDetailProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -341,6 +344,17 @@ export function WorkItemDetail({
                           className="prose prose-sm max-w-none"
                         />
                       </div>
+                    </section>
+
+                    {/* Blockers Section */}
+                    <section className="mb-6">
+                      <BlockersSection
+                        planId={planId}
+                        workItemId={workItem.id}
+                        {...(onNavigateToWorkItem
+                          ? { onNavigateToWorkItem }
+                          : {})}
+                      />
                     </section>
 
                     {/* Acceptance Criteria */}
