@@ -12,6 +12,10 @@ export interface Plan {
   createdAt: Date; // Transformed from ISO string
   updatedAt: Date;
   version: number;
+  // Optional statistics (may be populated by separate API calls or future backend enhancement)
+  epicCount?: number;
+  workItemCount?: number;
+  completedWorkItemCount?: number;
 }
 
 export enum PlanStatus {
@@ -68,9 +72,12 @@ export interface Dependency {
 /**
  * Helper types for forms
  */
-export type CreatePlanInput = Pick<Plan, 'title'> & Partial<Pick<Plan, 'description'>>;
+export type CreatePlanInput = Pick<Plan, 'title'> &
+  Partial<Pick<Plan, 'description'>>;
 
-export type UpdatePlanInput = Partial<Pick<Plan, 'title' | 'description' | 'status'>>;
+export type UpdatePlanInput = Partial<
+  Pick<Plan, 'title' | 'description' | 'status'>
+>;
 
 export type CreateEpicInput = Pick<Epic, 'title'> &
   Partial<Pick<Epic, 'description' | 'order' | 'parentEpicId'>>;
@@ -80,11 +87,22 @@ export type UpdateEpicInput = Partial<
 >;
 
 export type CreateWorkItemInput = Pick<WorkItem, 'title' | 'body'> &
-  Partial<Pick<WorkItem, 'epicId' | 'status' | 'priority' | 'acceptanceCriteria' | 'metadata'>>;
+  Partial<
+    Pick<
+      WorkItem,
+      'epicId' | 'status' | 'priority' | 'acceptanceCriteria' | 'metadata'
+    >
+  >;
 
 export type UpdateWorkItemInput = Partial<
   Pick<
     WorkItem,
-    'title' | 'epicId' | 'status' | 'priority' | 'body' | 'acceptanceCriteria' | 'metadata'
+    | 'title'
+    | 'epicId'
+    | 'status'
+    | 'priority'
+    | 'body'
+    | 'acceptanceCriteria'
+    | 'metadata'
   >
 >;
