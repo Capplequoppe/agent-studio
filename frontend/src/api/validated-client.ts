@@ -1,9 +1,16 @@
-import axios, { type AxiosResponse } from 'axios';
+import axios, { type AxiosResponse, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
 import { env } from '../config/env';
 import { logger } from '../lib/logger';
 import { errorResponseSchema } from './schemas/plan-schemas';
+
+/**
+ * Extended config for retry tracking
+ */
+interface RetryConfig extends InternalAxiosRequestConfig {
+  __retryCount?: number;
+}
 
 /**
  * Validated API client with runtime response validation
@@ -116,16 +123,75 @@ function validateResponse<T>(
   return result.data;
 }
 
+/**
+ * Retry interceptor with exponential backoff
+ * Retries only on 5xx errors and network errors
+ * Does NOT retry on 4xx client errors
+ */
+validatedClient.interceptors.response.use(
+  undefined,
+  async (error: AxiosError) => {
+    const config = error.config as RetryConfig | undefined;
+
+    if (!config) {
+      return Promise.reject(error);
+    }
+
+    // Don't retry on 4xx errors (client errors like 404, 400, 401)
+    const status = error.response?.status;
+    if (status && status >= 400 && status < 500) {
+      return Promise.reject(error);
+    }
+
+    // Initialize retry count
+    config.__retryCount = config.__retryCount || 0;
+
+    // Max 3 retries
+    if (config.__retryCount >= 3) {
+      logger.error('API max retries exceeded', error, {
+        url: config.url,
+        retries: config.__retryCount,
+      });
+      return Promise.reject(error);
+    }
+
+    // Increment retry count
+    config.__retryCount += 1;
+
+    // Exponential backoff: 1s, 2s, 4s
+    const delayMs = 2 ** (config.__retryCount - 1) * 1000;
+
+    logger.warn('API retrying request', {
+      url: config.url,
+      attempt: config.__retryCount,
+      delayMs,
+    });
+
+    // Wait before retrying
+    await new Promise((resolve) => {
+      setTimeout(resolve, delayMs);
+    });
+
+    // Retry request
+    return validatedClient(config);
+  },
+);
+
 // Error interceptor for standardized error handling
 validatedClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Log API errors
-    logger.error('API request failed', error, {
-      url: error.config?.url,
-      method: error.config?.method,
-      status: error.response?.status,
-    });
+    // Log API errors (only if not retrying)
+    const config = error.config as RetryConfig | undefined;
+    const isRetrying = config?.__retryCount && config.__retryCount < 3;
+
+    if (!isRetrying) {
+      logger.error('API request failed', error, {
+        url: error.config?.url,
+        method: error.config?.method,
+        status: error.response?.status,
+      });
+    }
 
     // Try to parse as standard error response
     if (error.response?.data) {

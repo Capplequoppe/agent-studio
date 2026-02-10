@@ -136,10 +136,6 @@ export function toUpdatePlanDto(input: UpdatePlanInput): UpdatePlanRequestDto {
 }
 
 export function toCreateEpicDto(input: CreateEpicInput): CreateEpicRequestDto {
-  if (!input.title) {
-    throw new Error('Epic title is required');
-  }
-
   return {
     title: input.title,
     ...(input.description !== undefined && { description: input.description }),
