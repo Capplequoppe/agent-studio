@@ -1,7 +1,7 @@
 # Task 1.1: TypeScript Types with Anti-Corruption Layer
 
 ## Status
-Not Started
+✅ **COMPLETE** - Completed on 2026-02-09
 
 ## Description
 
@@ -16,15 +16,15 @@ Additionally, implement runtime validation using Zod schemas to catch API contra
 
 ## Acceptance Criteria
 
-- [ ] API DTOs created in `frontend/src/api/types/dtos.ts` (matches backend exactly)
-- [ ] Domain Models created in `frontend/src/api/types/models.ts` (optimized for frontend)
-- [ ] Zod schemas created in `frontend/src/api/schemas/` for runtime validation
-- [ ] Transformation layer created in `frontend/src/api/mappers/` (DTO ↔ Model conversion)
-- [ ] All response types validated with Zod at runtime
-- [ ] TypeScript strict mode enabled (verified in tsconfig.json)
-- [ ] Export all types from barrel file `frontend/src/api/types/index.ts`
-- [ ] No TypeScript errors (`pnpm typecheck`)
-- [ ] Unit tests for transformation layer
+- [x] API DTOs created in `frontend/src/api/types/dtos.ts` (matches backend exactly)
+- [x] Domain Models created in `frontend/src/api/types/models.ts` (optimized for frontend)
+- [x] Zod schemas created in `frontend/src/api/schemas/` for runtime validation
+- [x] Transformation layer created in `frontend/src/api/mappers/` (DTO ↔ Model conversion)
+- [x] All response types validated with Zod at runtime
+- [x] TypeScript strict mode enabled (verified in tsconfig.json)
+- [x] Export all types from barrel file `frontend/src/api/types/index.ts`
+- [x] No TypeScript errors (`pnpm typecheck`)
+- [x] Unit tests for transformation layer (20 tests passing)
 
 ## Implementation Steps
 
