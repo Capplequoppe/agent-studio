@@ -1,90 +1,176 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { z } from 'zod';
-import { get, post, patch, del } from '../validated-client';
-import { planSchema, type Plan } from '../schemas/plan-schemas';
+import { cacheKeys } from '../cache-keys';
+import * as planApi from '../endpoints/plans';
+import { PlanStatus } from '../types';
+import type { Plan, UpdatePlanInput } from '../types';
+import { toast } from '../../lib/toast';
 
 /**
- * Cache keys for plans
- */
-export const plansCacheKeys = {
-  all: ['plans'] as const,
-  detail: (id: string) => ['plans', id] as const,
-};
-
-/**
- * Fetch all plans with response validation
+ * Fetch all plans
  */
 export function usePlans() {
   return useQuery({
-    queryKey: plansCacheKeys.all,
-    queryFn: async () => {
-      return get('/plans', z.array(planSchema));
-    },
+    queryKey: cacheKeys.plans.all,
+    queryFn: planApi.getAllPlans,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
 
 /**
- * Fetch single plan with response validation
+ * Fetch single plan by ID
  */
 export function usePlan(id: string) {
   return useQuery({
-    queryKey: plansCacheKeys.detail(id),
-    queryFn: async () => {
-      return get(`/plans/${id}`, planSchema);
-    },
-    enabled: !!id,
+    queryKey: cacheKeys.plans.detail(id),
+    queryFn: () => planApi.getPlanById(id),
+    enabled: !!id, // Only fetch if ID exists
+    staleTime: 5 * 60 * 1000,
   });
 }
 
 /**
- * Create plan mutation
+ * Create plan with optimistic update
  */
 export function useCreatePlan() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: {
-      title: string;
-      description?: string;
-      status?: 'active' | 'completed' | 'archived';
-    }) => {
-      return post('/plans', data, planSchema);
+    mutationFn: planApi.createPlan,
+
+    onMutate: async (newPlan) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.all });
+
+      // Snapshot previous value for rollback
+      const previousPlans = queryClient.getQueryData<Plan[]>(cacheKeys.plans.all);
+
+      // Optimistically update cache (show new plan immediately)
+      queryClient.setQueryData<Plan[]>(cacheKeys.plans.all, (old = []) => [
+        {
+          ...newPlan,
+          id: 'temp-id', // Temporary ID until server responds
+          status: PlanStatus.Active,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          version: 0,
+        } as Plan,
+        ...old,
+      ]);
+
+      return { previousPlans };
     },
+
+    onError: (_err, _newPlan, context) => {
+      // Rollback on error
+      if (context?.previousPlans) {
+        queryClient.setQueryData(cacheKeys.plans.all, context.previousPlans);
+      }
+
+      // Show error notification
+      toast.error('Failed to create plan. Please try again.');
+    },
+
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: plansCacheKeys.all });
+      // Show success notification
+      toast.success('Plan created successfully');
+    },
+
+    onSettled: () => {
+      // Refetch to sync with server (replace temp-id with real ID)
+      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.all });
     },
   });
 }
 
 /**
- * Update plan mutation
+ * Update plan with optimistic update
  */
-export function useUpdatePlan(id: string) {
+export function useUpdatePlan(planId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: Partial<Plan>) => {
-      return patch(`/plans/${id}`, data, planSchema);
+    mutationFn: (data: UpdatePlanInput) => planApi.updatePlan(planId, data),
+
+    onMutate: async (updatedFields) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.detail(planId) });
+
+      // Snapshot previous value for rollback
+      const previousPlan = queryClient.getQueryData<Plan>(cacheKeys.plans.detail(planId));
+
+      // Optimistically update cache
+      if (previousPlan) {
+        queryClient.setQueryData<Plan>(cacheKeys.plans.detail(planId), {
+          ...previousPlan,
+          ...updatedFields,
+          updatedAt: new Date(),
+        });
+      }
+
+      return { previousPlan };
     },
+
+    onError: (_err, _data, context) => {
+      // Rollback on error
+      if (context?.previousPlan) {
+        queryClient.setQueryData(cacheKeys.plans.detail(planId), context.previousPlan);
+      }
+
+      // Show error notification with rollback message
+      toast.error('Failed to update plan. Changes reverted.');
+    },
+
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: plansCacheKeys.detail(id) });
-      queryClient.invalidateQueries({ queryKey: plansCacheKeys.all });
+      toast.success('Plan updated successfully');
+    },
+
+    onSettled: () => {
+      // Refetch to sync with server
+      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.all });
     },
   });
 }
 
 /**
- * Delete plan mutation
+ * Delete plan
  */
 export function useDeletePlan() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
-      return del(`/plans/${id}`, z.object({ success: z.boolean() }));
+    mutationFn: planApi.deletePlan,
+
+    onMutate: async (planId) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.all });
+
+      // Snapshot previous value
+      const previousPlans = queryClient.getQueryData<Plan[]>(cacheKeys.plans.all);
+
+      // Optimistically remove from cache
+      queryClient.setQueryData<Plan[]>(cacheKeys.plans.all, (old = []) =>
+        old.filter((plan) => plan.id !== planId),
+      );
+
+      return { previousPlans };
     },
+
+    onError: (_err, _planId, context) => {
+      // Rollback on error
+      if (context?.previousPlans) {
+        queryClient.setQueryData(cacheKeys.plans.all, context.previousPlans);
+      }
+
+      toast.error('Failed to delete plan. Changes reverted.');
+    },
+
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: plansCacheKeys.all });
+      toast.success('Plan deleted successfully');
+    },
+
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.all });
     },
   });
 }
