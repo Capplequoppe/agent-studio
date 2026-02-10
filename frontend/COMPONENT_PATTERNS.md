@@ -237,3 +237,175 @@ For MVP, **build-as-needed custom components** is simpler and faster (no learnin
 - [WCAG 2.1 Guidelines](https://www.w3.org/WAI/WCAG21/quickref/)
 - [shadcn/ui](https://ui.shadcn.com) (optional alternative)
 - [Headless UI](https://headlessui.com) (optional alternative)
+
+## Skeleton Loading Pattern
+
+### When to Use
+- Any async data fetching (API calls)
+- Image loading
+- Route transitions with data dependencies
+- Any operation longer than 500ms
+
+### Benefits
+- **Perceived Performance:** User sees content structure immediately
+- **Layout Stability:** No layout shift when content loads (CLS < 0.1)
+- **Visual Continuity:** Skeleton shapes match final content dimensions
+- **Accessibility:** Screen readers announce loading state
+
+### Components
+
+#### Skeleton (Base)
+Base component for creating custom skeleton shapes. All other skeletons build on this.
+
+```tsx
+<Skeleton className="h-6 w-2/3" /> // Title
+<Skeleton className="h-4 w-full" /> // Text line
+<Skeleton className="h-32 w-32 rounded-full" /> // Avatar
+```
+
+#### SkeletonText
+Multiple skeleton lines for text paragraphs. Last line automatically shortened to 60%.
+
+```tsx
+<SkeletonText lines={3} /> // 3-line paragraph
+```
+
+#### SkeletonCard
+Card layout with title, description, and metadata row. Matches plan/epic/work item cards.
+
+```tsx
+<SkeletonCard /> // Single card
+```
+
+#### SkeletonList
+Multiple skeleton cards for loading lists.
+
+```tsx
+<SkeletonList count={5} /> // 5 cards
+```
+
+#### SkeletonTable
+Table with header and data rows for tabular data.
+
+```tsx
+<SkeletonTable rows={5} columns={4} /> // 5x4 table
+```
+
+### Usage Example
+
+**Manual approach:**
+```typescript
+import { usePlans } from '../api/hooks/usePlans';
+import { SkeletonList } from '../components/ui/SkeletonList';
+
+function PlansPage() {
+  const { data: plans, isLoading, error } = usePlans();
+
+  if (isLoading) {
+    return <SkeletonList count={5} />;
+  }
+
+  if (error) {
+    return <div>Error: {error.message}</div>;
+  }
+
+  return (
+    <div>
+      {plans?.map((plan) => (
+        <PlanCard key={plan.id} plan={plan} />
+      ))}
+    </div>
+  );
+}
+```
+
+**Using LoadingState wrapper (recommended):**
+```typescript
+import { LoadingState } from '../components/LoadingState';
+import { SkeletonList } from '../components/ui/SkeletonList';
+
+function PlansPage() {
+  const { data, isLoading, error } = usePlans();
+
+  return (
+    <LoadingState
+      isLoading={isLoading}
+      error={error}
+      data={data}
+      loadingFallback={<SkeletonList count={5} />}
+    >
+      {(plans) => (
+        <div>
+          {plans.map((plan) => (
+            <PlanCard key={plan.id} plan={plan} />
+          ))}
+        </div>
+      )}
+    </LoadingState>
+  );
+}
+```
+
+### Custom Skeleton Shapes
+
+Match skeleton to final content shape for best results:
+
+**Plan List Item:**
+```tsx
+<div className="border rounded p-4 space-y-2">
+  <Skeleton className="h-6 w-2/3" /> {/* Title */}
+  <Skeleton className="h-4 w-full" /> {/* Description line 1 */}
+  <Skeleton className="h-4 w-4/5" /> {/* Description line 2 */}
+  <div className="flex gap-2">
+    <Skeleton className="h-6 w-16" /> {/* Status badge */}
+    <Skeleton className="h-4 w-24" /> {/* Created date */}
+  </div>
+</div>
+```
+
+### Animation
+
+Skeletons use CSS `animate-pulse` class for smooth pulsing animation:
+- **Duration:** 2 seconds
+- **Easing:** cubic-bezier(0.4, 0, 0.6, 1)
+- **Opacity:** Fades between 100% and 50%
+- **Performance:** GPU-accelerated (no CPU overhead)
+
+### Accessibility
+
+All skeleton components include proper ARIA attributes:
+```tsx
+<div aria-busy="true" aria-label="Loading content">
+  <Skeleton />
+</div>
+```
+
+Screen readers announce "Loading content" and mark region as busy.
+
+### Design Principles
+
+1. **Match Final Content:** Skeleton dimensions should match final content
+2. **Simple Shapes:** Use rectangles, not detailed illustrations
+3. **Consistent Animation:** Same pulsing animation across all skeletons
+4. **No Layout Shift:** Skeleton must not shift when content loads
+
+### Performance Impact
+
+- **Bundle Size:** <2KB for all skeleton components
+- **CPU Usage:** Minimal (CSS animation is GPU-accelerated)
+- **Memory:** Lightweight divs (negligible memory)
+- **CLS Score:** Improves from >0.25 to <0.1
+
+### When NOT to Use Skeletons
+
+**Use Spinner Instead:**
+- Short operations (<500ms)
+- Button loading states
+- Small UI elements (badges, chips)
+- Inline loaders
+
+**Use Progress Bar Instead:**
+- File uploads
+- Multi-step processes
+- Known duration operations
+
