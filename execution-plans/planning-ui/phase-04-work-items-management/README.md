@@ -1,6 +1,8 @@
 # Phase 4: Work Items Management
 
-## Status: Not Started
+## Status: In Progress (1/5 tasks complete)
+
+**Last Updated:** 2026-02-10
 
 ## Overview
 
@@ -21,7 +23,7 @@ This phase implements work item management, including listing work items, detail
 
 ## Tasks
 
-1. **01-work-item-list.md** - Work item list with filtering by epic
+1. ✅ **01-work-item-list.md** - Work item list with filtering by epic
 2. **02-work-item-detail.md** - Work item detail modal with **sanitized** markdown rendering (XSS protection)
 3. **03-work-item-form.md** - Create/edit work item form with all fields
 4. **04-status-transitions.md** - UI for status transitions (ready, start, cancel) - **DECISION REQUIRED**
@@ -95,9 +97,9 @@ This phase implements work item management, including listing work items, detail
 
 ## Acceptance Criteria
 
-- [ ] Work item list shows title, status, priority, epic
-- [ ] Filter work items by epic via dropdown
-- [ ] Clicking work item opens detail modal
+- [x] Work item list shows title, status, priority, epic
+- [x] Filter work items by epic via dropdown
+- [x] Clicking work item opens detail modal (handler provided, modal in Task 4.2)
 - [ ] Detail modal displays title, description, body (markdown), acceptance criteria
 - [ ] **Markdown body renders with XSS protection:**
   - [ ] Use `rehype-sanitize` plugin to strip dangerous HTML

@@ -6,6 +6,7 @@ export * from './EpicList';
 export * from './PlanCard';
 export * from './PlanForm';
 export * from './WorkItemCard';
+export * from './WorkItemDetail';
 export * from './WorkItemFilters';
 export * from './WorkItemList';
 export * from './WorkItemRow';

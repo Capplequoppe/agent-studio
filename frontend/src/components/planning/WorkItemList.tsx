@@ -5,6 +5,7 @@ import type { WorkItemPriority, WorkItemStatus } from '../../api/types';
 import { Button } from '../ui/Button';
 import { SkeletonList } from '../ui/SkeletonList';
 import { WorkItemCard } from './WorkItemCard';
+import { WorkItemDetail } from './WorkItemDetail';
 import { WorkItemFilters } from './WorkItemFilters';
 import { WorkItemRow } from './WorkItemRow';
 
@@ -154,8 +155,24 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
   // Handle work item click
   const handleWorkItemClick = (workItemId: string) => {
     setSelectedWorkItemId(workItemId);
-    // Modal will be integrated in Task 4.2
   };
+
+  // Close modal
+  const handleCloseModal = () => {
+    setSelectedWorkItemId(null);
+  };
+
+  // Get selected work item for modal
+  const selectedWorkItem = useMemo(() => {
+    if (!selectedWorkItemId) return null;
+    return workItems?.find((wi) => wi.id === selectedWorkItemId) ?? null;
+  }, [selectedWorkItemId, workItems]);
+
+  // Get epic for selected work item
+  const selectedWorkItemEpic = useMemo(() => {
+    if (!selectedWorkItem?.epicId) return undefined;
+    return epics?.find((e) => e.id === selectedWorkItem.epicId);
+  }, [selectedWorkItem, epics]);
 
   // Reset to page 1 when filters change
   // biome-ignore lint/correctness/useExhaustiveDependencies: setCurrentPage is stable
@@ -570,10 +587,17 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
         </div>
       )}
 
-      {/* Hidden state for modal integration (Task 4.2) */}
-      {selectedWorkItemId && (
-        <div className="hidden">Selected work item: {selectedWorkItemId}</div>
-      )}
+      {/* Work Item Detail Modal */}
+      <WorkItemDetail
+        workItem={selectedWorkItem}
+        {...(selectedWorkItemEpic ? { epic: selectedWorkItemEpic } : {})}
+        isOpen={!!selectedWorkItemId}
+        onClose={handleCloseModal}
+        onEdit={() => {
+          // TODO: Implement edit functionality in Task 4.3
+          console.log('Edit work item:', selectedWorkItemId);
+        }}
+      />
     </div>
   );
 }

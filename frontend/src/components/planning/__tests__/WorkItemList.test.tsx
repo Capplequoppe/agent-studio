@@ -12,10 +12,31 @@ const mockUseEpics = vi.fn();
 
 vi.mock('../../../api/hooks/useWorkItems', () => ({
   useWorkItems: () => mockUseWorkItems(),
+  useUpdateWorkItem: () => ({
+    mutateAsync: vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+    variables: undefined,
+  }),
+  useStartWorkItem: () => ({
+    mutateAsync: vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  }),
+  useDeleteWorkItem: () => ({
+    mutateAsync: vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  }),
 }));
 
 vi.mock('../../../api/hooks/useEpics', () => ({
   useEpics: () => mockUseEpics(),
+}));
+
+// Mock toast
+vi.mock('../../../lib/toast', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 describe('WorkItemList', () => {
