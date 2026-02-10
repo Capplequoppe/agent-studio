@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validatedClient } from '../validated-client';
 
 describe('API Client Retry Logic', () => {
@@ -182,8 +182,13 @@ describe('API Client Retry Logic', () => {
       attemptCount++;
       if (attemptCount < 2) {
         // Simulate network error - axios-mock-adapter expects this format
-        // biome-ignore lint: Type assertion needed for mock adapter
-        return [undefined, undefined, undefined, undefined, new Error('Network Error')] as any;
+        return [
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          new Error('Network Error'),
+        ] as any;
       }
       return [200, []];
     });
