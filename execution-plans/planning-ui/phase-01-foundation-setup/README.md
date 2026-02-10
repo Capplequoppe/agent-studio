@@ -1,6 +1,6 @@
 # Phase 1: Foundation & Setup (REVISED)
 
-## Status: In Progress (Tasks 1.1-1.2 Complete ✅)
+## Status: In Progress (Tasks 1.1-1.3 Complete ✅)
 
 ## Overview
 
@@ -32,7 +32,7 @@ This phase establishes a comprehensive foundation for the Planning UI with TypeS
 
 1. **01-anti-corruption-layer.md** ✅ **COMPLETE** - TypeScript types with Zod schemas, DTOs, Domain Models, and transformation layer (REVISED from 01-typescript-types.md)
 2. **02-api-client.md** ✅ **COMPLETE** - API client with environment variables, versioning (/api/v1/), response validation, retry logic (REVISED)
-3. **03-react-query-hooks.md** - React Query hooks with hierarchical cache keys, optimistic updates, rollback UX (REVISED)
+3. **03-react-query-hooks.md** ✅ **COMPLETE** - React Query hooks with hierarchical cache keys, optimistic updates, rollback UX (REVISED)
 4. **04-routing-structure.md** - Routing with 404 handling, error boundaries per route, UUID validation (REVISED)
 5. **05-base-components.md** - Component patterns with build-as-needed philosophy, utility functions (SIMPLIFIED)
 6. **06-typescript-strict-mode.md** - TypeScript strict mode configuration with comprehensive compiler options (NEW)
@@ -68,10 +68,10 @@ This phase establishes a comprehensive foundation for the Planning UI with TypeS
 - [ ] API client retries on 5xx errors with exponential backoff
 
 ### React Query
-- [ ] Hierarchical cache keys respect aggregate boundaries
-- [ ] Optimistic updates implemented for all mutations
-- [ ] Rollback UX with toast notifications on error
-- [ ] Cache invalidation strategy documented
+- [x] Hierarchical cache keys respect aggregate boundaries
+- [x] Optimistic updates implemented for all mutations
+- [x] Rollback UX with toast notifications on error
+- [x] Cache invalidation strategy documented
 
 ### Routing & Error Handling
 - [ ] Routes defined for `/plans`, `/plans/:id/*` with nested tabs
