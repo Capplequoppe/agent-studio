@@ -15,6 +15,62 @@ vi.mock('../../../api/hooks/useDependencies');
 vi.mock('../../../api/hooks/useEpics');
 vi.mock('../../../api/hooks/useWorkItems');
 
+// Mock WorkItemDetail component
+vi.mock('../../../components/planning/WorkItemDetail', () => ({
+  WorkItemDetail: ({
+    workItem,
+    epic,
+    isOpen,
+    onClose,
+    planId,
+    availableEpics,
+    onNavigateToWorkItem,
+  }: {
+    workItem: WorkItem | null;
+    epic?: Epic;
+    isOpen: boolean;
+    onClose: () => void;
+    planId: string;
+    availableEpics: Epic[];
+    onNavigateToWorkItem?: (workItemId: string) => void;
+  }) => (
+    <div data-testid="work-item-detail">
+      {isOpen && workItem && (
+        <div>
+          <h2>{workItem.title}</h2>
+          <div data-testid="work-item-detail-content">
+            <div>Status: {workItem.status}</div>
+            <div>Priority: {workItem.priority}</div>
+            {workItem.body && <div>Description: {workItem.body}</div>}
+            {workItem.acceptanceCriteria.length > 0 && (
+              <div>
+                <div>Acceptance Criteria</div>
+                {workItem.acceptanceCriteria.map((criterion) => (
+                  <div key={criterion}>{criterion}</div>
+                ))}
+              </div>
+            )}
+            {epic && <div>Epic: {epic.title}</div>}
+            <div>Plan ID: {planId}</div>
+            <div>Available Epics: {availableEpics.length}</div>
+            <button type="button" onClick={onClose}>
+              Close modal
+            </button>
+            {onNavigateToWorkItem && (
+              <button
+                type="button"
+                onClick={() => onNavigateToWorkItem('other-wi')}
+              >
+                Navigate to other work item
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  ),
+}));
+
 describe('DependenciesTab', () => {
   const mockEpics: Epic[] = [
     {
@@ -209,13 +265,14 @@ describe('DependenciesTab', () => {
 
     await user.click(firstDataRow);
 
-    // Modal should open with work item details
+    // Modal should open with work item details via WorkItemDetail component
     await waitFor(() => {
-      // Modal title should be work item title
-      expect(screen.getAllByText('Setup Database')[0]).toBeInTheDocument();
-      // Modal should show status heading (there are multiple "Status" texts on page)
-      const statusHeadings = screen.getAllByText('Status');
-      expect(statusHeadings.length).toBeGreaterThan(1); // Table header + modal heading
+      const workItemDetail = screen.getByTestId('work-item-detail');
+      expect(workItemDetail).toBeInTheDocument();
+      // Verify the modal content is rendered
+      expect(
+        screen.getByTestId('work-item-detail-content'),
+      ).toBeInTheDocument();
     });
   });
 
@@ -229,7 +286,9 @@ describe('DependenciesTab', () => {
     await user.click(workItemButton);
 
     await waitFor(() => {
-      expect(screen.getByText('Configure database schema')).toBeInTheDocument();
+      expect(
+        screen.getByText('Description: Configure database schema'),
+      ).toBeInTheDocument();
     });
   });
 
@@ -260,16 +319,20 @@ describe('DependenciesTab', () => {
     await user.click(workItemButton);
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Close modal')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Close modal' }),
+      ).toBeInTheDocument();
     });
 
     // Close modal
-    const closeButton = screen.getByLabelText('Close modal');
+    const closeButton = screen.getByRole('button', { name: 'Close modal' });
     await user.click(closeButton);
 
     await waitFor(() => {
-      // Acceptance Criteria should no longer be visible
-      expect(screen.queryByText('Acceptance Criteria')).not.toBeInTheDocument();
+      // Work item detail content should no longer be visible
+      expect(
+        screen.queryByTestId('work-item-detail-content'),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -337,9 +400,9 @@ describe('DependenciesTab', () => {
     expect(screen.queryByText('Missing Work Item')).not.toBeInTheDocument();
   });
 
-  it('displays timestamps in work item modal', async () => {
+  it('passes correct props to WorkItemDetail', async () => {
     const user = userEvent.setup();
-    renderWithRouter();
+    renderWithRouter('plan-123');
 
     const workItemButton = screen.getByRole('button', {
       name: 'Setup Database',
@@ -347,8 +410,12 @@ describe('DependenciesTab', () => {
     await user.click(workItemButton);
 
     await waitFor(() => {
-      expect(screen.getByText(/Created:/)).toBeInTheDocument();
-      expect(screen.getByText(/Updated:/)).toBeInTheDocument();
+      const content = screen.getByTestId('work-item-detail-content');
+      expect(content).toBeInTheDocument();
+      // Verify all props are passed correctly
+      expect(screen.getByText('Plan ID: plan-123')).toBeInTheDocument();
+      expect(screen.getByText('Available Epics: 1')).toBeInTheDocument();
+      expect(screen.getByText('Epic: Foundation Setup')).toBeInTheDocument();
     });
   });
 
@@ -401,6 +468,76 @@ describe('DependenciesTab', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('Description')).not.toBeInTheDocument();
+    });
+  });
+
+  it('passes onNavigateToWorkItem callback to WorkItemDetail', async () => {
+    const user = userEvent.setup();
+    renderWithRouter();
+
+    // Open first work item modal
+    const workItemButton = screen.getByRole('button', {
+      name: 'Setup Database',
+    });
+    await user.click(workItemButton);
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('work-item-detail-content'),
+      ).toBeInTheDocument();
+    });
+
+    // Click navigate button (would navigate to blocker in real implementation)
+    const navigateButton = screen.getByRole('button', {
+      name: 'Navigate to other work item',
+    });
+    await user.click(navigateButton);
+
+    // Verify modal updates (in mock, it navigates to 'other-wi')
+    await waitFor(() => {
+      // The modal should still be open but content might change
+      expect(screen.getByTestId('work-item-detail')).toBeInTheDocument();
+    });
+  });
+
+  it('displays epic information in WorkItemDetail when work item has an epic', async () => {
+    const user = userEvent.setup();
+    renderWithRouter();
+
+    const workItemButton = screen.getByRole('button', {
+      name: 'Setup Database',
+    });
+    await user.click(workItemButton);
+
+    await waitFor(() => {
+      expect(screen.getByText('Epic: Foundation Setup')).toBeInTheDocument();
+    });
+  });
+
+  it('does not pass epic prop when work item has no epic', async () => {
+    const { epicId, ...workItemBase } = mockWorkItems[0] as WorkItem;
+    const workItemWithoutEpic: WorkItem = workItemBase;
+
+    vi.spyOn(useWorkItemsModule, 'useWorkItems').mockReturnValue({
+      data: [workItemWithoutEpic],
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never);
+
+    const user = userEvent.setup();
+    renderWithRouter();
+
+    const workItemButton = screen.getByRole('button', {
+      name: 'Setup Database',
+    });
+    await user.click(workItemButton);
+
+    await waitFor(() => {
+      const content = screen.getByTestId('work-item-detail-content');
+      expect(content).toBeInTheDocument();
+      // Epic should not be shown
+      expect(screen.queryByText(/Epic:/)).not.toBeInTheDocument();
     });
   });
 });

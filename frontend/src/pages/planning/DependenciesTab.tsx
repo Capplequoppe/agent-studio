@@ -9,7 +9,7 @@ import { AddDependencyModal } from '../../components/planning/AddDependencyModal
 import type { DependencyGraphNode } from '../../components/planning/DependencyTableView';
 import { DependencyTableView } from '../../components/planning/DependencyTableView';
 import { RemoveDependencyModal } from '../../components/planning/RemoveDependencyModal';
-import { Modal } from '../../components/ui/Modal';
+import { WorkItemDetail } from '../../components/planning/WorkItemDetail';
 
 /**
  * DependenciesTab - Main page for dependency visualization
@@ -96,12 +96,16 @@ export function DependenciesTab() {
       .filter((node): node is DependencyGraphNode => node !== null) ?? [];
 
   /**
-   * Get selected work item details
+   * Get selected work item details and its epic
    */
   const selectedWorkItem =
     selectedWorkItemId !== null
       ? workItems.find((wi) => wi.id === selectedWorkItemId)
       : undefined;
+
+  const selectedEpic = selectedWorkItem
+    ? epics.find((e) => e.id === selectedWorkItem.epicId)
+    : undefined;
 
   /**
    * Handle work item click
@@ -165,59 +169,15 @@ export function DependenciesTab() {
       />
 
       {/* Work Item Detail Modal */}
-      {selectedWorkItem && (
-        <Modal
-          isOpen={true}
-          onClose={handleCloseWorkItemModal}
-          title={selectedWorkItem.title}
-          size="lg"
-        >
-          <div className="space-y-4">
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-1">Status</h3>
-              <p className="text-gray-900">{selectedWorkItem.status}</p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-1">
-                Priority
-              </h3>
-              <p className="text-gray-900">{selectedWorkItem.priority}</p>
-            </div>
-
-            {selectedWorkItem.body && (
-              <div>
-                <h3 className="text-sm font-medium text-gray-700 mb-1">
-                  Description
-                </h3>
-                <p className="text-gray-900 whitespace-pre-wrap">
-                  {selectedWorkItem.body}
-                </p>
-              </div>
-            )}
-
-            {selectedWorkItem.acceptanceCriteria.length > 0 && (
-              <div>
-                <h3 className="text-sm font-medium text-gray-700 mb-2">
-                  Acceptance Criteria
-                </h3>
-                <ul className="list-disc list-inside space-y-1">
-                  {selectedWorkItem.acceptanceCriteria.map((criterion, idx) => (
-                    <li key={idx} className="text-gray-900">
-                      {criterion}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="text-xs text-gray-500 border-t pt-4">
-              <p>Created: {selectedWorkItem.createdAt.toLocaleString()}</p>
-              <p>Updated: {selectedWorkItem.updatedAt.toLocaleString()}</p>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <WorkItemDetail
+        workItem={selectedWorkItem ?? null}
+        {...(selectedEpic ? { epic: selectedEpic } : {})}
+        isOpen={!!selectedWorkItemId}
+        onClose={handleCloseWorkItemModal}
+        planId={planId ?? ''}
+        availableEpics={epics}
+        onNavigateToWorkItem={handleWorkItemClick}
+      />
 
       {/* Add Dependency Modal */}
       <AddDependencyModal
