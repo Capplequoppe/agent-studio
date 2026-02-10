@@ -162,6 +162,13 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
     setSelectedWorkItemId(null);
   };
 
+  // Handle create work item
+  const handleCreateWorkItem = () => {
+    if (onCreateWorkItem) {
+      onCreateWorkItem();
+    }
+  };
+
   // Get selected work item for modal
   const selectedWorkItem = useMemo(() => {
     if (!selectedWorkItemId) return null;
@@ -203,9 +210,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
       <div>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-2xl font-bold text-gray-900">Work Items</h2>
-          {onCreateWorkItem && (
-            <Button onClick={onCreateWorkItem}>Create Work Item</Button>
-          )}
+          <Button onClick={handleCreateWorkItem}>Create Work Item</Button>
         </div>
         <div className="bg-white border border-gray-200 rounded-lg p-8 text-center">
           <svg
@@ -228,11 +233,9 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
           <p className="mt-1 text-sm text-gray-500">
             Get started by creating your first work item.
           </p>
-          {onCreateWorkItem && (
-            <div className="mt-6">
-              <Button onClick={onCreateWorkItem}>Create Work Item</Button>
-            </div>
-          )}
+          <div className="mt-6">
+            <Button onClick={handleCreateWorkItem}>Create Work Item</Button>
+          </div>
         </div>
       </div>
     );
@@ -285,9 +288,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
                 />
               </svg>
             </Button>
-            {onCreateWorkItem && (
-              <Button onClick={onCreateWorkItem}>Create Work Item</Button>
-            )}
+            <Button onClick={handleCreateWorkItem}>Create Work Item</Button>
           </div>
         </div>
 
@@ -377,9 +378,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
               </svg>
             </Button>
           </div>
-          {onCreateWorkItem && (
-            <Button onClick={onCreateWorkItem}>Create Work Item</Button>
-          )}
+          <Button onClick={handleCreateWorkItem}>Create Work Item</Button>
         </div>
       </div>
 
@@ -593,10 +592,8 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
         {...(selectedWorkItemEpic ? { epic: selectedWorkItemEpic } : {})}
         isOpen={!!selectedWorkItemId}
         onClose={handleCloseModal}
-        onEdit={() => {
-          // TODO: Implement edit functionality in Task 4.3
-          console.log('Edit work item:', selectedWorkItemId);
-        }}
+        planId={planId}
+        availableEpics={epics ?? []}
       />
     </div>
   );

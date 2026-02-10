@@ -8,6 +8,10 @@ import { WorkItemDetail } from '../WorkItemDetail';
 
 // Mock the hooks
 vi.mock('../../../api/hooks/useWorkItems', () => ({
+  useCreateWorkItem: () => ({
+    mutateAsync: vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  }),
   useUpdateWorkItem: () => ({
     mutateAsync: vi.fn().mockResolvedValue(undefined),
     isPending: false,
@@ -84,6 +88,8 @@ describe('WorkItemDetail', () => {
           epic={mockEpic}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -101,6 +107,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -115,6 +123,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -143,6 +153,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -161,6 +173,8 @@ describe('WorkItemDetail', () => {
           workItem={workItemWithoutMetadata}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -173,6 +187,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -196,6 +212,8 @@ describe('WorkItemDetail', () => {
           workItem={xssWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -216,6 +234,8 @@ describe('WorkItemDetail', () => {
           workItem={xssWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -235,6 +255,8 @@ describe('WorkItemDetail', () => {
           workItem={xssWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -256,6 +278,8 @@ describe('WorkItemDetail', () => {
           workItem={xssWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -280,6 +304,8 @@ describe('WorkItemDetail', () => {
           workItem={inProgressWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -298,6 +324,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -315,6 +343,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -340,6 +370,8 @@ describe('WorkItemDetail', () => {
           workItem={inProgressWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -359,6 +391,8 @@ describe('WorkItemDetail', () => {
           workItem={blockedWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -367,14 +401,13 @@ describe('WorkItemDetail', () => {
     });
 
     it('should show Edit and Delete buttons', () => {
-      const onEdit = vi.fn();
-
       renderWithClient(
         <WorkItemDetail
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
-          onEdit={onEdit}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -384,23 +417,26 @@ describe('WorkItemDetail', () => {
       ).toBeInTheDocument();
     });
 
-    it('should call onEdit when Edit button is clicked', async () => {
+    it('should switch to edit mode when Edit button is clicked', async () => {
       const user = userEvent.setup();
-      const onEdit = vi.fn();
 
       renderWithClient(
         <WorkItemDetail
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
-          onEdit={onEdit}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
       const editButton = screen.getByRole('button', { name: /edit/i });
       await user.click(editButton);
 
-      expect(onEdit).toHaveBeenCalledTimes(1);
+      // Edit form should be visible
+      await waitFor(() => {
+        expect(screen.getByText('Edit Work Item')).toBeInTheDocument();
+      });
     });
 
     it('should show delete confirmation modal when Delete button is clicked', async () => {
@@ -411,6 +447,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -434,6 +472,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -468,6 +508,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={onClose}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -486,6 +528,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={onClose}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -500,7 +544,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
-          onEdit={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -515,6 +560,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -534,6 +581,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -548,7 +597,13 @@ describe('WorkItemDetail', () => {
   describe('Edge Cases', () => {
     it('should not render when workItem is null', () => {
       const { container } = renderWithClient(
-        <WorkItemDetail workItem={null} isOpen={true} onClose={vi.fn()} />,
+        <WorkItemDetail
+          workItem={null}
+          isOpen={true}
+          onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
+        />,
       );
 
       expect(container.firstChild).toBeNull();
@@ -560,6 +615,8 @@ describe('WorkItemDetail', () => {
           workItem={mockWorkItem}
           isOpen={false}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -577,6 +634,8 @@ describe('WorkItemDetail', () => {
           workItem={workItemWithoutEpic as WorkItem}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -600,6 +659,8 @@ describe('WorkItemDetail', () => {
           workItem={workItemWithoutCriteria}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 
@@ -620,6 +681,8 @@ describe('WorkItemDetail', () => {
           workItem={workItemWithComplexMetadata}
           isOpen={true}
           onClose={vi.fn()}
+          planId="plan-1"
+          availableEpics={[]}
         />,
       );
 

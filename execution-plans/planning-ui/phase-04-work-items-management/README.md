@@ -1,6 +1,6 @@
 # Phase 4: Work Items Management
 
-## Status: In Progress (1/5 tasks complete)
+## Status: In Progress (2/5 tasks complete)
 
 **Last Updated:** 2026-02-10
 
@@ -24,7 +24,7 @@ This phase implements work item management, including listing work items, detail
 ## Tasks
 
 1. ✅ **01-work-item-list.md** - Work item list with filtering by epic
-2. **02-work-item-detail.md** - Work item detail modal with **sanitized** markdown rendering (XSS protection)
+2. ✅ **02-work-item-detail.md** - Work item detail modal with **sanitized** markdown rendering (XSS protection)
 3. **03-work-item-form.md** - Create/edit work item form with all fields
 4. **04-status-transitions.md** - UI for status transitions (ready, start, cancel) - **DECISION REQUIRED**
 5. **05-priority-badges.md** - Visual priority and status badges
@@ -99,29 +99,29 @@ This phase implements work item management, including listing work items, detail
 
 - [x] Work item list shows title, status, priority, epic
 - [x] Filter work items by epic via dropdown
-- [x] Clicking work item opens detail modal (handler provided, modal in Task 4.2)
-- [ ] Detail modal displays title, description, body (markdown), acceptance criteria
-- [ ] **Markdown body renders with XSS protection:**
-  - [ ] Use `rehype-sanitize` plugin to strip dangerous HTML
-  - [ ] Memoize markdown rendering with `useMemo` to prevent memory leaks
-  - [ ] Block `<script>`, `<iframe>`, `<object>`, `<embed>` tags
-  - [ ] Syntax highlighting for code blocks
-  - [ ] Proper formatting for headings, lists, links
+- [x] Clicking work item opens detail modal
+- [x] Detail modal displays title, description, body (markdown), acceptance criteria
+- [x] **Markdown body renders with XSS protection:**
+  - [x] Use `rehype-sanitize` plugin to strip dangerous HTML
+  - [x] Memoize markdown rendering with `useMemo` to prevent memory leaks
+  - [x] Block `<script>`, `<iframe>`, `<object>`, `<embed>` tags
+  - [x] Syntax highlighting for code blocks
+  - [x] Proper formatting for headings, lists, links
 - [ ] Create work item form requires title, description, priority, epic
 - [ ] Body field supports markdown input with preview
 - [ ] Edit work item pre-fills all fields including body and metadata
-- [ ] "Mark Ready" button transitions draft → ready
-- [ ] **"Start" button handling:**
+- [x] "Mark Ready" button transitions draft → ready
+- [x] **"Start" button handling:**
   - [x] ✅ DECISION: Option A - Disabled with tooltip explaining Task integration coming soon
-  - [ ] Button is visible but disabled (opacity: 0.5, cursor: not-allowed)
-  - [ ] Tooltip shows: "Task integration coming soon. For now, use Edit to change status to 'In Progress' manually."
-  - [ ] Users can still change status via Edit form dropdown
-- [ ] "Cancel" button transitions any status → cancelled
-- [ ] Status badge color-coded (draft=gray, ready=blue, in_progress=yellow, completed=green, etc.)
-- [ ] Priority badge color-coded (low=gray, medium=blue, high=orange, critical=red)
-- [ ] Delete work item confirms and removes (only if not started)
-- [ ] Optimistic updates for all mutations
-- [ ] Mobile responsive detail modal (full screen on mobile)
+  - [x] Button is visible but disabled (opacity: 0.5, cursor: not-allowed)
+  - [x] Tooltip shows: "Task integration coming soon. For now, use Edit to change status to 'In Progress' manually."
+  - [ ] Users can still change status via Edit form dropdown (Task 4.3)
+- [x] "Cancel" button transitions any status → cancelled
+- [x] Status badge color-coded (draft=gray, ready=blue, in_progress=yellow, completed=green, etc.)
+- [x] Priority badge color-coded (low=gray, medium=blue, high=orange, critical=red)
+- [x] Delete work item confirms and removes
+- [x] Optimistic updates for all mutations
+- [x] Mobile responsive detail modal (full screen on mobile)
 
 ## Verification
 
