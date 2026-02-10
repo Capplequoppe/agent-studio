@@ -220,13 +220,13 @@ export function PlanDetailPage() {
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Link
+              to={`/plans/${plan.id}/edit`}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
               aria-label="Edit plan"
             >
               Edit
-            </button>
+            </Link>
             <button
               type="button"
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"

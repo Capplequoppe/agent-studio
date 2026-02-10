@@ -50,6 +50,11 @@ const SessionDetailsPage = lazy(() =>
 const PlansPage = lazy(() =>
   import('./pages/planning/PlansPage').then((m) => ({ default: m.PlansPage })),
 );
+const PlanFormPage = lazy(() =>
+  import('./pages/planning/PlanFormPage').then((m) => ({
+    default: m.PlanFormPage,
+  })),
+);
 const PlanDetailPage = lazy(() =>
   import('./pages/planning/PlanDetailPage').then((m) => ({
     default: m.PlanDetailPage,
@@ -98,6 +103,16 @@ function App() {
           <Route
             path="/plans"
             element={<PlansPage />}
+            errorElement={<RouteErrorBoundary />}
+          />
+          <Route
+            path="/plans/new"
+            element={<PlanFormPage />}
+            errorElement={<RouteErrorBoundary />}
+          />
+          <Route
+            path="/plans/:id/edit"
+            element={<PlanFormPage />}
             errorElement={<RouteErrorBoundary />}
           />
           <Route
