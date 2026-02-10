@@ -102,8 +102,13 @@ export function WorkItemDetail({
   };
 
   const handleCancel = async () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to cancel this work item? This will stop all progress.',
+    );
+    if (!confirmed) return;
+
     try {
-      await updateMutation.mutateAsync({ status: WorkItemStatus.Failed });
+      await updateMutation.mutateAsync({ status: WorkItemStatus.Cancelled });
     } catch (error) {
       console.error('Failed to cancel work item:', error);
     }
