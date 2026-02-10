@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { WorkItem } from '../../api/types';
 import { WorkItemStatus } from '../../api/types';
 import { KanbanCard } from './KanbanCard';
@@ -6,6 +7,18 @@ export interface KanbanColumnProps {
   status: WorkItemStatus;
   workItems: WorkItem[];
   onCardClick: (workItemId: string) => void;
+  // Drag-and-drop props (optional, for desktop/tablet)
+  isDraggingOver?: boolean;
+  droppableRef?: React.Ref<HTMLDivElement>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  droppableProps?: any; // DroppableProvidedProps from @hello-pangea/dnd
+  placeholder?: ReactNode;
+  // Mobile props (optional, for mobile)
+  isMobile?: boolean;
+  onStatusChange?: (workItemId: string, newStatus: WorkItemStatus) => void;
+  disabled?: boolean;
+  // Render prop for custom card rendering (for drag-and-drop integration)
+  renderCard?: (workItem: WorkItem, index: number) => ReactNode;
 }
 
 // Status configuration for column styling and labels
@@ -64,7 +77,19 @@ const STATUS_CONFIG: Record<WorkItemStatus, StatusConfig> = {
 /**
  * Kanban Column Component
  *
- * Displays a single status column in the kanban board with:
+ * Displays a single status column in the kanban board with two modes:
+ *
+ * **Desktop/Tablet mode (drag-and-drop):**
+ * - Droppable area for draggable cards
+ * - Highlights column when dragging over
+ * - Shows placeholder during drag
+ * - Accepts droppable ref and props from DnD library
+ *
+ * **Mobile mode:**
+ * - Static column with status transition buttons on cards
+ * - No drop zone highlighting
+ *
+ * Features:
  * - Status name header
  * - Work item count badge
  * - Color-coded styling based on status
@@ -80,7 +105,7 @@ const STATUS_CONFIG: Record<WorkItemStatus, StatusConfig> = {
  * Follows Clean Architecture:
  * - Pure presentation component
  * - Receives work items as props (no direct API calls)
- * - Delegates card rendering to KanbanCard component
+ * - Delegates card rendering to KanbanCard or custom renderCard
  *
  * Follows Clean Code:
  * - Descriptive prop names and component structure
@@ -89,15 +114,28 @@ const STATUS_CONFIG: Record<WorkItemStatus, StatusConfig> = {
  *
  * Follows SOLID:
  * - SRP: Column only renders items for its status
- * - OCP: New status types can be added via configuration
+ * - OCP: Extensible via renderCard prop for custom rendering
  * - DIP: Depends on WorkItem interface
  */
 export function KanbanColumn({
   status,
   workItems,
   onCardClick,
+  isDraggingOver = false,
+  droppableRef,
+  droppableProps,
+  placeholder,
+  isMobile = false,
+  onStatusChange,
+  disabled = false,
+  renderCard,
 }: KanbanColumnProps) {
   const config = STATUS_CONFIG[status];
+
+  // Column body background highlights when dragging over
+  const columnBodyStyles = isDraggingOver
+    ? `flex-1 overflow-y-auto bg-${config.backgroundColor.replace('bg-', '')} border-l border-r border-b border-gray-200 rounded-b-lg p-3`
+    : 'flex-1 overflow-y-auto bg-white border-l border-r border-b border-gray-200 rounded-b-lg p-3';
 
   return (
     <div className="w-72 flex flex-col flex-shrink-0 h-full">
@@ -118,8 +156,8 @@ export function KanbanColumn({
         </div>
       </div>
 
-      {/* Column Body - Scrollable */}
-      <div className="flex-1 overflow-y-auto bg-white border-l border-r border-b border-gray-200 rounded-b-lg p-3">
+      {/* Column Body - Scrollable, Droppable area */}
+      <div ref={droppableRef} {...droppableProps} className={columnBodyStyles}>
         {workItems.length === 0 ? (
           // Empty state
           <div className="flex items-center justify-center h-32 text-gray-500 text-sm">
@@ -134,15 +172,24 @@ export function KanbanColumn({
         ) : (
           // Work items list
           <div className="space-y-3">
-            {workItems.map((workItem) => (
-              <KanbanCard
-                key={workItem.id}
-                workItem={workItem}
-                onClick={() => onCardClick(workItem.id)}
-              />
-            ))}
+            {renderCard
+              ? // Custom rendering (for drag-and-drop)
+                workItems.map((workItem, index) => renderCard(workItem, index))
+              : // Default rendering (mobile mode)
+                workItems.map((workItem) => (
+                  <KanbanCard
+                    key={workItem.id}
+                    workItem={workItem}
+                    onClick={() => onCardClick(workItem.id)}
+                    isMobile={isMobile}
+                    {...(onStatusChange && { onStatusChange })}
+                    disabled={disabled}
+                  />
+                ))}
           </div>
         )}
+        {/* Placeholder for drag-and-drop (shows drop position) */}
+        {placeholder}
       </div>
     </div>
   );
