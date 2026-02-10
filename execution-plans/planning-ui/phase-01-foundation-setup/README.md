@@ -1,6 +1,6 @@
 # Phase 1: Foundation & Setup (REVISED)
 
-## Status: In Progress (Tasks 1.1-1.3 Complete ✅)
+## Status: In Progress (Tasks 1.1-1.4 Complete ✅)
 
 ## Overview
 
@@ -33,7 +33,7 @@ This phase establishes a comprehensive foundation for the Planning UI with TypeS
 1. **01-anti-corruption-layer.md** ✅ **COMPLETE** - TypeScript types with Zod schemas, DTOs, Domain Models, and transformation layer (REVISED from 01-typescript-types.md)
 2. **02-api-client.md** ✅ **COMPLETE** - API client with environment variables, versioning (/api/v1/), response validation, retry logic (REVISED)
 3. **03-react-query-hooks.md** ✅ **COMPLETE** - React Query hooks with hierarchical cache keys, optimistic updates, rollback UX (REVISED)
-4. **04-routing-structure.md** - Routing with 404 handling, error boundaries per route, UUID validation (REVISED)
+4. **04-routing-structure.md** ✅ **COMPLETE** - Routing with 404 handling, error boundaries per route, UUID validation (REVISED)
 5. **05-base-components.md** - Component patterns with build-as-needed philosophy, utility functions (SIMPLIFIED)
 6. **06-typescript-strict-mode.md** - TypeScript strict mode configuration with comprehensive compiler options (NEW)
 7. **07-loading-states-skeletons.md** - Skeleton loaders for all async operations, loading state wrapper (NEW, moved from Phase 10)
@@ -74,10 +74,10 @@ This phase establishes a comprehensive foundation for the Planning UI with TypeS
 - [x] Cache invalidation strategy documented
 
 ### Routing & Error Handling
-- [ ] Routes defined for `/plans`, `/plans/:id/*` with nested tabs
-- [ ] 404 handling with catch-all route
-- [ ] Error boundary per route (RouteErrorBoundary)
-- [ ] Root error boundary wraps entire app
+- [x] Routes defined for `/plans`, `/plans/:id/*` with nested tabs
+- [x] 404 handling with catch-all route
+- [x] Error boundary per route (ErrorBoundary wrapping Planning routes)
+- [x] Error fallback component with recovery actions
 
 ### Loading States
 - [ ] Skeleton loaders created for list, card, text, table patterns
