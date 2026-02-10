@@ -1,7 +1,8 @@
 import type { DropResult } from '@hello-pangea/dnd';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
+import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useEpics } from '../../api/hooks/useEpics';
 import { useWorkItems } from '../../api/hooks/useWorkItems';
 import type { WorkItem } from '../../api/types';
@@ -9,6 +10,8 @@ import { WorkItemStatus } from '../../api/types';
 import { KanbanCard } from '../../components/planning/KanbanCard';
 import { KanbanColumn } from '../../components/planning/KanbanColumn';
 import { WorkItemDetail } from '../../components/planning/WorkItemDetail';
+import type { SelectOption } from '../../components/ui/Select';
+import { Select } from '../../components/ui/Select';
 import { SkeletonCard } from '../../components/ui/SkeletonCard';
 import { useKanbanStatusUpdate } from '../../hooks/useKanbanStatusUpdate';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -72,6 +75,7 @@ const STATUS_ORDER: WorkItemStatus[] = [
  */
 export function KanbanBoardPage() {
   const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(
     null,
   );
@@ -81,6 +85,9 @@ export function KanbanBoardPage() {
 
   // Detect mobile viewport
   const isMobile = useMediaQuery('(max-width: 767px)');
+
+  // Get epic filter from URL params
+  const epicFilter = searchParams.get('epic') ?? 'all';
 
   // Fetch work items and epics for this plan
   const { data: workItems, isLoading, isError, error } = useWorkItems(planId);
@@ -101,10 +108,45 @@ export function KanbanBoardPage() {
     return epics.find((e) => e.id === selectedWorkItem.epicId);
   }, [selectedWorkItem, epics]);
 
-  // Group work items by status
+  // Filter work items by epic if filter is active
+  const filteredWorkItems = useMemo(() => {
+    if (epicFilter === 'all' || !workItems) return workItems ?? [];
+    return workItems.filter((wi) => wi.epicId === epicFilter);
+  }, [workItems, epicFilter]);
+
+  // Find filtered epic title for empty state messages
+  const filteredEpicTitle = useMemo(() => {
+    if (epicFilter === 'all' || !epics) return undefined;
+    return epics.find((e) => e.id === epicFilter)?.title;
+  }, [epicFilter, epics]);
+
+  // Build epic filter options with work item counts
+  const epicFilterOptions: SelectOption[] = useMemo(() => {
+    if (!epics || !workItems) {
+      return [{ value: 'all', label: 'All Epics' }];
+    }
+
+    const allOption: SelectOption = {
+      value: 'all',
+      label: `All Epics (${workItems.length})`,
+    };
+
+    const epicOptions: SelectOption[] = epics.map((epic) => {
+      const count = workItems.filter((wi) => wi.epicId === epic.id).length;
+      return {
+        value: epic.id,
+        label: `${epic.title} (${count})`,
+      };
+    });
+
+    return [allOption, ...epicOptions];
+  }, [epics, workItems]);
+
+  // Group filtered work items by status
   const workItemsByStatus = STATUS_ORDER.reduce(
     (acc, status) => {
-      acc[status] = workItems?.filter((item) => item.status === status) ?? [];
+      acc[status] =
+        filteredWorkItems.filter((item) => item.status === status) ?? [];
       return acc;
     },
     {} as Record<WorkItemStatus, WorkItem[]>,
@@ -151,6 +193,22 @@ export function KanbanBoardPage() {
 
   const handleCloseModal = () => {
     setSelectedWorkItemId(null);
+  };
+
+  // Handle epic filter change
+  const handleEpicFilterChange = (newEpicId: string) => {
+    if (newEpicId === 'all') {
+      searchParams.delete('epic');
+    } else {
+      searchParams.set('epic', newEpicId);
+    }
+    setSearchParams(searchParams);
+  };
+
+  // Handle clear filter
+  const handleClearFilter = () => {
+    searchParams.delete('epic');
+    setSearchParams(searchParams);
   };
 
   // Error state - let error boundary handle it
@@ -201,6 +259,27 @@ export function KanbanBoardPage() {
           </p>
         </div>
 
+        {/* Toolbar with Epic Filter */}
+        <div className="mb-4 flex items-center gap-3">
+          <Select
+            value={epicFilter}
+            onChange={handleEpicFilterChange}
+            options={epicFilterOptions}
+            aria-label="Filter by epic"
+            className="flex-1"
+          />
+          {epicFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={handleClearFilter}
+              className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+              aria-label="Clear epic filter"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
         {/* Mobile Kanban Board */}
         <div className="overflow-x-auto overflow-y-auto flex-1 border border-gray-200 rounded-lg bg-gray-50">
           <div className="flex gap-4 min-w-max h-full p-4">
@@ -214,6 +293,7 @@ export function KanbanBoardPage() {
                 isMobile={true}
                 onStatusChange={handleStatusChange}
                 disabled={updateStatusMutation.isPending}
+                {...(filteredEpicTitle && { epicTitle: filteredEpicTitle })}
               />
             ))}
           </div>
@@ -255,6 +335,27 @@ export function KanbanBoardPage() {
         </p>
       </div>
 
+      {/* Toolbar with Epic Filter */}
+      <div className="mb-4 flex items-center gap-3">
+        <Select
+          value={epicFilter}
+          onChange={handleEpicFilterChange}
+          options={epicFilterOptions}
+          aria-label="Filter by epic"
+          className="w-64"
+        />
+        {epicFilter !== 'all' && (
+          <button
+            type="button"
+            onClick={handleClearFilter}
+            className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+            aria-label="Clear epic filter"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+
       {/* Drag-and-Drop Kanban Board */}
       <DragDropContext onDragEnd={handleDragEnd}>
         <div className="overflow-x-auto overflow-y-auto flex-1 border border-gray-200 rounded-lg bg-gray-50">
@@ -271,6 +372,7 @@ export function KanbanBoardPage() {
                     droppableRef={provided.innerRef}
                     droppableProps={provided.droppableProps}
                     placeholder={provided.placeholder}
+                    {...(filteredEpicTitle && { epicTitle: filteredEpicTitle })}
                     renderCard={(workItem, index) => {
                       const workItemEpic = workItem.epicId
                         ? epics?.find((e) => e.id === workItem.epicId)

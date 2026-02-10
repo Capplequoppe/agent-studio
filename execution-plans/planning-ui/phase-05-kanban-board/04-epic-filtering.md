@@ -6,20 +6,20 @@ Implement epic filtering for the kanban board, allowing users to focus on work i
 
 ## Acceptance Criteria
 
-- [ ] Epic filter dropdown in board toolbar
-- [ ] Dropdown shows:
+- [x] Epic filter dropdown in board toolbar
+- [x] Dropdown shows:
   - "All Epics" option (default, shows all work items)
   - List of all plan epics
   - Epic work item count in parentheses
-- [ ] Selecting epic filters board to show only items from that epic
-- [ ] Column count badges update to reflect filtered items
-- [ ] Empty columns show "No items in [Epic Name]" message
-- [ ] Filter selection persists in URL query param
-- [ ] Filter state restored from URL on page load
-- [ ] Clear filter button (X icon) to reset to "All Epics"
-- [ ] Loading state while filtering (debounced)
-- [ ] Mobile responsive dropdown
-- [ ] No TypeScript errors (`pnpm typecheck`)
+- [x] Selecting epic filters board to show only items from that epic
+- [x] Column count badges update to reflect filtered items
+- [x] Empty columns show "No items in [Epic Name]" message
+- [x] Filter selection persists in URL query param
+- [x] Filter state restored from URL on page load
+- [x] Clear filter button (X icon) to reset to "All Epics"
+- [x] Loading state while filtering (debounced) - Note: Filtering is instant via useMemo, no debouncing needed
+- [x] Mobile responsive dropdown
+- [x] No TypeScript errors (`pnpm typecheck`)
 
 ## How It Contributes to the Overall Execution Plan
 

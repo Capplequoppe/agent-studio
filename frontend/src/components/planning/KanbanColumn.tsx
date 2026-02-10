@@ -22,6 +22,8 @@ export interface KanbanColumnProps {
   disabled?: boolean;
   // Render prop for custom card rendering (for drag-and-drop integration)
   renderCard?: (workItem: WorkItem, index: number) => ReactNode;
+  // Epic filtering (optional, for contextual empty state)
+  epicTitle?: string;
 }
 
 /**
@@ -146,6 +148,7 @@ export function KanbanColumn({
   onStatusChange,
   disabled = false,
   renderCard,
+  epicTitle,
 }: KanbanColumnProps) {
   const config = STATUS_CONFIG[status];
   const parentRef = useRef<HTMLDivElement>(null);
@@ -195,13 +198,19 @@ export function KanbanColumn({
       {/* Column Body - Scrollable, Droppable area */}
       <div ref={droppableRef} {...droppableProps} className={columnBodyStyles}>
         {workItems.length === 0 ? (
-          // Empty state
+          // Empty state - contextual message based on epic filter
           <div className="flex items-center justify-center h-32 text-gray-500 text-sm">
             <div className="text-center">
               <p className="font-medium">No items</p>
               <p className="text-xs mt-1">
-                Work items will appear here when they are in {config.label}{' '}
-                status
+                {epicTitle ? (
+                  `No items in ${epicTitle}`
+                ) : (
+                  <>
+                    Work items will appear here when they are in {config.label}{' '}
+                    status
+                  </>
+                )}
               </p>
             </div>
           </div>
