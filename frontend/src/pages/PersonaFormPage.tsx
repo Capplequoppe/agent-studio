@@ -65,15 +65,21 @@ export function PersonaFormPage() {
   // Fetch tasks for this identity
   const { data: tasks = [] } = useQuery({
     queryKey: ['tasks', { identityId: id }],
-    queryFn: () => tasksApi.getAll({ identityId: id }),
-    enabled: isEditing,
+    queryFn: () => {
+      if (!id) throw new Error('ID is required');
+      return tasksApi.getAll({ identityId: id });
+    },
+    enabled: isEditing && !!id,
   });
 
   // Fetch sessions for this identity
   const { data: sessions = [] } = useQuery({
     queryKey: ['sessions', { identityId: id }],
-    queryFn: () => sessionsApi.getAll(id),
-    enabled: isEditing,
+    queryFn: () => {
+      if (!id) throw new Error('ID is required');
+      return sessionsApi.getAll(id);
+    },
+    enabled: isEditing && !!id,
   });
 
   const startTaskMutation = useMutation({
@@ -91,13 +97,20 @@ export function PersonaFormPage() {
         content: existingPersona.content,
         skillRefs: existingPersona.skillRefs,
         subAgentRefs: existingPersona.subAgentRefs,
-        defaultCallbacks: existingPersona.defaultCallbacks.map((cb) => ({
-          type: cb.type,
-          webhookConfig: cb.webhookConfig,
-          reportToConfig: cb.reportToConfig,
-          triggerOnSuccess: cb.triggerOnSuccess,
-          triggerOnFailure: cb.triggerOnFailure,
-        })),
+        defaultCallbacks: existingPersona.defaultCallbacks.map((cb) => {
+          const callback: CreateCallbackRequest = {
+            type: cb.type,
+            triggerOnSuccess: cb.triggerOnSuccess,
+            triggerOnFailure: cb.triggerOnFailure,
+          };
+          if (cb.type === 'webhook' && cb.webhookConfig) {
+            callback.webhookConfig = cb.webhookConfig;
+          }
+          if (cb.type === 'report_to' && cb.reportToConfig) {
+            callback.reportToConfig = cb.reportToConfig;
+          }
+          return callback;
+        }),
       });
     }
   }, [existingPersona]);
@@ -132,21 +145,31 @@ export function PersonaFormPage() {
   };
 
   const toggleSkillRef = (skillId: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      skillRefs: prev.skillRefs?.includes(skillId)
-        ? prev.skillRefs.filter((id) => id !== skillId)
-        : [...(prev.skillRefs || []), skillId],
-    }));
+    setFormData((prev) => {
+      const currentRefs = prev.skillRefs ?? [];
+      const isIncluded = currentRefs.includes(skillId);
+      const newSkillRefs = isIncluded
+        ? currentRefs.filter((id) => id !== skillId)
+        : [...currentRefs, skillId];
+      return {
+        ...prev,
+        skillRefs: newSkillRefs,
+      };
+    });
   };
 
   const toggleSubAgentRef = (subAgentId: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      subAgentRefs: prev.subAgentRefs?.includes(subAgentId)
-        ? prev.subAgentRefs.filter((id) => id !== subAgentId)
-        : [...(prev.subAgentRefs || []), subAgentId],
-    }));
+    setFormData((prev) => {
+      const currentRefs = prev.subAgentRefs ?? [];
+      const isIncluded = currentRefs.includes(subAgentId);
+      const newSubAgentRefs = isIncluded
+        ? currentRefs.filter((id) => id !== subAgentId)
+        : [...currentRefs, subAgentId];
+      return {
+        ...prev,
+        subAgentRefs: newSubAgentRefs,
+      };
+    });
   };
 
   const handleCallbacksChange = (callbacks: CreateCallbackRequest[]) => {
@@ -231,7 +254,7 @@ export function PersonaFormPage() {
                     type="button"
                     onClick={() => toggleSkillRef(skill.id)}
                     className={`p-3 rounded-xl border-2 text-left transition-all ${
-                      formData.skillRefs?.includes(skill.id)
+                      (formData.skillRefs ?? []).includes(skill.id)
                         ? 'border-amber-400 bg-amber-50'
                         : 'border-surface-200 hover:border-surface-300'
                     }`}
@@ -259,7 +282,7 @@ export function PersonaFormPage() {
                     type="button"
                     onClick={() => toggleSubAgentRef(subAgent.id)}
                     className={`p-3 rounded-xl border-2 text-left transition-all ${
-                      formData.subAgentRefs?.includes(subAgent.id)
+                      (formData.subAgentRefs ?? []).includes(subAgent.id)
                         ? 'border-cyan-400 bg-cyan-50'
                         : 'border-surface-200 hover:border-surface-300'
                     }`}

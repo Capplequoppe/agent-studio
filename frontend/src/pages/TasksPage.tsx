@@ -30,8 +30,8 @@ export function TasksPage() {
     ],
     queryFn: () =>
       tasksApi.getAll({
-        status: statusFilter !== 'all' ? statusFilter : undefined,
-        identityId: identityFilter || undefined,
+        ...(statusFilter !== 'all' && { status: statusFilter }),
+        ...(identityFilter && { identityId: identityFilter }),
       }),
   });
 

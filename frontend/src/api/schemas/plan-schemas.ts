@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
 /**
- * Plan response schema
+ * Zod schemas for runtime validation
+ * Ensures API responses match expected structure
  */
-export const planSchema = z.object({
+
+export const planResponseSchema = z.object({
   id: z.string().uuid(),
   title: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
@@ -13,12 +15,7 @@ export const planSchema = z.object({
   version: z.number().int().nonnegative(),
 });
 
-export type Plan = z.infer<typeof planSchema>;
-
-/**
- * Epic response schema
- */
-export const epicSchema = z.object({
+export const epicResponseSchema = z.object({
   id: z.string().uuid(),
   planId: z.string().uuid(),
   title: z.string().min(1).max(100),
@@ -29,12 +26,7 @@ export const epicSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
-export type Epic = z.infer<typeof epicSchema>;
-
-/**
- * Work Item response schema
- */
-export const workItemSchema = z.object({
+export const workItemResponseSchema = z.object({
   id: z.string().uuid(),
   planId: z.string().uuid(),
   epicId: z.string().uuid().optional(),
@@ -48,17 +40,10 @@ export const workItemSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
-export type WorkItem = z.infer<typeof workItemSchema>;
-
-/**
- * Dependency response schema
- */
-export const dependencySchema = z.object({
+export const dependencyResponseSchema = z.object({
   fromId: z.string().uuid(),
   toId: z.string().uuid(),
 });
-
-export type Dependency = z.infer<typeof dependencySchema>;
 
 /**
  * Standard error response schema
@@ -71,4 +56,32 @@ export const errorResponseSchema = z.object({
   path: z.string(),
 });
 
+/**
+ * Array response schemas
+ */
+export const plansResponseSchema = z.array(planResponseSchema);
+export const epicsResponseSchema = z.array(epicResponseSchema);
+export const workItemsResponseSchema = z.array(workItemResponseSchema);
+export const dependenciesResponseSchema = z.array(dependencyResponseSchema);
+
+/**
+ * Infer types from schemas (for validation only, use Domain Models in components)
+ */
+export type PlanResponseDto = z.infer<typeof planResponseSchema>;
+export type EpicResponseDto = z.infer<typeof epicResponseSchema>;
+export type WorkItemResponseDto = z.infer<typeof workItemResponseSchema>;
+export type DependencyResponseDto = z.infer<typeof dependencyResponseSchema>;
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
+
+/**
+ * Backward compatibility exports (to be removed in Task 1.3)
+ * @deprecated Use planResponseSchema and Domain Models instead
+ */
+export const planSchema = planResponseSchema;
+export const epicSchema = epicResponseSchema;
+export const workItemSchema = workItemResponseSchema;
+export const dependencySchema = dependencyResponseSchema;
+export type Plan = PlanResponseDto;
+export type Epic = EpicResponseDto;
+export type WorkItem = WorkItemResponseDto;
+export type Dependency = DependencyResponseDto;

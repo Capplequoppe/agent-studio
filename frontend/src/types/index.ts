@@ -75,6 +75,11 @@ export interface IdentityDto {
   defaultCallbacks: CallbackDto[];
 }
 
+/**
+ * @deprecated Use IdentityDto instead
+ */
+export type Identity = IdentityDto;
+
 export interface SkillDto {
   id: string;
   name: string;

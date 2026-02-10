@@ -1,24 +1,11 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 
-/**
- * Validation schema for identity form
- */
-const identitySchema = z.object({
-  name: z
-    .string()
-    .min(1, 'Name is required')
-    .max(100, 'Name must be less than 100 characters'),
-  description: z
-    .string()
-    .max(500, 'Description must be less than 500 characters')
-    .optional(),
-  model: z.string().min(1, 'Model is required'),
-  systemPrompt: z.string().min(1, 'System prompt is required'),
-});
-
-type IdentityFormData = z.infer<typeof identitySchema>;
+interface IdentityFormData {
+  name: string;
+  description?: string;
+  model: string;
+  systemPrompt: string;
+}
 
 interface Props {
   onSubmit: (data: IdentityFormData) => void | Promise<void>;
@@ -29,7 +16,7 @@ interface Props {
 /**
  * Form component for creating/editing identities
  *
- * Uses React Hook Form for form state management and Zod for validation
+ * Uses React Hook Form for form state management
  *
  * @example
  * ```tsx
@@ -51,14 +38,21 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<IdentityFormData>({
-    resolver: zodResolver(identitySchema),
-    defaultValues,
+    ...(defaultValues ? { defaultValues } : {}),
   });
 
   const isDisabled = isLoading || isSubmitting;
 
+  const handleFormSubmit = (data: IdentityFormData) => {
+    // Validate required fields
+    if (!data.name || !data.model || !data.systemPrompt) {
+      return;
+    }
+    onSubmit(data);
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
       <div>
         <label
           htmlFor="name"
@@ -67,7 +61,10 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           Name
         </label>
         <input
-          {...register('name')}
+          {...register('name', {
+            required: 'Name is required',
+            maxLength: { value: 100, message: 'Name must be less than 100 characters' },
+          })}
           id="name"
           type="text"
           disabled={isDisabled}
@@ -86,7 +83,9 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           Description
         </label>
         <textarea
-          {...register('description')}
+          {...register('description', {
+            maxLength: { value: 500, message: 'Description must be less than 500 characters' },
+          })}
           id="description"
           rows={3}
           disabled={isDisabled}
@@ -107,7 +106,7 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           Model
         </label>
         <select
-          {...register('model')}
+          {...register('model', { required: 'Model is required' })}
           id="model"
           disabled={isDisabled}
           className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
@@ -132,7 +131,7 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           System Prompt
         </label>
         <textarea
-          {...register('systemPrompt')}
+          {...register('systemPrompt', { required: 'System prompt is required' })}
           id="systemPrompt"
           rows={5}
           disabled={isDisabled}

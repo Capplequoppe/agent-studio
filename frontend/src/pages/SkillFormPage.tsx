@@ -86,9 +86,7 @@ export function SkillFormPage() {
     e.preventDefault();
     const payload: CreateSkillRequest = {
       ...formData,
-      model: selectedModel
-        ? ({ name: selectedModel, version: undefined } as ModelDto)
-        : undefined,
+      ...(selectedModel && { model: { name: selectedModel, version: undefined } as ModelDto }),
     };
     if (isEditing) {
       updateMutation.mutate(payload);
@@ -98,12 +96,17 @@ export function SkillFormPage() {
   };
 
   const toggleTool = (tool: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      allowedTools: prev.allowedTools?.includes(tool)
-        ? prev.allowedTools.filter((t) => t !== tool)
-        : [...(prev.allowedTools || []), tool],
-    }));
+    setFormData((prev) => {
+      const currentTools = prev.allowedTools ?? [];
+      const isIncluded = currentTools.includes(tool);
+      const newAllowedTools = isIncluded
+        ? currentTools.filter((t) => t !== tool)
+        : [...currentTools, tool];
+      return {
+        ...prev,
+        allowedTools: newAllowedTools,
+      };
+    });
   };
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
@@ -242,7 +245,7 @@ export function SkillFormPage() {
                   type="button"
                   onClick={() => toggleTool(tool)}
                   className={`px-4 py-2 rounded-lg border-2 transition-all ${
-                    formData.allowedTools?.includes(tool)
+                    (formData.allowedTools ?? []).includes(tool)
                       ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
                       : 'border-surface-200 hover:border-surface-300 text-surface-600'
                   }`}

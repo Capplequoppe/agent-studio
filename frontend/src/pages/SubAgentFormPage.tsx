@@ -98,9 +98,7 @@ export function SubAgentFormPage() {
     e.preventDefault();
     const payload: CreateSubAgentRequest = {
       ...formData,
-      model: selectedModel
-        ? ({ name: selectedModel, version: undefined } as ModelDto)
-        : undefined,
+      ...(selectedModel && { model: { name: selectedModel, version: undefined } as ModelDto }),
     };
     if (isEditing) {
       updateMutation.mutate(payload);
@@ -110,34 +108,51 @@ export function SubAgentFormPage() {
   };
 
   const toggleAllowedTool = (tool: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      allowedTools: prev.allowedTools?.includes(tool)
-        ? prev.allowedTools.filter((t) => t !== tool)
-        : [...(prev.allowedTools || []), tool],
-      // Remove from disallowed if adding to allowed
-      disallowedTools: prev.disallowedTools?.filter((t) => t !== tool),
-    }));
+    setFormData((prev) => {
+      const currentAllowed = prev.allowedTools ?? [];
+      const isIncluded = currentAllowed.includes(tool);
+      const newAllowedTools = isIncluded
+        ? currentAllowed.filter((t) => t !== tool)
+        : [...currentAllowed, tool];
+      const currentDisallowed = prev.disallowedTools ?? [];
+      const newDisallowedTools = currentDisallowed.filter((t) => t !== tool);
+      return {
+        ...prev,
+        allowedTools: newAllowedTools,
+        disallowedTools: newDisallowedTools,
+      };
+    });
   };
 
   const toggleDisallowedTool = (tool: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      disallowedTools: prev.disallowedTools?.includes(tool)
-        ? prev.disallowedTools.filter((t) => t !== tool)
-        : [...(prev.disallowedTools || []), tool],
-      // Remove from allowed if adding to disallowed
-      allowedTools: prev.allowedTools?.filter((t) => t !== tool),
-    }));
+    setFormData((prev) => {
+      const currentDisallowed = prev.disallowedTools ?? [];
+      const isIncluded = currentDisallowed.includes(tool);
+      const newDisallowedTools = isIncluded
+        ? currentDisallowed.filter((t) => t !== tool)
+        : [...currentDisallowed, tool];
+      const currentAllowed = prev.allowedTools ?? [];
+      const newAllowedTools = currentAllowed.filter((t) => t !== tool);
+      return {
+        ...prev,
+        disallowedTools: newDisallowedTools,
+        allowedTools: newAllowedTools,
+      };
+    });
   };
 
   const toggleSkillRef = (skillId: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      skillRefs: prev.skillRefs?.includes(skillId)
-        ? prev.skillRefs.filter((id) => id !== skillId)
-        : [...(prev.skillRefs || []), skillId],
-    }));
+    setFormData((prev) => {
+      const currentSkills = prev.skillRefs ?? [];
+      const isIncluded = currentSkills.includes(skillId);
+      const newSkillRefs = isIncluded
+        ? currentSkills.filter((id) => id !== skillId)
+        : [...currentSkills, skillId];
+      return {
+        ...prev,
+        skillRefs: newSkillRefs,
+      };
+    });
   };
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
@@ -247,7 +262,7 @@ export function SubAgentFormPage() {
                     type="button"
                     onClick={() => toggleAllowedTool(tool)}
                     className={`px-3 py-1.5 rounded-lg border-2 text-sm transition-all ${
-                      formData.allowedTools?.includes(tool)
+                      (formData.allowedTools ?? []).includes(tool)
                         ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
                         : 'border-surface-200 hover:border-surface-300 text-surface-600'
                     }`}
@@ -267,7 +282,7 @@ export function SubAgentFormPage() {
                     type="button"
                     onClick={() => toggleDisallowedTool(tool)}
                     className={`px-3 py-1.5 rounded-lg border-2 text-sm transition-all ${
-                      formData.disallowedTools?.includes(tool)
+                      (formData.disallowedTools ?? []).includes(tool)
                         ? 'border-red-400 bg-red-50 text-red-700'
                         : 'border-surface-200 hover:border-surface-300 text-surface-600'
                     }`}
@@ -290,7 +305,7 @@ export function SubAgentFormPage() {
                     type="button"
                     onClick={() => toggleSkillRef(skill.id)}
                     className={`p-3 rounded-xl border-2 text-left transition-all ${
-                      formData.skillRefs?.includes(skill.id)
+                      (formData.skillRefs ?? []).includes(skill.id)
                         ? 'border-amber-400 bg-amber-50'
                         : 'border-surface-200 hover:border-surface-300'
                     }`}

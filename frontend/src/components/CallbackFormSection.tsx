@@ -81,23 +81,25 @@ function CallbackItem({
   };
 
   const handleTypeChange = (newType: CallbackType) => {
-    const updated: CreateCallbackRequest = {
-      ...callback,
-      type: newType,
-    };
-    // Clear the other config when switching types
     if (newType === 'webhook') {
-      updated.reportToConfig = undefined;
-      updated.webhookConfig = { url: '' };
-    } else {
-      updated.webhookConfig = undefined;
-      updated.reportToConfig = {
-        targetIdentityId: '',
-        taskTitle: '',
-        taskPromptTemplate: '',
+      const updated: CreateCallbackRequest = {
+        ...callback,
+        type: newType,
+        webhookConfig: { url: '' },
       };
+      onUpdate(index, updated);
+    } else {
+      const updated: CreateCallbackRequest = {
+        ...callback,
+        type: newType,
+        reportToConfig: {
+          targetIdentityId: '',
+          taskTitle: '',
+          taskPromptTemplate: '',
+        },
+      };
+      onUpdate(index, updated);
     }
-    onUpdate(index, updated);
   };
 
   const targetIdentity = identities.find(
@@ -440,17 +442,15 @@ export function CallbackFormSection({
       type,
       triggerOnSuccess: true,
       triggerOnFailure: true,
+      ...(type === 'webhook' && { webhookConfig: { url: '' } }),
+      ...(type === 'report_to' && {
+        reportToConfig: {
+          targetIdentityId: '',
+          taskTitle: '',
+          taskPromptTemplate: '',
+        },
+      }),
     };
-
-    if (type === 'webhook') {
-      newCallback.webhookConfig = { url: '' };
-    } else {
-      newCallback.reportToConfig = {
-        targetIdentityId: '',
-        taskTitle: '',
-        taskPromptTemplate: '',
-      };
-    }
 
     onChange([...callbacks, newCallback]);
   };

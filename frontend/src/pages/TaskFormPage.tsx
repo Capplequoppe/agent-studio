@@ -69,13 +69,20 @@ export function TaskFormPage() {
         priority: task.priority,
         resultFormat: task.resultFormat,
         identityRef: task.identityRef,
-        callbacks: task.callbacks.map((cb) => ({
-          type: cb.type,
-          webhookConfig: cb.webhookConfig,
-          reportToConfig: cb.reportToConfig,
-          triggerOnSuccess: cb.triggerOnSuccess,
-          triggerOnFailure: cb.triggerOnFailure,
-        })),
+        callbacks: task.callbacks.map((cb) => {
+          const callback: CreateCallbackRequest = {
+            type: cb.type,
+            triggerOnSuccess: cb.triggerOnSuccess,
+            triggerOnFailure: cb.triggerOnFailure,
+          };
+          if (cb.type === 'webhook' && cb.webhookConfig) {
+            callback.webhookConfig = cb.webhookConfig;
+          }
+          if (cb.type === 'report_to' && cb.reportToConfig) {
+            callback.reportToConfig = cb.reportToConfig;
+          }
+          return callback;
+        }),
         callbackMergeStrategy: task.callbackMergeStrategy ?? 'append',
       });
     }
@@ -138,12 +145,8 @@ export function TaskFormPage() {
         priority: formData.priority,
         resultFormat: formData.resultFormat,
         identityRef: formData.identityRef,
-        callbacks:
-          formData.callbacks.length > 0 ? formData.callbacks : undefined,
-        callbackMergeStrategy:
-          formData.callbacks.length > 0
-            ? formData.callbackMergeStrategy
-            : undefined,
+        ...(formData.callbacks.length > 0 && { callbacks: formData.callbacks }),
+        ...(formData.callbacks.length > 0 && { callbackMergeStrategy: formData.callbackMergeStrategy }),
       });
     } else {
       updateMutation.mutate({
@@ -151,8 +154,8 @@ export function TaskFormPage() {
         prompt: formData.prompt,
         priority: formData.priority,
         resultFormat: formData.resultFormat,
-        callbacks: formData.callbacks,
-        callbackMergeStrategy: formData.callbackMergeStrategy,
+        ...(formData.callbacks.length > 0 && { callbacks: formData.callbacks }),
+        ...(formData.callbacks.length > 0 && { callbackMergeStrategy: formData.callbackMergeStrategy }),
       });
     }
   };

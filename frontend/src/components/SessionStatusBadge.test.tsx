@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@/test/utils';
+import { render, screen } from '../test/utils';
 import { SessionStatusBadge } from './SessionStatusBadge';
 
 describe('SessionStatusBadge', () => {

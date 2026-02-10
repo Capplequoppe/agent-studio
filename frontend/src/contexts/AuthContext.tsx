@@ -61,10 +61,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Set up token refresh
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
 
     const token = localStorage.getItem('auth_token');
-    if (!token) return;
+    if (!token) {
+      return;
+    }
+
+    let timeout: ReturnType<typeof setTimeout> | undefined;
 
     try {
       const decoded = jwtDecode<{ exp: number }>(token);
@@ -74,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const refreshTime = expiresIn - 5 * 60 * 1000;
 
       if (refreshTime > 0) {
-        const timeout = setTimeout(async () => {
+        timeout = setTimeout(async () => {
           try {
             const response = await api.post<{ token: string }>(
               '/auth/refresh',
@@ -84,13 +90,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             logout();
           }
         }, refreshTime);
-
-        return () => clearTimeout(timeout);
+      } else {
+        logout();
       }
     } catch {
       // Invalid token format
       logout();
     }
+
+    return () => {
+      if (timeout) {
+        clearTimeout(timeout);
+      }
+    };
   }, [user]);
 
   const login = async (email: string, password: string) => {

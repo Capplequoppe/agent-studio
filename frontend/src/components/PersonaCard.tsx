@@ -23,17 +23,23 @@ function getAvatarColor(name: string): string {
     'from-lime-400 to-green-500',
   ];
   const index = name.charCodeAt(0) % colors.length;
-  return colors[index];
+  const selectedColor = colors[index as number];
+  if (selectedColor === undefined) {
+    return colors[0] as string;
+  }
+  return selectedColor;
 }
 
 // Get initials from name
 function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
+  const parts = name.split(' ');
+  let result = '';
+  for (const word of parts) {
+    if (word.length > 0) {
+      result += word[0];
+    }
+  }
+  return result.toUpperCase().slice(0, 2);
 }
 
 export function PersonaCard({
@@ -45,6 +51,7 @@ export function PersonaCard({
   onDelete,
 }: PersonaCardProps) {
   const avatarColor = getAvatarColor(persona.name);
+  const contentSlice: string = persona.content.slice(0, 120);
 
   return (
     <div className="card group">
@@ -105,7 +112,7 @@ export function PersonaCard({
         {/* Preview of content */}
         <div className="bg-surface-50 rounded-xl p-3 mb-4">
           <p className="text-surface-600 text-sm italic line-clamp-2">
-            "{persona.content.slice(0, 120)}..."
+            "{contentSlice}..."
           </p>
         </div>
 
