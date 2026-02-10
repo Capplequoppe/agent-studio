@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { WorkItemStatus } from '../api/types';
 import {
+  STATUS_LABELS,
   getNextStatus,
   getPreviousStatus,
   isValidTransition,
-  STATUS_LABELS,
 } from './status-transitions';
 
 describe('status-transitions', () => {

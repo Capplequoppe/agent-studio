@@ -9,6 +9,7 @@ import { WorkItemList } from '../WorkItemList';
 // Mock hooks
 const mockUseWorkItems = vi.fn();
 const mockUseEpics = vi.fn();
+const mockUseDependencyGraph = vi.fn();
 
 vi.mock('../../../api/hooks/useWorkItems', () => ({
   useWorkItems: () => mockUseWorkItems(),
@@ -29,6 +30,14 @@ vi.mock('../../../api/hooks/useWorkItems', () => ({
 
 vi.mock('../../../api/hooks/useEpics', () => ({
   useEpics: () => mockUseEpics(),
+}));
+
+vi.mock('../../../api/hooks/useDependencies', () => ({
+  useDependencyGraph: () => mockUseDependencyGraph(),
+  useWorkItemBlockers: () => ({
+    data: [],
+    isLoading: false,
+  }),
 }));
 
 // Mock toast
@@ -119,6 +128,10 @@ describe('WorkItemList', () => {
     });
     mockUseEpics.mockReturnValue({
       data: baseEpics,
+      isLoading: false,
+    });
+    mockUseDependencyGraph.mockReturnValue({
+      data: { nodes: [], edges: [] },
       isLoading: false,
     });
   });
