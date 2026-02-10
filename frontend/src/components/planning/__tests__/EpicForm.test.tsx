@@ -14,7 +14,7 @@ vi.mock('../../../api/hooks/useEpics', () => ({
     mutateAsync: mockCreateEpic,
     isPending: false,
   }),
-  useUpdateEpic: (_planId: string, _epicId: string) => ({
+  useUpdateEpic: (_planId: string) => ({
     mutateAsync: mockUpdateEpic,
     isPending: false,
   }),

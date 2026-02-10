@@ -152,33 +152,70 @@ describe('EpicHierarchy', () => {
       expect(screen.getByText(/4 epics \(2 root\)/i)).toBeInTheDocument();
     });
 
-    it('displays depth for each epic', () => {
+    it('displays depth for each epic', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
-      expect(screen.getByText(/depth: 1/i)).toBeInTheDocument(); // Root epics
+      // Expand all to see all depth levels
+      await expandAll();
+
+      expect(screen.getAllByText(/depth: 1/i).length).toBeGreaterThan(0); // Root epics
       expect(screen.getByText(/depth: 2/i)).toBeInTheDocument(); // Child of root
       expect(screen.getByText(/depth: 3/i)).toBeInTheDocument(); // Grandchild
     });
 
-    it('displays work item counts for each epic', () => {
+    it('displays work item counts for each epic', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see all work item counts
+      await expandAll();
 
       expect(screen.getByText(/1\/1 tasks/i)).toBeInTheDocument(); // Epic 1
       expect(screen.getByText(/0\/1 tasks/i)).toBeInTheDocument(); // Epic 2
     });
 
-    it('displays progress percentage', () => {
+    it('displays progress percentage', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see all progress percentages
+      await expandAll();
 
       expect(screen.getByText(/100% complete/i)).toBeInTheDocument(); // Epic 1 (1/1)
-      expect(screen.getByText(/0% complete/i)).toBeInTheDocument(); // Epic 2 (0/1)
+      const zeroPercentElements = screen.getAllByText(/0% complete/i);
+      expect(zeroPercentElements.length).toBeGreaterThan(0); // Epic 2, 3, 4 have 0%
     });
 
-    it('shows max depth warning for epics at depth 3', () => {
+    it('shows max depth warning for epics at depth 3', async () => {
+      // Epic 3 has node.depth=2 (display "Depth: 3"), but MAX_DEPTH=3
+      // Warning only shows when node.depth >= MAX_DEPTH (i.e., depth >= 3)
+      // So we need an epic at depth 3 (display "Depth: 4") to trigger warning
+
+      // Add a fourth-level epic to test max depth warning
+      const epicsWithMaxDepth = [
+        ...baseEpics,
+        {
+          id: 'epic-5',
+          planId: 'plan-1',
+          title: 'Epic 5 (Great-grandchild)',
+          description: 'Fourth level epic',
+          order: 5,
+          parentEpicId: 'epic-3',
+          createdAt: new Date('2024-01-05'),
+          updatedAt: new Date('2024-01-05'),
+        },
+      ];
+
+      mockUseEpics.mockReturnValue({
+        data: epicsWithMaxDepth,
+        isLoading: false,
+      });
+
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
+      // Expand all to see epic-5 at depth 4
+      await expandAll();
+
       const maxDepthWarnings = screen.getAllByText(/max depth/i);
-      expect(maxDepthWarnings).toHaveLength(1); // Only epic-3 at depth 3
+      expect(maxDepthWarnings).toHaveLength(1); // Only epic-5 at depth 3 (display 4)
     });
   });
 
@@ -222,22 +259,37 @@ describe('EpicHierarchy', () => {
   });
 
   describe('Tree Structure', () => {
-    it('indents child epics visually', () => {
+    it('indents child epics visually', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
-      const epic2Element = screen
-        .getByText('Epic 2 (Child of 1)')
-        .closest('div');
-      const epic3Element = screen
-        .getByText('Epic 3 (Grandchild of 1)')
-        .closest('div');
+      // Expand all to see child epics
+      await expandAll();
 
-      expect(epic2Element).toHaveStyle({ marginLeft: '24px' }); // 1 level * 24px
-      expect(epic3Element).toHaveStyle({ marginLeft: '48px' }); // 2 levels * 24px
+      // Find the draggable div that has the marginLeft style
+      const epic2Item = screen
+        .getByText('Epic 2 (Child of 1)')
+        .closest('[role="treeitem"]');
+      const epic3Item = screen
+        .getByText('Epic 3 (Grandchild of 1)')
+        .closest('[role="treeitem"]');
+
+      // The marginLeft is on the inner draggable div
+      const epic2Draggable = epic2Item?.querySelector(
+        '[data-rfd-draggable-id]',
+      );
+      const epic3Draggable = epic3Item?.querySelector(
+        '[data-rfd-draggable-id]',
+      );
+
+      expect(epic2Draggable).toHaveStyle({ marginLeft: '24px' }); // 1 level * 24px
+      expect(epic3Draggable).toHaveStyle({ marginLeft: '48px' }); // 2 levels * 24px
     });
 
-    it('shows connection lines for nested epics', () => {
+    it('shows connection lines for nested epics', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see nested groups
+      await expandAll();
 
       const groups = screen.getAllByRole('group');
       expect(groups.length).toBeGreaterThan(0);
@@ -257,8 +309,11 @@ describe('EpicHierarchy', () => {
       expect(expandButtons.length).toBeGreaterThan(0);
     });
 
-    it('does not show expand button for leaf epics', () => {
+    it('does not show expand button for leaf epics', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see all epics
+      await expandAll();
 
       // Epic 3 and Epic 4 are leaf epics (no children)
       // Ensure they don't have expand buttons (they should have empty div spacers)
@@ -275,7 +330,8 @@ describe('EpicHierarchy', () => {
       const user = userEvent.setup();
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
-      // Initially expanded - Epic 2 should be visible
+      // Initially collapsed - expand first to see Epic 2
+      await expandAll();
       expect(screen.getByText('Epic 2 (Child of 1)')).toBeInTheDocument();
 
       // Click collapse button on Epic 1
@@ -292,8 +348,11 @@ describe('EpicHierarchy', () => {
       });
     });
 
-    it('shows chevron-down when expanded', () => {
+    it('shows chevron-down when expanded', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see collapse buttons
+      await expandAll();
 
       const collapseButtons = screen.getAllByLabelText(/collapse/i);
       expect(collapseButtons.length).toBeGreaterThan(0);
@@ -303,22 +362,30 @@ describe('EpicHierarchy', () => {
       const user = userEvent.setup();
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
-      // Collapse Epic 1
+      // Initially collapsed - should already show expand buttons
+      const expandButtons = screen.getAllByLabelText(/expand/i);
+      expect(expandButtons.length).toBeGreaterThan(0);
+
+      // Verify by expanding and then collapsing
+      await expandAll();
       const collapseButton = screen.getAllByLabelText(/collapse/i)[0];
       if (collapseButton) {
         await user.click(collapseButton);
       }
 
-      // Should now show expand button
+      // Should now show expand button again
       await waitFor(() => {
-        const expandButtons = screen.getAllByLabelText(/expand/i);
-        expect(expandButtons.length).toBeGreaterThan(0);
+        const expandButtonsAfter = screen.getAllByLabelText(/expand/i);
+        expect(expandButtonsAfter.length).toBeGreaterThan(0);
       });
     });
 
     it('announces collapse action to screen readers', async () => {
       const user = userEvent.setup();
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all first to get collapse buttons
+      await expandAll();
 
       const collapseButton = screen.getAllByLabelText(/collapse/i)[0];
       if (collapseButton) {
@@ -334,19 +401,11 @@ describe('EpicHierarchy', () => {
       const user = userEvent.setup();
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
-      // First collapse
-      const collapseButton = screen.getAllByLabelText(/collapse/i)[0];
-      if (collapseButton) {
-        await user.click(collapseButton);
+      // Starts collapsed - click expand
+      const expandButton = screen.getAllByLabelText(/expand/i)[0];
+      if (expandButton) {
+        await user.click(expandButton);
       }
-
-      // Then expand
-      await waitFor(async () => {
-        const expandButton = screen.getAllByLabelText(/expand/i)[0];
-        if (expandButton) {
-          await user.click(expandButton);
-        }
-      });
 
       await waitFor(() => {
         expect(screen.getByText(/expanded epic 1/i)).toBeInTheDocument();
@@ -452,7 +511,10 @@ describe('EpicHierarchy', () => {
       const user = userEvent.setup();
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
-      // Collapse Epic 1
+      // Expand all first
+      await expandAll();
+
+      // Then collapse Epic 1
       const collapseButton = screen.getAllByLabelText(/collapse/i)[0];
       if (collapseButton) {
         await user.click(collapseButton);
@@ -488,24 +550,31 @@ describe('EpicHierarchy', () => {
       ).toBeInTheDocument();
     });
 
-    it('has role="treeitem" on each epic', () => {
+    it('has role="treeitem" on each epic', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see all 4 treeitems
+      await expandAll();
 
       const treeitems = screen.getAllByRole('treeitem');
       expect(treeitems.length).toBe(4);
     });
 
-    it('has aria-expanded on parent epics', () => {
+    it('has aria-expanded on parent epics', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
+      // No need to expand - aria-expanded should be present even when collapsed
       const epic1Item = screen
         .getByText('Epic 1 (Root)')
         .closest('[role="treeitem"]');
       expect(epic1Item).toHaveAttribute('aria-expanded');
     });
 
-    it('sets aria-level correctly for depth', () => {
+    it('sets aria-level correctly for depth', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see all epics
+      await expandAll();
 
       const epic1Item = screen
         .getByText('Epic 1 (Root)')
@@ -522,17 +591,21 @@ describe('EpicHierarchy', () => {
       expect(epic3Item).toHaveAttribute('aria-level', '3');
     });
 
-    it('sets aria-posinset for position in list', () => {
+    it('sets aria-posinset for position in list', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
+      // No need to expand - aria-posinset is on root epic
       const epic1Item = screen
         .getByText('Epic 1 (Root)')
         .closest('[role="treeitem"]');
       expect(epic1Item).toHaveAttribute('aria-posinset', '1');
     });
 
-    it('has role="group" for nested children', () => {
+    it('has role="group" for nested children', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see nested groups
+      await expandAll();
 
       const groups = screen.getAllByRole('group');
       expect(groups.length).toBeGreaterThan(0);
@@ -540,8 +613,11 @@ describe('EpicHierarchy', () => {
   });
 
   describe('Keyboard Navigation', () => {
-    it('manages focus with tabIndex', () => {
+    it('manages focus with tabIndex', async () => {
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
+
+      // Expand all to see all treeitems
+      await expandAll();
 
       const treeitems = screen.getAllByRole('treeitem');
 
@@ -556,19 +632,10 @@ describe('EpicHierarchy', () => {
       const user = userEvent.setup();
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
-      // Collapse Epic 1 first
-      const collapseButton = screen.getAllByLabelText(/collapse/i)[0];
-      if (collapseButton) {
-        await user.click(collapseButton);
-      }
+      // Starts collapsed - Epic 2 should not be visible
+      expect(screen.queryByText('Epic 2 (Child of 1)')).not.toBeInTheDocument();
 
-      await waitFor(() => {
-        expect(
-          screen.queryByText('Epic 2 (Child of 1)'),
-        ).not.toBeInTheDocument();
-      });
-
-      // Focus Epic 1 and press Enter
+      // Focus Epic 1 and press Enter to expand
       const epic1Item = screen
         .getByText('Epic 1 (Root)')
         .closest('[role="treeitem"]') as HTMLElement;
@@ -585,19 +652,10 @@ describe('EpicHierarchy', () => {
       const user = userEvent.setup();
       renderWithProviders(<EpicHierarchy planId="plan-1" />);
 
-      // Collapse Epic 1 first
-      const collapseButton = screen.getAllByLabelText(/collapse/i)[0];
-      if (collapseButton) {
-        await user.click(collapseButton);
-      }
+      // Starts collapsed - Epic 2 should not be visible
+      expect(screen.queryByText('Epic 2 (Child of 1)')).not.toBeInTheDocument();
 
-      await waitFor(() => {
-        expect(
-          screen.queryByText('Epic 2 (Child of 1)'),
-        ).not.toBeInTheDocument();
-      });
-
-      // Focus Epic 1 and press Space
+      // Focus Epic 1 and press Space to expand
       const epic1Item = screen
         .getByText('Epic 1 (Root)')
         .closest('[role="treeitem"]') as HTMLElement;

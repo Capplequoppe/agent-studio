@@ -52,7 +52,6 @@ interface EpicTreeNodeProps {
   onEdit?: (epicId: string) => void;
   onDelete?: (epicId: string) => void;
   workItemCounts: Map<string, { total: number; completed: number }>;
-  onDragEnd: (result: DropResult) => void;
   focusedId: string | null;
   onFocus: (epicId: string) => void;
   onKeyDown: (e: React.KeyboardEvent, node: EpicNode) => void;
@@ -69,7 +68,6 @@ function EpicTreeNode({
   onEdit,
   onDelete,
   workItemCounts,
-  onDragEnd,
   focusedId,
   onFocus,
   onKeyDown,
@@ -97,214 +95,209 @@ function EpicTreeNode({
   };
 
   return (
-    <li
-      role="treeitem"
-      aria-expanded={hasChildren ? isExpanded : undefined}
-      aria-level={node.depth + 1}
-      aria-setsize={node.parent ? node.parent.children.length : undefined}
-      aria-posinset={node.indexInParent + 1}
-      tabIndex={isFocused ? 0 : -1}
-      className="focus:outline-none"
-      onFocus={handleFocus}
-      onKeyDown={(e) => onKeyDown(e, node)}
-      data-epic-id={node.epic.id}
-    >
-      <DragDropContext onDragEnd={onDragEnd}>
-        <Droppable droppableId={node.epic.id}>
-          {(provided) => (
-            <div
-              ref={provided.innerRef}
-              {...provided.droppableProps}
-              className="relative"
-            >
-              <Draggable
-                draggableId={node.epic.id}
-                index={node.indexInParent}
-                isDragDisabled={isDisabled}
+    <Droppable droppableId={`drop-zone-${node.epic.id}`} type="EPIC">
+      {(droppableProvided, droppableSnapshot) => (
+        <li
+          ref={droppableProvided.innerRef}
+          {...droppableProvided.droppableProps}
+          role="treeitem"
+          aria-expanded={hasChildren ? isExpanded : undefined}
+          aria-level={node.depth + 1}
+          aria-setsize={node.parent ? node.parent.children.length : undefined}
+          aria-posinset={node.indexInParent + 1}
+          tabIndex={isFocused ? 0 : -1}
+          className="focus:outline-none"
+          onFocus={handleFocus}
+          onKeyDown={(e) => onKeyDown(e, node)}
+          data-epic-id={node.epic.id}
+        >
+          <Draggable
+            draggableId={node.epic.id}
+            index={node.indexInParent}
+            isDragDisabled={isDisabled}
+          >
+            {(provided, snapshot) => (
+              <div
+                ref={provided.innerRef}
+                {...provided.draggableProps}
+                className={`flex items-start gap-2 py-2 px-3 rounded-lg transition-colors ${
+                  snapshot.isDragging
+                    ? 'bg-blue-50 shadow-lg'
+                    : droppableSnapshot.isDraggingOver
+                      ? 'bg-green-50'
+                      : 'hover:bg-gray-50'
+                } ${isFocused ? 'ring-2 ring-blue-500' : ''}`}
+                style={{
+                  marginLeft: `${node.depth * 24}px`,
+                  ...provided.draggableProps.style,
+                }}
               >
-                {(provided, snapshot) => (
-                  <div
-                    ref={provided.innerRef}
-                    {...provided.draggableProps}
-                    className={`flex items-start gap-2 py-2 px-3 rounded-lg transition-colors ${
-                      snapshot.isDragging
-                        ? 'bg-blue-50 shadow-lg'
-                        : 'hover:bg-gray-50'
-                    } ${isFocused ? 'ring-2 ring-blue-500' : ''}`}
-                    style={{
-                      marginLeft: `${node.depth * 24}px`,
-                      ...provided.draggableProps.style,
-                    }}
+                {/* Expand/Collapse Button */}
+                {hasChildren ? (
+                  <button
+                    type="button"
+                    aria-label={isExpanded ? 'Collapse' : 'Expand'}
+                    onClick={handleToggle}
+                    className="p-1 hover:bg-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    tabIndex={-1}
                   >
-                    {/* Expand/Collapse Button */}
-                    {hasChildren ? (
-                      <button
-                        type="button"
-                        aria-label={isExpanded ? 'Collapse' : 'Expand'}
-                        onClick={handleToggle}
-                        className="p-1 hover:bg-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        tabIndex={-1}
-                      >
-                        {isExpanded ? (
-                          <ChevronDown
-                            className="w-4 h-4 text-gray-600"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <ChevronRight
-                            className="w-4 h-4 text-gray-600"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
+                    {isExpanded ? (
+                      <ChevronDown
+                        className="w-4 h-4 text-gray-600"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <div className="w-6" aria-hidden="true" />
+                      <ChevronRight
+                        className="w-4 h-4 text-gray-600"
+                        aria-hidden="true"
+                      />
                     )}
-
-                    {/* Drag Handle */}
-                    {!isDisabled && (
-                      <button
-                        type="button"
-                        {...provided.dragHandleProps}
-                        className="p-1 cursor-grab active:cursor-grabbing hover:bg-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        aria-label="Drag to change parent"
-                        tabIndex={-1}
-                      >
-                        <svg
-                          className="w-4 h-4 text-gray-400"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <title>Drag handle</title>
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M4 8h16M4 16h16"
-                          />
-                        </svg>
-                      </button>
-                    )}
-
-                    {/* Epic Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg font-semibold text-gray-900 truncate">
-                          {node.epic.title}
-                        </span>
-                        {node.depth >= MAX_DEPTH && (
-                          <span
-                            className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded"
-                            role="alert"
-                          >
-                            Max depth
-                          </span>
-                        )}
-                      </div>
-                      {node.epic.description && (
-                        <p className="text-sm text-gray-600 truncate">
-                          {node.epic.description}
-                        </p>
-                      )}
-                      <div className="flex items-center gap-4 mt-1 text-xs text-gray-500">
-                        <span>Depth: {node.depth + 1}</span>
-                        <span>
-                          {counts.completed}/{counts.total} tasks
-                        </span>
-                        <span>{progress}% complete</span>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-1">
-                      {onEdit && (
-                        <button
-                          type="button"
-                          className="p-2 hover:bg-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onEdit(node.epic.id);
-                          }}
-                          aria-label={`Edit ${node.epic.title}`}
-                          tabIndex={-1}
-                        >
-                          <svg
-                            className="w-4 h-4 text-gray-600"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <title>Edit</title>
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                          </svg>
-                        </button>
-                      )}
-                      {onDelete && (
-                        <button
-                          type="button"
-                          className="p-2 hover:bg-red-100 rounded focus:outline-none focus:ring-2 focus:ring-red-500"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDelete(node.epic.id);
-                          }}
-                          aria-label={`Delete ${node.epic.title}`}
-                          tabIndex={-1}
-                        >
-                          <svg
-                            className="w-4 h-4 text-red-600"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <title>Delete</title>
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                  </button>
+                ) : (
+                  <div className="w-6" aria-hidden="true" />
                 )}
-              </Draggable>
-              {provided.placeholder}
-            </div>
-          )}
-        </Droppable>
-      </DragDropContext>
 
-      {/* Children */}
-      {hasChildren && isExpanded && (
-        // biome-ignore lint/a11y/useSemanticElements: role="group" is required for WAI-ARIA tree pattern
-        <ul role="group" className="border-l-2 border-gray-200 ml-3 mt-1">
-          {node.children.map((child) => {
-            const childProps = {
-              node: child,
-              expanded,
-              onToggle,
-              workItemCounts,
-              onDragEnd,
-              focusedId,
-              onFocus,
-              onKeyDown,
-              isDisabled,
-              ...(onEdit && { onEdit }),
-              ...(onDelete && { onDelete }),
-            };
-            return <EpicTreeNode key={child.epic.id} {...childProps} />;
-          })}
-        </ul>
+                {/* Drag Handle */}
+                {!isDisabled && (
+                  <button
+                    type="button"
+                    {...provided.dragHandleProps}
+                    className="p-1 cursor-grab active:cursor-grabbing hover:bg-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    aria-label="Drag to change parent"
+                    tabIndex={-1}
+                  >
+                    <svg
+                      className="w-4 h-4 text-gray-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <title>Drag handle</title>
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 8h16M4 16h16"
+                      />
+                    </svg>
+                  </button>
+                )}
+
+                {/* Epic Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg font-semibold text-gray-900 truncate">
+                      {node.epic.title}
+                    </span>
+                    {node.depth >= MAX_DEPTH && (
+                      <span
+                        className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded"
+                        role="alert"
+                      >
+                        Max depth
+                      </span>
+                    )}
+                  </div>
+                  {node.epic.description && (
+                    <p className="text-sm text-gray-600 truncate">
+                      {node.epic.description}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-4 mt-1 text-xs text-gray-500">
+                    <span>Depth: {node.depth + 1}</span>
+                    <span>
+                      {counts.completed}/{counts.total} tasks
+                    </span>
+                    <span>{progress}% complete</span>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-1">
+                  {onEdit && (
+                    <button
+                      type="button"
+                      className="p-2 hover:bg-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEdit(node.epic.id);
+                      }}
+                      aria-label={`Edit ${node.epic.title}`}
+                      tabIndex={-1}
+                    >
+                      <svg
+                        className="w-4 h-4 text-gray-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <title>Edit</title>
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                  {onDelete && (
+                    <button
+                      type="button"
+                      className="p-2 hover:bg-red-100 rounded focus:outline-none focus:ring-2 focus:ring-red-500"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(node.epic.id);
+                      }}
+                      aria-label={`Delete ${node.epic.title}`}
+                      tabIndex={-1}
+                    >
+                      <svg
+                        className="w-4 h-4 text-red-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <title>Delete</title>
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </Draggable>
+          {droppableProvided.placeholder}
+
+          {/* Children */}
+          {hasChildren && isExpanded && (
+            // biome-ignore lint/a11y/useSemanticElements: role="group" is required for WAI-ARIA tree pattern
+            <ul role="group" className="border-l-2 border-gray-200 ml-3 mt-1">
+              {node.children.map((child) => {
+                const childProps = {
+                  node: child,
+                  expanded,
+                  onToggle,
+                  workItemCounts,
+                  focusedId,
+                  onFocus,
+                  onKeyDown,
+                  isDisabled,
+                  ...(onEdit && { onEdit }),
+                  ...(onDelete && { onDelete }),
+                };
+                return <EpicTreeNode key={child.epic.id} {...childProps} />;
+              })}
+            </ul>
+          )}
+        </li>
       )}
-    </li>
+    </Droppable>
   );
 }
 
@@ -367,7 +360,7 @@ export function EpicHierarchy({
   }, [epics, workItems]);
 
   // Update epic parent mutation
-  const updateMutation = useUpdateEpic(planId, ''); // Will be called with specific epicId
+  const updateMutation = useUpdateEpic(planId);
 
   const isDisabled = isLoading || updateMutation.isPending;
 
@@ -412,7 +405,7 @@ export function EpicHierarchy({
     }
 
     const draggedId = result.draggableId;
-    const newParentId = result.destination.droppableId;
+    const destinationId = result.destination.droppableId;
 
     // Find dragged epic
     const draggedEpic = epics.find((e) => e.id === draggedId);
@@ -420,10 +413,23 @@ export function EpicHierarchy({
       return;
     }
 
+    // Extract epic ID from drop-zone ID (format: "drop-zone-{epicId}" or "epic-tree")
+    let targetParentId: string | null = null;
+    if (destinationId === 'epic-tree') {
+      targetParentId = null; // Dropped on root
+    } else if (destinationId.startsWith('drop-zone-')) {
+      targetParentId = destinationId.replace('drop-zone-', '');
+    } else {
+      return; // Unknown droppable
+    }
+
+    // Check if dropped on self
+    if (targetParentId === draggedId) {
+      return; // Can't be own parent
+    }
+
     // Check if parent changed
     const currentParentId = draggedEpic.parentEpicId || null;
-    const targetParentId = newParentId === draggedId ? null : newParentId;
-
     if (currentParentId === targetParentId) {
       return; // No change
     }
@@ -439,34 +445,33 @@ export function EpicHierarchy({
 
     // Validate: prevent exceeding max depth
     if (targetParentId) {
-      const targetEpic = epics.find((e) => e.id === targetParentId);
-      if (targetEpic) {
-        const targetNode = findNode(tree, targetParentId);
-        if (targetNode && targetNode.depth >= MAX_DEPTH - 1) {
-          setAnnouncement(`Cannot move epic: max depth is ${MAX_DEPTH} levels`);
-          return;
-        }
+      const targetNode = findNode(tree, targetParentId);
+      if (targetNode && targetNode.depth >= MAX_DEPTH - 1) {
+        setAnnouncement(`Cannot move epic: max depth is ${MAX_DEPTH} levels`);
+        return;
       }
     }
 
     // Update parent
-    const updateEpicMutation = useUpdateEpic(planId, draggedId);
     // Build update object conditionally to satisfy exactOptionalPropertyTypes
-    // We use type assertion since the mapper will handle undefined properly
     const updateData: UpdateEpicInput = targetParentId
       ? { parentEpicId: targetParentId }
       : ({ parentEpicId: undefined } as unknown as UpdateEpicInput);
-    updateEpicMutation.mutate(updateData, {
-      onSuccess: () => {
-        const parentName = targetParentId
-          ? epics.find((e) => e.id === targetParentId)?.title
-          : 'root';
-        setAnnouncement(`Moved ${draggedEpic.title} to ${parentName}`);
+
+    updateMutation.mutate(
+      { epicId: draggedId, data: updateData },
+      {
+        onSuccess: () => {
+          const parentName = targetParentId
+            ? epics.find((e) => e.id === targetParentId)?.title
+            : 'root';
+          setAnnouncement(`Moved ${draggedEpic.title} to ${parentName}`);
+        },
+        onError: () => {
+          setAnnouncement('Failed to move epic');
+        },
       },
-      onError: () => {
-        setAnnouncement('Failed to move epic');
-      },
-    });
+    );
   };
 
   // Keyboard navigation
@@ -638,30 +643,49 @@ export function EpicHierarchy({
         </div>
       </div>
 
-      {/* Tree */}
-      <ul
-        ref={treeRef}
-        role="tree"
-        aria-label="Epic hierarchy"
-        className="space-y-1"
-      >
-        {tree.map((node) => {
-          const nodeProps = {
-            node,
-            expanded,
-            onToggle: handleToggle,
-            workItemCounts,
-            onDragEnd: handleDragEnd,
-            focusedId,
-            onFocus: setFocusedId,
-            onKeyDown: handleKeyDown,
-            isDisabled,
-            ...(onEditEpic && { onEdit: onEditEpic }),
-            ...(onDeleteEpic && { onDelete: onDeleteEpic }),
-          };
-          return <EpicTreeNode key={node.epic.id} {...nodeProps} />;
-        })}
-      </ul>
+      {/* Tree with DragDropContext */}
+      <DragDropContext onDragEnd={handleDragEnd}>
+        <Droppable droppableId="epic-tree" type="EPIC">
+          {(provided) => {
+            // Compose refs: set both the DnD ref and our focus management ref
+            const composedRef = (el: HTMLUListElement | null) => {
+              // Set DnD ref
+              provided.innerRef(el);
+              // Set our tree ref for focus management (use type assertion for mutable ref)
+              (
+                treeRef as React.MutableRefObject<HTMLUListElement | null>
+              ).current = el;
+            };
+
+            return (
+              <ul
+                {...provided.droppableProps}
+                ref={composedRef}
+                role="tree"
+                aria-label="Epic hierarchy"
+                className="space-y-1"
+              >
+                {tree.map((node) => {
+                  const nodeProps = {
+                    node,
+                    expanded,
+                    onToggle: handleToggle,
+                    workItemCounts,
+                    focusedId,
+                    onFocus: setFocusedId,
+                    onKeyDown: handleKeyDown,
+                    isDisabled,
+                    ...(onEditEpic && { onEdit: onEditEpic }),
+                    ...(onDeleteEpic && { onDelete: onDeleteEpic }),
+                  };
+                  return <EpicTreeNode key={node.epic.id} {...nodeProps} />;
+                })}
+                {provided.placeholder}
+              </ul>
+            );
+          }}
+        </Droppable>
+      </DragDropContext>
     </div>
   );
 }

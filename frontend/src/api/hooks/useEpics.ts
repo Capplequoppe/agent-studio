@@ -1,8 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from '../../lib/toast';
 import { cacheKeys } from '../cache-keys';
 import * as epicApi from '../endpoints/epics';
-import type { Epic, CreateEpicInput, UpdateEpicInput } from '../types';
-import { toast } from '../../lib/toast';
+import type { CreateEpicInput, Epic, UpdateEpicInput } from '../types';
 
 /**
  * Fetch all epics for a plan
@@ -39,23 +39,30 @@ export function useCreateEpic(planId: string) {
 
     onMutate: async (newEpic) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.epics(planId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.epics(planId),
+      });
 
       // Snapshot previous value for rollback
-      const previousEpics = queryClient.getQueryData<Epic[]>(cacheKeys.plans.epics(planId));
+      const previousEpics = queryClient.getQueryData<Epic[]>(
+        cacheKeys.plans.epics(planId),
+      );
 
       // Optimistically update cache (show new epic immediately)
-      queryClient.setQueryData<Epic[]>(cacheKeys.plans.epics(planId), (old = []) => [
-        ...old,
-        {
-          ...newEpic,
-          id: 'temp-id', // Temporary ID until server responds
-          planId,
-          order: newEpic.order ?? old.length,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        } as Epic,
-      ]);
+      queryClient.setQueryData<Epic[]>(
+        cacheKeys.plans.epics(planId),
+        (old = []) => [
+          ...old,
+          {
+            ...newEpic,
+            id: 'temp-id', // Temporary ID until server responds
+            planId,
+            order: newEpic.order ?? old.length,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          } as Epic,
+        ],
+      );
 
       return { previousEpics };
     },
@@ -63,7 +70,10 @@ export function useCreateEpic(planId: string) {
     onError: (_err, _newEpic, context) => {
       // Rollback on error
       if (context?.previousEpics) {
-        queryClient.setQueryData(cacheKeys.plans.epics(planId), context.previousEpics);
+        queryClient.setQueryData(
+          cacheKeys.plans.epics(planId),
+          context.previousEpics,
+        );
       }
 
       toast.error('Failed to create epic. Changes reverted.');
@@ -75,8 +85,12 @@ export function useCreateEpic(planId: string) {
 
     onSettled: () => {
       // Refetch to sync with server
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.epics(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.epics(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }
@@ -84,21 +98,26 @@ export function useCreateEpic(planId: string) {
 /**
  * Update epic with optimistic update
  */
-export function useUpdateEpic(planId: string, epicId: string) {
+export function useUpdateEpic(planId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: UpdateEpicInput) => epicApi.updateEpic(planId, epicId, data),
+    mutationFn: ({ epicId, data }: { epicId: string; data: UpdateEpicInput }) =>
+      epicApi.updateEpic(planId, epicId, data),
 
-    onMutate: async (updatedFields) => {
+    onMutate: async ({ epicId, data: updatedFields }) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.epic(planId, epicId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.epic(planId, epicId),
+      });
 
       // Snapshot previous values for rollback
       const previousEpic = queryClient.getQueryData<Epic>(
         cacheKeys.plans.epic(planId, epicId),
       );
-      const previousEpics = queryClient.getQueryData<Epic[]>(cacheKeys.plans.epics(planId));
+      const previousEpics = queryClient.getQueryData<Epic[]>(
+        cacheKeys.plans.epics(planId),
+      );
 
       // Optimistically update detail cache
       if (previousEpic) {
@@ -121,16 +140,22 @@ export function useUpdateEpic(planId: string, epicId: string) {
         );
       }
 
-      return { previousEpic, previousEpics };
+      return { previousEpic, previousEpics, epicId };
     },
 
-    onError: (_err, _data, context) => {
+    onError: (_err, { epicId }, context) => {
       // Rollback on error
       if (context?.previousEpic) {
-        queryClient.setQueryData(cacheKeys.plans.epic(planId, epicId), context.previousEpic);
+        queryClient.setQueryData(
+          cacheKeys.plans.epic(planId, epicId),
+          context.previousEpic,
+        );
       }
       if (context?.previousEpics) {
-        queryClient.setQueryData(cacheKeys.plans.epics(planId), context.previousEpics);
+        queryClient.setQueryData(
+          cacheKeys.plans.epics(planId),
+          context.previousEpics,
+        );
       }
 
       toast.error('Failed to update epic. Changes reverted.');
@@ -140,11 +165,17 @@ export function useUpdateEpic(planId: string, epicId: string) {
       toast.success('Epic updated successfully');
     },
 
-    onSettled: () => {
+    onSettled: (_data, _error, { epicId }) => {
       // Refetch to sync with server
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.epic(planId, epicId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.epics(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.epic(planId, epicId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.epics(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }
@@ -160,14 +191,19 @@ export function useDeleteEpic(planId: string) {
 
     onMutate: async (epicId) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.epics(planId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.epics(planId),
+      });
 
       // Snapshot previous value
-      const previousEpics = queryClient.getQueryData<Epic[]>(cacheKeys.plans.epics(planId));
+      const previousEpics = queryClient.getQueryData<Epic[]>(
+        cacheKeys.plans.epics(planId),
+      );
 
       // Optimistically remove from cache
-      queryClient.setQueryData<Epic[]>(cacheKeys.plans.epics(planId), (old = []) =>
-        old.filter((epic) => epic.id !== epicId),
+      queryClient.setQueryData<Epic[]>(
+        cacheKeys.plans.epics(planId),
+        (old = []) => old.filter((epic) => epic.id !== epicId),
       );
 
       return { previousEpics };
@@ -176,7 +212,10 @@ export function useDeleteEpic(planId: string) {
     onError: (_err, _epicId, context) => {
       // Rollback on error
       if (context?.previousEpics) {
-        queryClient.setQueryData(cacheKeys.plans.epics(planId), context.previousEpics);
+        queryClient.setQueryData(
+          cacheKeys.plans.epics(planId),
+          context.previousEpics,
+        );
       }
 
       toast.error('Failed to delete epic. Changes reverted.');
@@ -187,8 +226,12 @@ export function useDeleteEpic(planId: string) {
     },
 
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.epics(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.epics(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }
@@ -204,10 +247,14 @@ export function useReorderEpics(planId: string) {
 
     onMutate: async (epicIds) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.epics(planId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.epics(planId),
+      });
 
       // Snapshot previous value
-      const previousEpics = queryClient.getQueryData<Epic[]>(cacheKeys.plans.epics(planId));
+      const previousEpics = queryClient.getQueryData<Epic[]>(
+        cacheKeys.plans.epics(planId),
+      );
 
       // Optimistically reorder cache
       if (previousEpics) {
@@ -220,7 +267,10 @@ export function useReorderEpics(planId: string) {
           })
           .filter((epic): epic is Epic => epic !== null);
 
-        queryClient.setQueryData<Epic[]>(cacheKeys.plans.epics(planId), reorderedEpics);
+        queryClient.setQueryData<Epic[]>(
+          cacheKeys.plans.epics(planId),
+          reorderedEpics,
+        );
       }
 
       return { previousEpics };
@@ -229,7 +279,10 @@ export function useReorderEpics(planId: string) {
     onError: (_err, _epicIds, context) => {
       // Rollback on error
       if (context?.previousEpics) {
-        queryClient.setQueryData(cacheKeys.plans.epics(planId), context.previousEpics);
+        queryClient.setQueryData(
+          cacheKeys.plans.epics(planId),
+          context.previousEpics,
+        );
       }
 
       toast.error('Failed to reorder epics. Changes reverted.');
@@ -240,8 +293,12 @@ export function useReorderEpics(planId: string) {
     },
 
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.epics(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.epics(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }

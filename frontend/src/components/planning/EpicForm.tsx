@@ -87,7 +87,7 @@ export function EpicForm({
   onCancel,
 }: EpicFormProps) {
   const createMutation = useCreateEpic(planId);
-  const updateMutation = useUpdateEpic(planId, initialData?.id ?? '');
+  const updateMutation = useUpdateEpic(planId);
 
   const titleInputRef = useRef<HTMLInputElement>(null);
 
@@ -205,7 +205,10 @@ export function EpicForm({
       if (mode === 'create') {
         await createMutation.mutateAsync(input);
       } else if (initialData) {
-        await updateMutation.mutateAsync(input);
+        await updateMutation.mutateAsync({
+          epicId: initialData.id,
+          data: input,
+        });
       }
 
       // Call success callback (close modal, navigate, etc.)
