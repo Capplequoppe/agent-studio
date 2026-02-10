@@ -10,5 +10,6 @@ export * from './StatusBadge';
 export * from './WorkItemCard';
 export * from './WorkItemDetail';
 export * from './WorkItemFilters';
+export * from './WorkItemForm';
 export * from './WorkItemList';
 export * from './WorkItemRow';
