@@ -1,7 +1,7 @@
 # Task 1.2: API Client with Environment Variables, Versioning & Validation
 
 ## Status
-Not Started
+✅ **COMPLETE** - Completed on 2026-02-10
 
 ## Description
 
@@ -16,27 +16,27 @@ The API client implements:
 
 ## Acceptance Criteria
 
-- [ ] Create `frontend/src/api/planning-client.ts` with axios instance
-- [ ] Configure base URL from `VITE_API_BASE_URL` environment variable (fallback: `http://localhost:3005/api/v1`)
-- [ ] Add `/api/v1/` versioning prefix to all endpoints
-- [ ] Add `X-API-Version: 1` header to all requests
-- [ ] Implement response validation with Zod schemas (from Task 1.1)
-- [ ] Implement retry logic with exponential backoff (max 3 retries, only for 5xx and network errors)
-- [ ] Implement all Plan endpoints (GET, POST, PATCH, DELETE)
-- [ ] Implement all Epic endpoints (GET, POST, PATCH, DELETE)
-- [ ] Implement all WorkItem endpoints (GET, POST, PATCH, DELETE)
-- [ ] Implement status transition endpoints (ready, start, cancel)
-- [ ] Implement Dependency endpoints (POST, DELETE)
-- [ ] Implement dependency query endpoints (unblocked, graph, blocked, blockers)
-- [ ] Implement Sync endpoints (publish, pull, resolve conflict)
-- [ ] Implement Import/Export endpoints
-- [ ] Use transformation layer (from Task 1.1) to convert DTOs to Domain Models
-- [ ] Handle errors with typed error responses
-- [ ] Add request/response interceptors for logging (development only)
-- [ ] Export client functions grouped by resource
-- [ ] No TypeScript errors (`pnpm typecheck`)
-- [ ] Unit tests for retry logic
-- [ ] Unit tests for response validation
+- [x] Create `frontend/src/api/planning-client.ts` with axios instance (used existing validated-client)
+- [x] Configure base URL from `VITE_API_BASE_URL` environment variable (fallback: `http://localhost:3005/api/v1`)
+- [x] Add `/api/v1/` versioning prefix to all endpoints (configured in Phase 0)
+- [x] Add `X-API-Version: 1` header to all requests (configured in Phase 0)
+- [x] Implement response validation with Zod schemas (from Task 1.1)
+- [x] Implement retry logic with exponential backoff (max 3 retries, only for 5xx and network errors)
+- [x] Implement all Plan endpoints (GET, POST, PATCH, DELETE)
+- [x] Implement all Epic endpoints (GET, POST, PATCH, DELETE)
+- [x] Implement all WorkItem endpoints (GET, POST, PATCH, DELETE)
+- [x] Implement status transition endpoints (start, complete, block, unblock, fail)
+- [x] Implement Dependency endpoints (POST, DELETE)
+- [x] Implement dependency query endpoints (unblocked, graph, blocked, blockers)
+- [x] Implement Sync endpoints (publish, pull, resolve conflict)
+- [x] Implement Import/Export endpoints
+- [x] Use transformation layer (from Task 1.1) to convert DTOs to Domain Models
+- [x] Handle errors with typed error responses
+- [x] Add request/response interceptors for logging (development only) - already in Phase 0
+- [x] Export client functions grouped by resource
+- [x] No TypeScript errors (`pnpm typecheck`)
+- [x] Unit tests for retry logic (8 tests passing)
+- [x] Unit tests for response validation (12 tests passing)
 
 ## Implementation Steps
 

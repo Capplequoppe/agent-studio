@@ -6,7 +6,7 @@
 **Review Status:** Accepted 119 findings (27 critical, 92 major)
 **Architectural Decisions:** All 3 critical decisions made (see DECISIONS.md)
 **Phase 0:** ✅ **COMPLETE** - All 11 tasks complete (operational foundation established)
-**Phase 1:** 🔄 **IN PROGRESS** - Task 1.1 complete (1/8 tasks done)
+**Phase 1:** 🔄 **IN PROGRESS** - Tasks 1.1-1.2 complete (2/8 tasks done)
 
 ## Overview
 
@@ -73,7 +73,7 @@ See `DECISIONS.md` for detailed rationale and migration paths.
 | Phase | Name | Tasks | Description | Scope | Status |
 |-------|------|-------|-------------|-------|--------|
 | **0** | **Operational Foundation** | **11** | **CI/CD, observability, security, testing infrastructure** | **MVP** | **✅ Complete** |
-| 1 | Foundation & Setup | 8 | TypeScript types, API client, routing, error boundaries (REVISED) | MVP | 🔄 In Progress (1/8) |
+| 1 | Foundation & Setup | 8 | TypeScript types, API client, routing, error boundaries (REVISED) | MVP | 🔄 In Progress (2/8) |
 | 2 | Plans Management | 4 | Plans list, detail, create/edit forms, deletion | MVP | Not Started |
 | 3 | Epics Management | 4 | Epic components, forms, reordering, nesting | MVP | Not Started |
 | 4 | Work Items Management | 6 | Work item list, detail, forms, status transitions (REVISED) | MVP | Not Started |
