@@ -1,6 +1,6 @@
 # Phase 2: Plans Management
 
-## Status: In Progress (2/4 tasks complete)
+## Status: In Progress (3/4 tasks complete)
 
 ## Overview
 
@@ -18,7 +18,7 @@ This phase implements the Plans management UI, including the plans list view, pl
 
 1. ✅ **01-plans-list-page.md** - Plans list page with cards/table view
 2. ✅ **02-plan-detail-page.md** - Plan detail page with tabs for epics, work items, dependencies
-3. **03-plan-form.md** - Create/edit plan form with validation
+3. ✅ **03-plan-form.md** - Create/edit plan form with validation
 4. **04-plan-deletion.md** - Delete plan with confirmation modal
 
 ## Dependencies
@@ -43,9 +43,9 @@ This phase implements the Plans management UI, including the plans list view, pl
 - [x] Plan cards show summary stats (epic count, work item count, progress)
 - [x] Clicking a plan navigates to detail page
 - [x] Plan detail page displays plan info with tabs for sub-sections
-- [ ] Create plan button opens form modal/page
-- [ ] Edit plan button opens pre-filled form
-- [ ] Form validates required fields (title, description)
+- [x] Create plan button opens form modal/page
+- [x] Edit plan button opens pre-filled form
+- [x] Form validates required fields (title, description)
 - [ ] Delete plan shows confirmation modal with plan title
 - [ ] Deleting a plan removes it from the list and redirects
 - [x] Loading states show during API calls
