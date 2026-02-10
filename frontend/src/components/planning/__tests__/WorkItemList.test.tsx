@@ -645,14 +645,8 @@ describe('WorkItemList', () => {
       }
     });
 
-    it('does not show create button when onCreateWorkItem not provided', () => {
-      renderWithProviders(<WorkItemList planId="plan-1" />);
-
-      const createButtons = screen.queryAllByRole('button', {
-        name: /create work item/i,
-      });
-      expect(createButtons).toHaveLength(0);
-    });
+    // Note: Create button is now in WorkItemsTab, not WorkItemList
+    // WorkItemList is a pure list component without action buttons
   });
 
   describe('Work Item Click', () => {
