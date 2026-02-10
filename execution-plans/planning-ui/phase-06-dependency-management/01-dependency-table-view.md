@@ -10,27 +10,27 @@ Implement a tabular view of work items with their dependency information. The ta
 
 ## Acceptance Criteria
 
-- [ ] Create `DependencyTableView.tsx` component
-- [ ] Fetch dependency graph from `GET /api/plans/:id/dependency-graph`
-- [ ] Table columns:
+- [x] Create `DependencyTableView.tsx` component
+- [x] Fetch dependency graph from `GET /api/plans/:id/dependency-graph`
+- [x] Table columns:
   - Work Item (title, clickable)
   - Status (badge)
   - Priority (badge)
   - Epic (title, clickable)
   - Depends On (count with expandable list)
   - Blocked By (incomplete blockers count)
-- [ ] Sortable by any column (click header to sort)
-- [ ] Sorting indicators (↑ ↓) on active column
-- [ ] "Depends On" column shows count: "3 dependencies"
-- [ ] Click count expands inline to show dependency list
-- [ ] "Blocked By" column highlights blocked items in red
-- [ ] Click row opens work item detail modal
-- [ ] "Add Dependency" button in toolbar
-- [ ] Empty state when no work items exist
-- [ ] Loading skeleton with table structure
-- [ ] Mobile: horizontally scrollable table
-- [ ] Sticky table header on scroll
-- [ ] No TypeScript errors (`pnpm typecheck`)
+- [x] Sortable by any column (click header to sort)
+- [x] Sorting indicators (↑ ↓) on active column
+- [x] "Depends On" column shows count: "3 dependencies"
+- [x] Click count expands inline to show dependency list
+- [x] "Blocked By" column highlights blocked items in red
+- [x] Click row opens work item detail modal
+- [x] "Add Dependency" button in toolbar
+- [x] Empty state when no work items exist
+- [x] Loading skeleton with table structure
+- [x] Mobile: horizontally scrollable table
+- [x] Sticky table header on scroll
+- [x] No TypeScript errors (`pnpm typecheck`)
 
 ## How It Contributes to the Overall Execution Plan
 

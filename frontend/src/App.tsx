@@ -1,8 +1,8 @@
-import { Suspense, lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { RouteErrorBoundary } from './components/error-boundaries';
 import { Layout } from './components/Layout';
 import { LoadingSpinner } from './components/LoadingSpinner';
-import { RouteErrorBoundary } from './components/error-boundaries';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 // Lazy load all route components for code splitting
@@ -73,9 +73,9 @@ const KanbanBoardPage = lazy(() =>
     default: m.KanbanBoardPage,
   })),
 );
-const DependencyGraphPage = lazy(() =>
-  import('./pages/planning/DependencyGraphPage').then((m) => ({
-    default: m.DependencyGraphPage,
+const DependenciesTab = lazy(() =>
+  import('./pages/planning/DependenciesTab').then((m) => ({
+    default: m.DependenciesTab,
   })),
 );
 const SyncTab = lazy(() =>
@@ -127,7 +127,7 @@ function App() {
             <Route path="epics" element={<EpicsTab />} />
             <Route path="work-items" element={<WorkItemsTab />} />
             <Route path="kanban" element={<KanbanBoardPage />} />
-            <Route path="dependencies" element={<DependencyGraphPage />} />
+            <Route path="dependencies" element={<DependenciesTab />} />
             <Route path="sync" element={<SyncTab />} />
           </Route>
 
