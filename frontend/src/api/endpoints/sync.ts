@@ -23,6 +23,15 @@ export interface SyncRequest {
 }
 
 /**
+ * Test connection response
+ */
+export interface TestConnectionResponse {
+  success: boolean;
+  projectName: string;
+  projectUrl: string;
+}
+
+/**
  * Sync result schema
  */
 const syncResultSchema = z.object({
@@ -73,5 +82,29 @@ export async function resolveConflict(
     `/plans/${planId}/sync/resolve`,
     { entityId, resolution },
     z.object({ success: z.boolean() }),
+  );
+}
+
+/**
+ * Test connection schema
+ */
+const testConnectionSchema = z.object({
+  success: z.boolean(),
+  projectName: z.string(),
+  projectUrl: z.string(),
+});
+
+/**
+ * Test connection to remote provider
+ */
+export async function testConnection(
+  planId: string,
+  provider: 'gitlab' | 'github',
+  projectId: string,
+): Promise<TestConnectionResponse> {
+  return post(
+    `/plans/${planId}/sync/test`,
+    { provider, projectId },
+    testConnectionSchema,
   );
 }

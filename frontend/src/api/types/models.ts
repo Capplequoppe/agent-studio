@@ -9,6 +9,7 @@ export interface Plan {
   title: string;
   description?: string;
   status: PlanStatus;
+  remoteRef?: string | null; // Remote reference (format: "provider:projectId")
   createdAt: Date; // Transformed from ISO string
   updatedAt: Date;
   version: number;
@@ -78,7 +79,7 @@ export type CreatePlanInput = Pick<Plan, 'title'> &
   Partial<Pick<Plan, 'description'>>;
 
 export type UpdatePlanInput = Partial<
-  Pick<Plan, 'title' | 'description' | 'status'>
+  Pick<Plan, 'title' | 'description' | 'status' | 'remoteRef'>
 >;
 
 export type CreateEpicInput = Pick<Epic, 'title'> &

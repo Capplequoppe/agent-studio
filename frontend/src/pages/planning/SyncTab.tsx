@@ -1,15 +1,20 @@
+import { useParams } from 'react-router-dom';
+import { SyncConfigPanel } from '../../components/planning/SyncConfigPanel';
+import { validateUUIDParam } from '../../utils/validation';
+
 /**
  * Sync Tab
  *
- * Placeholder component for Phase 1 - full implementation in Phase 7
+ * Allows users to configure remote provider integration (GitLab/GitHub)
+ * for bidirectional synchronization.
  */
 export function SyncTab() {
+  const { id } = useParams<{ id: string }>();
+  const planId = validateUUIDParam(id, 'Plan ID');
+
   return (
-    <div>
-      <h2 className="text-2xl font-bold mb-4">Sync Settings</h2>
-      <p className="text-gray-600">
-        GitLab/GitHub sync configuration - to be implemented in Phase 7
-      </p>
+    <div className="mx-auto max-w-2xl">
+      <SyncConfigPanel planId={planId} />
     </div>
   );
 }

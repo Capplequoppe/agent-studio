@@ -9,6 +9,7 @@ export interface PlanResponseDto {
   title: string;
   description?: string;
   status: 'active' | 'completed' | 'archived';
+  remoteRef?: string | null;
   createdAt: string; // ISO 8601 string from backend
   updatedAt: string;
   version: number;
@@ -60,6 +61,7 @@ export interface UpdatePlanRequestDto {
   title?: string;
   description?: string;
   status?: 'active' | 'completed' | 'archived';
+  remoteRef?: string | null;
 }
 
 export interface CreateEpicRequestDto {

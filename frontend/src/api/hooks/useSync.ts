@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../../lib/toast';
 import { cacheKeys } from '../cache-keys';
+import type { SyncRequest, TestConnectionResponse } from '../endpoints/sync';
 import * as syncApi from '../endpoints/sync';
-import type { SyncRequest } from '../endpoints/sync';
 
 /**
  * Sync plan with remote provider (publish + pull)
@@ -146,5 +146,20 @@ export function usePullPlan(planId: string) {
         queryKey: cacheKeys.plans.dependencyGraph(planId),
       });
     },
+  });
+}
+
+/**
+ * Test connection to remote provider
+ * Does not update any data - just validates credentials and project access
+ */
+export function useTestConnection(planId: string) {
+  return useMutation<
+    TestConnectionResponse,
+    Error,
+    { provider: 'gitlab' | 'github'; projectId: string }
+  >({
+    mutationFn: ({ provider, projectId }) =>
+      syncApi.testConnection(planId, provider, projectId),
   });
 }

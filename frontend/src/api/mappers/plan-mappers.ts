@@ -39,11 +39,17 @@ export function toPlan(dto: PlanResponseDto): Plan {
     version: dto.version,
   };
 
+  const result = { ...plan };
+
   if (dto.description !== undefined) {
-    return { ...plan, description: dto.description };
+    result.description = dto.description;
   }
 
-  return plan;
+  if (dto.remoteRef !== undefined) {
+    result.remoteRef = dto.remoteRef;
+  }
+
+  return result;
 }
 
 export function toEpic(dto: EpicResponseDto): Epic {
@@ -130,6 +136,10 @@ export function toUpdatePlanDto(input: UpdatePlanInput): UpdatePlanRequestDto {
 
   if (input.status !== undefined) {
     dto.status = input.status;
+  }
+
+  if (input.remoteRef !== undefined) {
+    dto.remoteRef = input.remoteRef;
   }
 
   return dto;
