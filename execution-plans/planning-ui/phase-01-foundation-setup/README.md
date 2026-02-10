@@ -1,6 +1,6 @@
 # Phase 1: Foundation & Setup (REVISED)
 
-## Status: In Progress (Tasks 1.1-1.4 Complete ✅)
+## Status: In Progress (Tasks 1.1-1.5 Complete ✅)
 
 ## Overview
 
@@ -34,7 +34,7 @@ This phase establishes a comprehensive foundation for the Planning UI with TypeS
 2. **02-api-client.md** ✅ **COMPLETE** - API client with environment variables, versioning (/api/v1/), response validation, retry logic (REVISED)
 3. **03-react-query-hooks.md** ✅ **COMPLETE** - React Query hooks with hierarchical cache keys, optimistic updates, rollback UX (REVISED)
 4. **04-routing-structure.md** ✅ **COMPLETE** - Routing with 404 handling, error boundaries per route, UUID validation (REVISED)
-5. **05-base-components.md** - Component patterns with build-as-needed philosophy, utility functions (SIMPLIFIED)
+5. **05-base-components.md** ✅ **COMPLETE** - Component patterns with build-as-needed philosophy, utility functions (SIMPLIFIED)
 6. **06-typescript-strict-mode.md** - TypeScript strict mode configuration with comprehensive compiler options (NEW)
 7. **07-loading-states-skeletons.md** - Skeleton loaders for all async operations, loading state wrapper (NEW, moved from Phase 10)
 8. **08-error-boundary-hierarchy.md** - Root, route, section, widget error boundaries with Sentry integration (NEW)
@@ -85,9 +85,9 @@ This phase establishes a comprehensive foundation for the Planning UI with TypeS
 - [ ] Cumulative Layout Shift (CLS) < 0.1
 
 ### Component Patterns
-- [ ] Component patterns documented (Button, Modal, Input, etc.)
-- [ ] Utility functions implemented (formatters, validators, constants)
-- [ ] Component placeholder files created (implement in Phase 2)
+- [x] Component patterns documented (Button, Modal, Input, etc.)
+- [x] Utility functions implemented (formatters, validators, constants)
+- [x] Component placeholder files created (implement in Phase 2)
 
 ### Quality Checks
 - [ ] No TypeScript errors (`pnpm typecheck`)
