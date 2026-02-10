@@ -1,8 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { RouteErrorBoundary } from './components/error-boundaries';
 import { Layout } from './components/Layout';
 import { LoadingSpinner } from './components/LoadingSpinner';
+import { RouteErrorBoundary } from './components/error-boundaries';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 // Lazy load all route components for code splitting

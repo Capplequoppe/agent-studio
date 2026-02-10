@@ -50,7 +50,11 @@ export function ProtectedRoute({ children, requiredRole }: Props) {
     const requiredRoleLevel = roleHierarchy[requiredRole];
 
     // Redirect to forbidden if user doesn't have required role
-    if (userRoleLevel !== undefined && requiredRoleLevel !== undefined && userRoleLevel < requiredRoleLevel) {
+    if (
+      userRoleLevel !== undefined &&
+      requiredRoleLevel !== undefined &&
+      userRoleLevel < requiredRoleLevel
+    ) {
       return <Navigate to="/forbidden" replace />;
     }
   }

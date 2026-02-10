@@ -146,7 +146,9 @@ export function TaskFormPage() {
         resultFormat: formData.resultFormat,
         identityRef: formData.identityRef,
         ...(formData.callbacks.length > 0 && { callbacks: formData.callbacks }),
-        ...(formData.callbacks.length > 0 && { callbackMergeStrategy: formData.callbackMergeStrategy }),
+        ...(formData.callbacks.length > 0 && {
+          callbackMergeStrategy: formData.callbackMergeStrategy,
+        }),
       });
     } else {
       updateMutation.mutate({
@@ -155,7 +157,9 @@ export function TaskFormPage() {
         priority: formData.priority,
         resultFormat: formData.resultFormat,
         ...(formData.callbacks.length > 0 && { callbacks: formData.callbacks }),
-        ...(formData.callbacks.length > 0 && { callbackMergeStrategy: formData.callbackMergeStrategy }),
+        ...(formData.callbacks.length > 0 && {
+          callbackMergeStrategy: formData.callbackMergeStrategy,
+        }),
       });
     }
   };
@@ -256,8 +260,15 @@ export function TaskFormPage() {
         <div className="card p-6 space-y-6">
           {/* Title */}
           <div>
-            <label htmlFor="task-title" className="block text-sm font-medium text-surface-700 mb-2">Title *</label>
-            <input id="task-title" type="text"
+            <label
+              htmlFor="task-title"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Title *
+            </label>
+            <input
+              id="task-title"
+              type="text"
               value={formData.title}
               onChange={(e) =>
                 setFormData({ ...formData, title: e.target.value })
@@ -274,8 +285,15 @@ export function TaskFormPage() {
 
           {/* Identity */}
           <div>
-            <label htmlFor="task-identity" className="block text-sm font-medium text-surface-700 mb-2">Identity (Persona) *</label>
-            <select id="task-identity" value={formData.identityRef}
+            <label
+              htmlFor="task-identity"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Identity (Persona) *
+            </label>
+            <select
+              id="task-identity"
+              value={formData.identityRef}
               onChange={(e) =>
                 setFormData({ ...formData, identityRef: e.target.value })
               }
@@ -300,8 +318,15 @@ export function TaskFormPage() {
 
           {/* Priority */}
           <div>
-            <label htmlFor="task-priority" className="block text-sm font-medium text-surface-700 mb-2">Priority: {formData.priority}</label>
-            <input id="task-priority" type="range"
+            <label
+              htmlFor="task-priority"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Priority: {formData.priority}
+            </label>
+            <input
+              id="task-priority"
+              type="range"
               min="1"
               max="10"
               value={formData.priority}
@@ -320,7 +345,9 @@ export function TaskFormPage() {
 
           {/* Result Format */}
           <div>
-            <div className="block text-sm font-medium text-surface-700 mb-2">Result Format</div>
+            <div className="block text-sm font-medium text-surface-700 mb-2">
+              Result Format
+            </div>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -364,8 +391,15 @@ export function TaskFormPage() {
 
           {/* Prompt */}
           <div>
-            <label htmlFor="task-prompt" className="block text-sm font-medium text-surface-700 mb-2">Prompt / Instructions *</label>
-            <textarea id="task-prompt" value={formData.prompt}
+            <label
+              htmlFor="task-prompt"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Prompt / Instructions *
+            </label>
+            <textarea
+              id="task-prompt"
+              value={formData.prompt}
               onChange={(e) =>
                 setFormData({ ...formData, prompt: e.target.value })
               }
@@ -386,7 +420,10 @@ export function TaskFormPage() {
           {/* Merge Strategy (only show if identity has default callbacks) */}
           {identityCallbackCount > 0 && (
             <div>
-              <div className="block text-sm font-medium text-surface-700 mb-2"><GitMerge className="w-4 h-4 inline mr-2 text-purple-500" />Callback Merge Strategy</div>
+              <div className="block text-sm font-medium text-surface-700 mb-2">
+                <GitMerge className="w-4 h-4 inline mr-2 text-purple-500" />
+                Callback Merge Strategy
+              </div>
               <div className="flex gap-4">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -459,7 +496,8 @@ export function TaskFormPage() {
                 <div className="space-y-2">
                   {identity?.defaultCallbacks?.map((cb, index) => (
                     <div
-                      key={`${cb.type}-${index}-${cb.type === "webhook" ? cb.webhookConfig?.url : cb.reportToConfig?.targetIdentityId}`} className="flex items-center gap-2 text-sm text-surface-600"
+                      key={`${cb.type}-${index}-${cb.type === 'webhook' ? cb.webhookConfig?.url : cb.reportToConfig?.targetIdentityId}`}
+                      className="flex items-center gap-2 text-sm text-surface-600"
                     >
                       <span
                         className={`px-2 py-0.5 rounded text-xs font-medium ${

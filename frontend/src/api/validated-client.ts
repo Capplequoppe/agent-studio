@@ -1,6 +1,10 @@
-import axios, { type AxiosResponse, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import type { z } from 'zod';
+import axios, {
+  type AxiosResponse,
+  type AxiosError,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import { v4 as uuidv4 } from 'uuid';
+import type { z } from 'zod';
 import { env } from '../config/env';
 import { logger } from '../lib/logger';
 import { errorResponseSchema } from './schemas/plan-schemas';
@@ -111,11 +115,15 @@ function validateResponse<T>(
       ? `${firstIssue.path.join('.')}: ${firstIssue.message}`
       : 'Schema validation failed';
 
-    logger.error('API response validation failed', new Error('Schema mismatch'), {
-      url,
-      issues: result.error.issues,
-      receivedData: response.data,
-    });
+    logger.error(
+      'API response validation failed',
+      new Error('Schema mismatch'),
+      {
+        url,
+        issues: result.error.issues,
+        receivedData: response.data,
+      },
+    );
 
     throw new Error(`API contract violation for ${url}: ${errorMessage}`);
   }

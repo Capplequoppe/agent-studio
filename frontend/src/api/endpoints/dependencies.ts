@@ -1,18 +1,18 @@
 import { z } from 'zod';
-import { get, post, del } from '../validated-client';
 import {
-  dependencyResponseSchema,
-  dependenciesResponseSchema,
-  workItemsResponseSchema,
-} from '../schemas/plan-schemas';
-import {
-  toDependency,
-  toDependencies,
   toCreateDependencyDto,
+  toDependencies,
+  toDependency,
   toWorkItems,
 } from '../mappers/plan-mappers';
+import {
+  dependenciesResponseSchema,
+  dependencyResponseSchema,
+  workItemsResponseSchema,
+} from '../schemas/plan-schemas';
 import type { Dependency, WorkItem } from '../types';
 import type { DependencyResponseDto, WorkItemResponseDto } from '../types/dtos';
+import { del, get, post } from '../validated-client';
 
 /**
  * Dependency API endpoints
@@ -22,8 +22,13 @@ import type { DependencyResponseDto, WorkItemResponseDto } from '../types/dtos';
 /**
  * Fetch all dependencies for a plan
  */
-export async function getDependenciesByPlanId(planId: string): Promise<Dependency[]> {
-  const data = await get(`/plans/${planId}/dependencies`, dependenciesResponseSchema);
+export async function getDependenciesByPlanId(
+  planId: string,
+): Promise<Dependency[]> {
+  const data = await get(
+    `/plans/${planId}/dependencies`,
+    dependenciesResponseSchema,
+  );
   return toDependencies(data as DependencyResponseDto[]);
 }
 
@@ -61,18 +66,26 @@ export async function removeDependency(
 /**
  * Get unblocked work items (no incomplete blockers)
  */
-export async function getUnblockedWorkItems(planId: string): Promise<WorkItem[]> {
-  const data = await get(`/plans/${planId}/unblocked-items`, workItemsResponseSchema);
+export async function getUnblockedWorkItems(
+  planId: string,
+): Promise<WorkItem[]> {
+  const data = await get(
+    `/plans/${planId}/unblocked-items`,
+    workItemsResponseSchema,
+  );
   return toWorkItems(data as WorkItemResponseDto[]);
 }
 
 /**
  * Get dependency graph for a plan
  */
-export async function getDependencyGraph(
-  planId: string,
-): Promise<{
-  nodes: Array<{ id: string; title: string; status: string; isBlocked: boolean }>;
+export async function getDependencyGraph(planId: string): Promise<{
+  nodes: Array<{
+    id: string;
+    title: string;
+    status: string;
+    isBlocked: boolean;
+  }>;
   edges: Array<{ fromId: string; toId: string }>;
 }> {
   const data = await get(

@@ -30,7 +30,14 @@ export interface WorkItemResponseDto {
   planId: string;
   epicId?: string;
   title: string;
-  status: 'ready' | 'in_progress' | 'blocked' | 'completed' | 'failed';
+  status:
+    | 'draft'
+    | 'ready'
+    | 'in_progress'
+    | 'blocked'
+    | 'completed'
+    | 'failed'
+    | 'cancelled';
   priority: 'low' | 'medium' | 'high' | 'critical';
   body: string;
   acceptanceCriteria: string[];
@@ -72,7 +79,14 @@ export interface UpdateEpicRequestDto {
 export interface CreateWorkItemRequestDto {
   title: string;
   epicId?: string;
-  status?: 'ready' | 'in_progress' | 'blocked' | 'completed' | 'failed';
+  status?:
+    | 'draft'
+    | 'ready'
+    | 'in_progress'
+    | 'blocked'
+    | 'completed'
+    | 'failed'
+    | 'cancelled';
   priority?: 'low' | 'medium' | 'high' | 'critical';
   body: string;
   acceptanceCriteria?: string[];
@@ -82,7 +96,14 @@ export interface CreateWorkItemRequestDto {
 export interface UpdateWorkItemRequestDto {
   title?: string;
   epicId?: string;
-  status?: 'ready' | 'in_progress' | 'blocked' | 'completed' | 'failed';
+  status?:
+    | 'draft'
+    | 'ready'
+    | 'in_progress'
+    | 'blocked'
+    | 'completed'
+    | 'failed'
+    | 'cancelled';
   priority?: 'low' | 'medium' | 'high' | 'critical';
   body?: string;
   acceptanceCriteria?: string[];

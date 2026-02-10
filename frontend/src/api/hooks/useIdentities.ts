@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { identitiesApi } from '../client';
-import { cacheKeys } from '../cache-keys';
 import type { Identity } from '../../types';
+import { cacheKeys } from '../cache-keys';
+import { identitiesApi } from '../client';
 
 /**
  * Fetch all identities

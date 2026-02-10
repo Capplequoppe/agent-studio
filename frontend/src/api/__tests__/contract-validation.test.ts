@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { z } from 'zod';
-import { get, post, patch, del } from '../validated-client';
-import { planSchema, errorResponseSchema } from '../schemas/plan-schemas';
-import { validatedClient } from '../validated-client';
 import type { AxiosResponse } from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { errorResponseSchema, planSchema } from '../schemas/plan-schemas';
+import { del, get, patch, post } from '../validated-client';
+import { validatedClient } from '../validated-client';
 
 describe('API Contract Validation', () => {
   beforeEach(() => {

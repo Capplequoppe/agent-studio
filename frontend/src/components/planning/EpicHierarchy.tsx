@@ -21,8 +21,8 @@
 import {
   DragDropContext,
   Draggable,
-  Droppable,
   type DropResult,
+  Droppable,
 } from '@hello-pangea/dnd';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -30,8 +30,8 @@ import { useEpics, useUpdateEpic } from '../../api/hooks/useEpics';
 import { useWorkItems } from '../../api/hooks/useWorkItems';
 import { type UpdateEpicInput, WorkItemStatus } from '../../api/types';
 import {
-  buildEpicTree,
   type EpicNode,
+  buildEpicTree,
   hasCircularReference,
 } from '../../utils/tree';
 import { SkeletonCard } from '../ui/SkeletonCard';

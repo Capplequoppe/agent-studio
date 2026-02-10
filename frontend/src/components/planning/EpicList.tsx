@@ -1,8 +1,8 @@
 import {
   DragDropContext,
   Draggable,
-  Droppable,
   type DropResult,
+  Droppable,
 } from '@hello-pangea/dnd';
 import { useMemo, useState } from 'react';
 import { useEpics, useReorderEpics } from '../../api/hooks/useEpics';

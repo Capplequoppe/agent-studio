@@ -1,7 +1,7 @@
 import type { Epic, WorkItem } from '../../api/types';
-import { PRIORITY_COLORS, STATUS_COLORS } from '../../utils/constants';
 import { formatters } from '../../utils/formatters';
-import { Badge } from '../ui/Badge';
+import { PriorityBadge } from './PriorityBadge';
+import { StatusBadge } from './StatusBadge';
 
 export interface WorkItemCardProps {
   workItem: WorkItem;
@@ -18,22 +18,9 @@ export interface WorkItemCardProps {
  * Follows Clean Code principles:
  * - Single Responsibility: Only renders card layout
  * - Pure presentation component
- * - Delegates status/priority coloring to constants
+ * - Uses StatusBadge and PriorityBadge components for consistent styling
  */
 export function WorkItemCard({ workItem, epic, onClick }: WorkItemCardProps) {
-  const statusColor =
-    STATUS_COLORS[workItem.status] ?? 'bg-gray-100 text-gray-800';
-  const priorityColor =
-    PRIORITY_COLORS[workItem.priority] ?? 'bg-gray-100 text-gray-800';
-
-  const statusLabel = workItem.status
-    .split('_')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-
-  const priorityLabel =
-    workItem.priority.charAt(0).toUpperCase() + workItem.priority.slice(1);
-
   return (
     <button
       type="button"
@@ -47,8 +34,8 @@ export function WorkItemCard({ workItem, epic, onClick }: WorkItemCardProps) {
 
       {/* Status and Priority Badges */}
       <div className="flex flex-wrap gap-2 mb-3">
-        <Badge className={statusColor}>{statusLabel}</Badge>
-        <Badge className={priorityColor}>{priorityLabel}</Badge>
+        <StatusBadge status={workItem.status} size="small" />
+        <PriorityBadge priority={workItem.priority} size="small" />
       </div>
 
       {/* Epic Name */}

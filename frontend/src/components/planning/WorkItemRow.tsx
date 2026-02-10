@@ -1,7 +1,7 @@
 import type { Epic, WorkItem } from '../../api/types';
-import { PRIORITY_COLORS, STATUS_COLORS } from '../../utils/constants';
 import { formatters } from '../../utils/formatters';
-import { Badge } from '../ui/Badge';
+import { PriorityBadge } from './PriorityBadge';
+import { StatusBadge } from './StatusBadge';
 
 export interface WorkItemRowProps {
   workItem: WorkItem;
@@ -18,22 +18,9 @@ export interface WorkItemRowProps {
  * Follows Clean Code principles:
  * - Single Responsibility: Only renders table row
  * - Pure presentation component
- * - Delegates status/priority coloring to constants
+ * - Uses StatusBadge and PriorityBadge components for consistent styling
  */
 export function WorkItemRow({ workItem, epic, onClick }: WorkItemRowProps) {
-  const statusColor =
-    STATUS_COLORS[workItem.status] ?? 'bg-gray-100 text-gray-800';
-  const priorityColor =
-    PRIORITY_COLORS[workItem.priority] ?? 'bg-gray-100 text-gray-800';
-
-  const statusLabel = workItem.status
-    .split('_')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-
-  const priorityLabel =
-    workItem.priority.charAt(0).toUpperCase() + workItem.priority.slice(1);
-
   return (
     <tr
       className="hover:bg-gray-50 cursor-pointer transition-colors"
@@ -52,10 +39,10 @@ export function WorkItemRow({ workItem, epic, onClick }: WorkItemRowProps) {
         </div>
       </td>
       <td className="px-6 py-4 whitespace-nowrap">
-        <Badge className={statusColor}>{statusLabel}</Badge>
+        <StatusBadge status={workItem.status} size="small" />
       </td>
       <td className="px-6 py-4 whitespace-nowrap">
-        <Badge className={priorityColor}>{priorityLabel}</Badge>
+        <PriorityBadge priority={workItem.priority} size="small" />
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
         {epic?.title ?? '-'}

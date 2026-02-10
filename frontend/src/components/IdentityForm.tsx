@@ -63,7 +63,10 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
         <input
           {...register('name', {
             required: 'Name is required',
-            maxLength: { value: 100, message: 'Name must be less than 100 characters' },
+            maxLength: {
+              value: 100,
+              message: 'Name must be less than 100 characters',
+            },
           })}
           id="name"
           type="text"
@@ -84,7 +87,10 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
         </label>
         <textarea
           {...register('description', {
-            maxLength: { value: 500, message: 'Description must be less than 500 characters' },
+            maxLength: {
+              value: 500,
+              message: 'Description must be less than 500 characters',
+            },
           })}
           id="description"
           rows={3}
@@ -131,7 +137,9 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           System Prompt
         </label>
         <textarea
-          {...register('systemPrompt', { required: 'System prompt is required' })}
+          {...register('systemPrompt', {
+            required: 'System prompt is required',
+          })}
           id="systemPrompt"
           rows={5}
           disabled={isDisabled}

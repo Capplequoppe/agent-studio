@@ -1,8 +1,11 @@
 import { z } from 'zod';
-import { get, post, patch, del } from '../validated-client';
-import { planResponseSchema, plansResponseSchema } from '../schemas/plan-schemas';
-import { toPlan, toPlans, toCreatePlanDto, toUpdatePlanDto } from '../types';
-import type { Plan, CreatePlanInput, UpdatePlanInput } from '../types';
+import {
+  planResponseSchema,
+  plansResponseSchema,
+} from '../schemas/plan-schemas';
+import { toCreatePlanDto, toPlan, toPlans, toUpdatePlanDto } from '../types';
+import type { CreatePlanInput, Plan, UpdatePlanInput } from '../types';
+import { del, get, patch, post } from '../validated-client';
 
 /**
  * Plan API endpoints
@@ -37,7 +40,10 @@ export async function createPlan(input: CreatePlanInput): Promise<Plan> {
 /**
  * Update existing plan
  */
-export async function updatePlan(id: string, input: UpdatePlanInput): Promise<Plan> {
+export async function updatePlan(
+  id: string,
+  input: UpdatePlanInput,
+): Promise<Plan> {
   const requestDto = toUpdatePlanDto(input);
   const data = await patch(`/plans/${id}`, requestDto, planResponseSchema);
   return toPlan(data as import('../types/dtos').PlanResponseDto);
@@ -54,12 +60,15 @@ export async function deletePlan(id: string): Promise<void> {
  * Export plan to markdown (download as ZIP)
  */
 export async function exportPlanMarkdown(id: string): Promise<Blob> {
-  const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/plans/${id}/export`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
+  const response = await fetch(
+    `${import.meta.env.VITE_API_BASE_URL}/plans/${id}/export`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
     },
-  });
+  );
 
   if (!response.ok) {
     throw new Error(`Export failed: ${response.statusText}`);
@@ -75,10 +84,13 @@ export async function importPlanMarkdown(file: File): Promise<Plan> {
   const formData = new FormData();
   formData.append('file', file);
 
-  const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/plans/import`, {
-    method: 'POST',
-    body: formData,
-  });
+  const response = await fetch(
+    `${import.meta.env.VITE_API_BASE_URL}/plans/import`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+  );
 
   if (!response.ok) {
     throw new Error(`Import failed: ${response.statusText}`);

@@ -199,8 +199,15 @@ export function PersonaFormPage() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label htmlFor="persona-name" className="block text-sm font-medium text-surface-700 mb-2">Name</label>
-            <input id="persona-name" type="text"
+            <label
+              htmlFor="persona-name"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Name
+            </label>
+            <input
+              id="persona-name"
+              type="text"
               value={formData.name}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, name: e.target.value }))
@@ -212,8 +219,15 @@ export function PersonaFormPage() {
           </div>
 
           <div>
-            <label htmlFor="persona-description" className="block text-sm font-medium text-surface-700 mb-2">Description</label>
-            <input id="persona-description" type="text"
+            <label
+              htmlFor="persona-description"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Description
+            </label>
+            <input
+              id="persona-description"
+              type="text"
               value={formData.description}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -228,8 +242,15 @@ export function PersonaFormPage() {
           </div>
 
           <div>
-            <label htmlFor="persona-content" className="block text-sm font-medium text-surface-700 mb-2">Persona Definition</label>
-            <textarea id="persona-content" value={formData.content}
+            <label
+              htmlFor="persona-content"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Persona Definition
+            </label>
+            <textarea
+              id="persona-content"
+              value={formData.content}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, content: e.target.value }))
               }
@@ -246,7 +267,10 @@ export function PersonaFormPage() {
           {/* Skills Selection */}
           {skills.length > 0 && (
             <div>
-              <div className="block text-sm font-medium text-surface-700 mb-3"><Sparkles className="w-4 h-4 inline mr-2 text-amber-500" />Skills</div>
+              <div className="block text-sm font-medium text-surface-700 mb-3">
+                <Sparkles className="w-4 h-4 inline mr-2 text-amber-500" />
+                Skills
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {skills.map((skill) => (
                   <button
@@ -274,7 +298,10 @@ export function PersonaFormPage() {
           {/* SubAgents Selection */}
           {subAgents.length > 0 && (
             <div>
-              <div className="block text-sm font-medium text-surface-700 mb-3"><Bot className="w-4 h-4 inline mr-2 text-cyan-500" />SubAgents</div>
+              <div className="block text-sm font-medium text-surface-700 mb-3">
+                <Bot className="w-4 h-4 inline mr-2 text-cyan-500" />
+                SubAgents
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {subAgents.map((subAgent) => (
                   <button

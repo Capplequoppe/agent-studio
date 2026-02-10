@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react';
-import { onCLS, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
+import { type Metric, onCLS, onINP, onLCP, onTTFB } from 'web-vitals';
 
 export function initWebVitals(): void {
   onCLS(sendToAnalytics);

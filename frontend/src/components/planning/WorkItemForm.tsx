@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import {
@@ -22,7 +22,15 @@ const workItemFormSchema = z.object({
   epicId: z.string().min(1, 'Epic is required'),
   priority: z.enum(['low', 'medium', 'high', 'critical']),
   status: z
-    .enum(['ready', 'in_progress', 'blocked', 'completed', 'failed'])
+    .enum([
+      'draft',
+      'ready',
+      'in_progress',
+      'blocked',
+      'completed',
+      'failed',
+      'cancelled',
+    ])
     .optional(),
   body: z.string().min(1, 'Body is required').trim(),
   acceptanceCriteria: z

@@ -5,6 +5,8 @@ export * from './EpicHierarchy';
 export * from './EpicList';
 export * from './PlanCard';
 export * from './PlanForm';
+export * from './PriorityBadge';
+export * from './StatusBadge';
 export * from './WorkItemCard';
 export * from './WorkItemDetail';
 export * from './WorkItemFilters';

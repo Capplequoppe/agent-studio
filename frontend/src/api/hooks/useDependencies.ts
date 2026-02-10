@@ -1,8 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from '../../lib/toast';
 import { cacheKeys } from '../cache-keys';
 import * as dependencyApi from '../endpoints/dependencies';
 import type { Dependency } from '../types';
-import { toast } from '../../lib/toast';
 
 /**
  * Fetch all dependencies for a plan
@@ -52,7 +52,9 @@ export function useAddDependency(planId: string) {
 
     onMutate: async ({ fromId, toId }) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.dependencies(planId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.dependencies(planId),
+      });
 
       // Snapshot previous value for rollback
       const previousDependencies = queryClient.getQueryData<Dependency[]>(
@@ -86,10 +88,18 @@ export function useAddDependency(planId: string) {
 
     onSettled: () => {
       // Refetch to sync with server
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.dependencies(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.unblockedItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.dependencyGraph(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.dependencies(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.unblockedItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.dependencyGraph(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }
@@ -106,7 +116,9 @@ export function useRemoveDependency(planId: string) {
 
     onMutate: async ({ fromId, toId }) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.dependencies(planId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.dependencies(planId),
+      });
 
       // Snapshot previous value for rollback
       const previousDependencies = queryClient.getQueryData<Dependency[]>(
@@ -116,7 +128,8 @@ export function useRemoveDependency(planId: string) {
       // Optimistically remove dependency
       queryClient.setQueryData<Dependency[]>(
         cacheKeys.plans.dependencies(planId),
-        (old = []) => old.filter((dep) => !(dep.fromId === fromId && dep.toId === toId)),
+        (old = []) =>
+          old.filter((dep) => !(dep.fromId === fromId && dep.toId === toId)),
       );
 
       return { previousDependencies };
@@ -140,10 +153,18 @@ export function useRemoveDependency(planId: string) {
 
     onSettled: () => {
       // Refetch to sync with server
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.dependencies(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.unblockedItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.dependencyGraph(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.dependencies(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.unblockedItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.dependencyGraph(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }

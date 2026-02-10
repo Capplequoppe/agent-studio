@@ -1,13 +1,16 @@
 import { z } from 'zod';
-import { get, post, patch, del } from '../validated-client';
-import { epicResponseSchema, epicsResponseSchema } from '../schemas/plan-schemas';
 import {
+  toCreateEpicDto,
   toEpic,
   toEpics,
-  toCreateEpicDto,
   toUpdateEpicDto,
 } from '../mappers/plan-mappers';
-import type { Epic, CreateEpicInput, UpdateEpicInput } from '../types';
+import {
+  epicResponseSchema,
+  epicsResponseSchema,
+} from '../schemas/plan-schemas';
+import type { CreateEpicInput, Epic, UpdateEpicInput } from '../types';
+import { del, get, patch, post } from '../validated-client';
 
 /**
  * Epic API endpoints
@@ -25,15 +28,24 @@ export async function getEpicsByPlanId(planId: string): Promise<Epic[]> {
 /**
  * Fetch epic by ID
  */
-export async function getEpicById(planId: string, epicId: string): Promise<Epic> {
-  const data = await get(`/plans/${planId}/epics/${epicId}`, epicResponseSchema);
+export async function getEpicById(
+  planId: string,
+  epicId: string,
+): Promise<Epic> {
+  const data = await get(
+    `/plans/${planId}/epics/${epicId}`,
+    epicResponseSchema,
+  );
   return toEpic(data as import('../types/dtos').EpicResponseDto);
 }
 
 /**
  * Create new epic
  */
-export async function createEpic(planId: string, input: CreateEpicInput): Promise<Epic> {
+export async function createEpic(
+  planId: string,
+  input: CreateEpicInput,
+): Promise<Epic> {
   const requestDto = toCreateEpicDto(input);
   const data = await post(
     `/plans/${planId}/epics`,
@@ -63,8 +75,14 @@ export async function updateEpic(
 /**
  * Delete epic
  */
-export async function deleteEpic(planId: string, epicId: string): Promise<void> {
-  await del(`/plans/${planId}/epics/${epicId}`, z.object({ success: z.boolean() }));
+export async function deleteEpic(
+  planId: string,
+  epicId: string,
+): Promise<void> {
+  await del(
+    `/plans/${planId}/epics/${epicId}`,
+    z.object({ success: z.boolean() }),
+  );
 }
 
 /**

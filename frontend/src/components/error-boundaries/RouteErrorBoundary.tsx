@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react';
 import { useEffect } from 'react';
-import { isRouteErrorResponse, Link, useRouteError } from 'react-router-dom';
+import { Link, isRouteErrorResponse, useRouteError } from 'react-router-dom';
 import { env } from '../../config/env';
 
 /**

@@ -1,9 +1,13 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from '../../lib/toast';
 import { cacheKeys } from '../cache-keys';
 import * as workItemApi from '../endpoints/work-items';
-import { WorkItemStatus, WorkItemPriority } from '../types';
-import type { WorkItem, CreateWorkItemInput, UpdateWorkItemInput } from '../types';
-import { toast } from '../../lib/toast';
+import { WorkItemPriority, WorkItemStatus } from '../types';
+import type {
+  CreateWorkItemInput,
+  UpdateWorkItemInput,
+  WorkItem,
+} from '../types';
 
 /**
  * Fetch all work items for a plan
@@ -36,11 +40,14 @@ export function useCreateWorkItem(planId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: CreateWorkItemInput) => workItemApi.createWorkItem(planId, input),
+    mutationFn: (input: CreateWorkItemInput) =>
+      workItemApi.createWorkItem(planId, input),
 
     onMutate: async (newWorkItem) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.workItems(planId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
 
       // Snapshot previous value for rollback
       const previousWorkItems = queryClient.getQueryData<WorkItem[]>(
@@ -48,19 +55,22 @@ export function useCreateWorkItem(planId: string) {
       );
 
       // Optimistically update cache (show new work item immediately)
-      queryClient.setQueryData<WorkItem[]>(cacheKeys.plans.workItems(planId), (old = []) => [
-        ...old,
-        {
-          ...newWorkItem,
-          id: 'temp-id', // Temporary ID until server responds
-          planId,
-          status: newWorkItem.status ?? WorkItemStatus.Ready,
-          priority: newWorkItem.priority ?? WorkItemPriority.Medium,
-          acceptanceCriteria: newWorkItem.acceptanceCriteria ?? [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        } as WorkItem,
-      ]);
+      queryClient.setQueryData<WorkItem[]>(
+        cacheKeys.plans.workItems(planId),
+        (old = []) => [
+          ...old,
+          {
+            ...newWorkItem,
+            id: 'temp-id', // Temporary ID until server responds
+            planId,
+            status: newWorkItem.status ?? WorkItemStatus.Ready,
+            priority: newWorkItem.priority ?? WorkItemPriority.Medium,
+            acceptanceCriteria: newWorkItem.acceptanceCriteria ?? [],
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          } as WorkItem,
+        ],
+      );
 
       return { previousWorkItems };
     },
@@ -83,8 +93,12 @@ export function useCreateWorkItem(planId: string) {
 
     onSettled: () => {
       // Refetch to sync with server
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.workItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }
@@ -115,11 +129,14 @@ export function useUpdateWorkItem(planId: string, workItemId: string) {
 
       // Optimistically update detail cache
       if (previousWorkItem) {
-        queryClient.setQueryData<WorkItem>(cacheKeys.plans.workItem(planId, workItemId), {
-          ...previousWorkItem,
-          ...updatedFields,
-          updatedAt: new Date(),
-        });
+        queryClient.setQueryData<WorkItem>(
+          cacheKeys.plans.workItem(planId, workItemId),
+          {
+            ...previousWorkItem,
+            ...updatedFields,
+            updatedAt: new Date(),
+          },
+        );
       }
 
       // Optimistically update list cache
@@ -164,8 +181,12 @@ export function useUpdateWorkItem(planId: string, workItemId: string) {
       queryClient.invalidateQueries({
         queryKey: cacheKeys.plans.workItem(planId, workItemId),
       });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.workItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }
@@ -177,11 +198,14 @@ export function useDeleteWorkItem(planId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (workItemId: string) => workItemApi.deleteWorkItem(planId, workItemId),
+    mutationFn: (workItemId: string) =>
+      workItemApi.deleteWorkItem(planId, workItemId),
 
     onMutate: async (workItemId) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.workItems(planId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
 
       // Snapshot previous value
       const previousWorkItems = queryClient.getQueryData<WorkItem[]>(
@@ -189,8 +213,9 @@ export function useDeleteWorkItem(planId: string) {
       );
 
       // Optimistically remove from cache
-      queryClient.setQueryData<WorkItem[]>(cacheKeys.plans.workItems(planId), (old = []) =>
-        old.filter((item) => item.id !== workItemId),
+      queryClient.setQueryData<WorkItem[]>(
+        cacheKeys.plans.workItems(planId),
+        (old = []) => old.filter((item) => item.id !== workItemId),
       );
 
       return { previousWorkItems };
@@ -213,8 +238,12 @@ export function useDeleteWorkItem(planId: string) {
     },
 
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.workItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
     },
   });
 }
@@ -244,11 +273,14 @@ export function useStartWorkItem(planId: string, workItemId: string) {
 
       // Optimistically update status to in_progress
       if (previousWorkItem) {
-        queryClient.setQueryData<WorkItem>(cacheKeys.plans.workItem(planId, workItemId), {
-          ...previousWorkItem,
-          status: WorkItemStatus.InProgress,
-          updatedAt: new Date(),
-        });
+        queryClient.setQueryData<WorkItem>(
+          cacheKeys.plans.workItem(planId, workItemId),
+          {
+            ...previousWorkItem,
+            status: WorkItemStatus.InProgress,
+            updatedAt: new Date(),
+          },
+        );
       }
 
       if (previousWorkItems) {
@@ -256,7 +288,11 @@ export function useStartWorkItem(planId: string, workItemId: string) {
           cacheKeys.plans.workItems(planId),
           previousWorkItems.map((item) =>
             item.id === workItemId
-              ? { ...item, status: WorkItemStatus.InProgress, updatedAt: new Date() }
+              ? {
+                  ...item,
+                  status: WorkItemStatus.InProgress,
+                  updatedAt: new Date(),
+                }
               : item,
           ),
         );
@@ -292,8 +328,12 @@ export function useStartWorkItem(planId: string, workItemId: string) {
       queryClient.invalidateQueries({
         queryKey: cacheKeys.plans.workItem(planId, workItemId),
       });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.workItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.unblockedItems(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.unblockedItems(planId),
+      });
     },
   });
 }
@@ -323,11 +363,14 @@ export function useCompleteWorkItem(planId: string, workItemId: string) {
 
       // Optimistically update status to completed
       if (previousWorkItem) {
-        queryClient.setQueryData<WorkItem>(cacheKeys.plans.workItem(planId, workItemId), {
-          ...previousWorkItem,
-          status: WorkItemStatus.Completed,
-          updatedAt: new Date(),
-        });
+        queryClient.setQueryData<WorkItem>(
+          cacheKeys.plans.workItem(planId, workItemId),
+          {
+            ...previousWorkItem,
+            status: WorkItemStatus.Completed,
+            updatedAt: new Date(),
+          },
+        );
       }
 
       if (previousWorkItems) {
@@ -335,7 +378,11 @@ export function useCompleteWorkItem(planId: string, workItemId: string) {
           cacheKeys.plans.workItems(planId),
           previousWorkItems.map((item) =>
             item.id === workItemId
-              ? { ...item, status: WorkItemStatus.Completed, updatedAt: new Date() }
+              ? {
+                  ...item,
+                  status: WorkItemStatus.Completed,
+                  updatedAt: new Date(),
+                }
               : item,
           ),
         );
@@ -371,8 +418,12 @@ export function useCompleteWorkItem(planId: string, workItemId: string) {
       queryClient.invalidateQueries({
         queryKey: cacheKeys.plans.workItem(planId, workItemId),
       });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.workItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.unblockedItems(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.unblockedItems(planId),
+      });
     },
   });
 }
@@ -402,11 +453,14 @@ export function useBlockWorkItem(planId: string, workItemId: string) {
 
       // Optimistically update status to blocked
       if (previousWorkItem) {
-        queryClient.setQueryData<WorkItem>(cacheKeys.plans.workItem(planId, workItemId), {
-          ...previousWorkItem,
-          status: WorkItemStatus.Blocked,
-          updatedAt: new Date(),
-        });
+        queryClient.setQueryData<WorkItem>(
+          cacheKeys.plans.workItem(planId, workItemId),
+          {
+            ...previousWorkItem,
+            status: WorkItemStatus.Blocked,
+            updatedAt: new Date(),
+          },
+        );
       }
 
       if (previousWorkItems) {
@@ -414,7 +468,11 @@ export function useBlockWorkItem(planId: string, workItemId: string) {
           cacheKeys.plans.workItems(planId),
           previousWorkItems.map((item) =>
             item.id === workItemId
-              ? { ...item, status: WorkItemStatus.Blocked, updatedAt: new Date() }
+              ? {
+                  ...item,
+                  status: WorkItemStatus.Blocked,
+                  updatedAt: new Date(),
+                }
               : item,
           ),
         );
@@ -450,8 +508,12 @@ export function useBlockWorkItem(planId: string, workItemId: string) {
       queryClient.invalidateQueries({
         queryKey: cacheKeys.plans.workItem(planId, workItemId),
       });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.workItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.unblockedItems(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.unblockedItems(planId),
+      });
     },
   });
 }
@@ -481,11 +543,14 @@ export function useUnblockWorkItem(planId: string, workItemId: string) {
 
       // Optimistically update status to ready
       if (previousWorkItem) {
-        queryClient.setQueryData<WorkItem>(cacheKeys.plans.workItem(planId, workItemId), {
-          ...previousWorkItem,
-          status: WorkItemStatus.Ready,
-          updatedAt: new Date(),
-        });
+        queryClient.setQueryData<WorkItem>(
+          cacheKeys.plans.workItem(planId, workItemId),
+          {
+            ...previousWorkItem,
+            status: WorkItemStatus.Ready,
+            updatedAt: new Date(),
+          },
+        );
       }
 
       if (previousWorkItems) {
@@ -529,8 +594,12 @@ export function useUnblockWorkItem(planId: string, workItemId: string) {
       queryClient.invalidateQueries({
         queryKey: cacheKeys.plans.workItem(planId, workItemId),
       });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.workItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.unblockedItems(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.unblockedItems(planId),
+      });
     },
   });
 }
@@ -560,11 +629,14 @@ export function useFailWorkItem(planId: string, workItemId: string) {
 
       // Optimistically update status to failed
       if (previousWorkItem) {
-        queryClient.setQueryData<WorkItem>(cacheKeys.plans.workItem(planId, workItemId), {
-          ...previousWorkItem,
-          status: WorkItemStatus.Failed,
-          updatedAt: new Date(),
-        });
+        queryClient.setQueryData<WorkItem>(
+          cacheKeys.plans.workItem(planId, workItemId),
+          {
+            ...previousWorkItem,
+            status: WorkItemStatus.Failed,
+            updatedAt: new Date(),
+          },
+        );
       }
 
       if (previousWorkItems) {
@@ -572,7 +644,11 @@ export function useFailWorkItem(planId: string, workItemId: string) {
           cacheKeys.plans.workItems(planId),
           previousWorkItems.map((item) =>
             item.id === workItemId
-              ? { ...item, status: WorkItemStatus.Failed, updatedAt: new Date() }
+              ? {
+                  ...item,
+                  status: WorkItemStatus.Failed,
+                  updatedAt: new Date(),
+                }
               : item,
           ),
         );
@@ -608,8 +684,12 @@ export function useFailWorkItem(planId: string, workItemId: string) {
       queryClient.invalidateQueries({
         queryKey: cacheKeys.plans.workItem(planId, workItemId),
       });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.workItems(planId) });
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.unblockedItems(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.unblockedItems(planId),
+      });
     },
   });
 }

@@ -1,14 +1,21 @@
 import { z } from 'zod';
-import { get, post, patch, del } from '../validated-client';
-import { workItemResponseSchema, workItemsResponseSchema } from '../schemas/plan-schemas';
 import {
-  toWorkItem,
-  toWorkItems,
   toCreateWorkItemDto,
   toUpdateWorkItemDto,
+  toWorkItem,
+  toWorkItems,
 } from '../mappers/plan-mappers';
-import type { WorkItem, CreateWorkItemInput, UpdateWorkItemInput } from '../types';
+import {
+  workItemResponseSchema,
+  workItemsResponseSchema,
+} from '../schemas/plan-schemas';
+import type {
+  CreateWorkItemInput,
+  UpdateWorkItemInput,
+  WorkItem,
+} from '../types';
 import type { WorkItemResponseDto } from '../types/dtos';
+import { del, get, patch, post } from '../validated-client';
 
 /**
  * Work Item API endpoints
@@ -18,8 +25,13 @@ import type { WorkItemResponseDto } from '../types/dtos';
 /**
  * Fetch all work items for a plan
  */
-export async function getWorkItemsByPlanId(planId: string): Promise<WorkItem[]> {
-  const data = await get(`/plans/${planId}/work-items`, workItemsResponseSchema);
+export async function getWorkItemsByPlanId(
+  planId: string,
+): Promise<WorkItem[]> {
+  const data = await get(
+    `/plans/${planId}/work-items`,
+    workItemsResponseSchema,
+  );
   return toWorkItems(data as WorkItemResponseDto[]);
 }
 
@@ -73,7 +85,10 @@ export async function updateWorkItem(
 /**
  * Delete work item
  */
-export async function deleteWorkItem(planId: string, workItemId: string): Promise<void> {
+export async function deleteWorkItem(
+  planId: string,
+  workItemId: string,
+): Promise<void> {
   await del(
     `/plans/${planId}/work-items/${workItemId}`,
     z.object({ success: z.boolean() }),

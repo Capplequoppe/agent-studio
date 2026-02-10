@@ -1,27 +1,27 @@
 import type {
-  PlanResponseDto,
-  EpicResponseDto,
-  WorkItemResponseDto,
-  DependencyResponseDto,
-  CreatePlanRequestDto,
-  UpdatePlanRequestDto,
-  CreateEpicRequestDto,
-  UpdateEpicRequestDto,
-  CreateWorkItemRequestDto,
-  UpdateWorkItemRequestDto,
   CreateDependencyRequestDto,
+  CreateEpicRequestDto,
+  CreatePlanRequestDto,
+  CreateWorkItemRequestDto,
+  DependencyResponseDto,
+  EpicResponseDto,
+  PlanResponseDto,
+  UpdateEpicRequestDto,
+  UpdatePlanRequestDto,
+  UpdateWorkItemRequestDto,
+  WorkItemResponseDto,
 } from '../types/dtos';
 import type {
-  Plan,
-  Epic,
-  WorkItem,
-  Dependency,
-  CreatePlanInput,
-  UpdatePlanInput,
   CreateEpicInput,
-  UpdateEpicInput,
+  CreatePlanInput,
   CreateWorkItemInput,
+  Dependency,
+  Epic,
+  Plan,
+  UpdateEpicInput,
+  UpdatePlanInput,
   UpdateWorkItemInput,
+  WorkItem,
 } from '../types/models';
 
 /**
@@ -140,7 +140,9 @@ export function toCreateEpicDto(input: CreateEpicInput): CreateEpicRequestDto {
     title: input.title,
     ...(input.description !== undefined && { description: input.description }),
     ...(input.order !== undefined && { order: input.order }),
-    ...(input.parentEpicId !== undefined && { parentEpicId: input.parentEpicId }),
+    ...(input.parentEpicId !== undefined && {
+      parentEpicId: input.parentEpicId,
+    }),
   };
 }
 
@@ -166,7 +168,9 @@ export function toUpdateEpicDto(input: UpdateEpicInput): UpdateEpicRequestDto {
   return dto;
 }
 
-export function toCreateWorkItemDto(input: CreateWorkItemInput): CreateWorkItemRequestDto {
+export function toCreateWorkItemDto(
+  input: CreateWorkItemInput,
+): CreateWorkItemRequestDto {
   if (!input.title) {
     throw new Error('Work item title is required');
   }
@@ -188,7 +192,9 @@ export function toCreateWorkItemDto(input: CreateWorkItemInput): CreateWorkItemR
   };
 }
 
-export function toUpdateWorkItemDto(input: UpdateWorkItemInput): UpdateWorkItemRequestDto {
+export function toUpdateWorkItemDto(
+  input: UpdateWorkItemInput,
+): UpdateWorkItemRequestDto {
   const dto: UpdateWorkItemRequestDto = {};
 
   if (input.title !== undefined) {
@@ -222,7 +228,9 @@ export function toUpdateWorkItemDto(input: UpdateWorkItemInput): UpdateWorkItemR
   return dto;
 }
 
-export function toCreateDependencyDto(dependency: Dependency): CreateDependencyRequestDto {
+export function toCreateDependencyDto(
+  dependency: Dependency,
+): CreateDependencyRequestDto {
   return {
     fromId: dependency.fromId,
     toId: dependency.toId,

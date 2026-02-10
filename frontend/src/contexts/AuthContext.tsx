@@ -1,3 +1,4 @@
+import { jwtDecode } from 'jwt-decode';
 import {
   type ReactNode,
   createContext,
@@ -5,7 +6,6 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { jwtDecode } from 'jwt-decode';
 import { api } from '../api/client';
 
 interface User {
@@ -82,9 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (refreshTime > 0) {
         timeout = setTimeout(async () => {
           try {
-            const response = await api.post<{ token: string }>(
-              '/auth/refresh',
-            );
+            const response = await api.post<{ token: string }>('/auth/refresh');
             localStorage.setItem('auth_token', response.data.token);
           } catch {
             logout();

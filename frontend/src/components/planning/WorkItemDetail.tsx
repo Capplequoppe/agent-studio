@@ -13,14 +13,11 @@ import {
 } from '../../api/hooks/useWorkItems';
 import type { Epic, WorkItem } from '../../api/types';
 import { WorkItemStatus } from '../../api/types';
-import { PRIORITY_COLORS, STATUS_COLORS } from '../../utils/constants';
-import {
-  formatDate,
-  formatPriority,
-  formatStatus,
-} from '../../utils/formatters';
+import { formatDate } from '../../utils/formatters';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { Button } from '../ui/Button';
+import { PriorityBadge } from './PriorityBadge';
+import { StatusBadge } from './StatusBadge';
 import { WorkItemForm } from './WorkItemForm';
 
 export interface WorkItemDetailProps {
@@ -288,17 +285,12 @@ export function WorkItemDetail({
                       </DialogTitle>
                       <div className="flex flex-wrap items-center gap-2">
                         {/* Status Badge */}
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[workItem.status] ?? 'bg-gray-100 text-gray-800'}`}
-                        >
-                          {formatStatus(workItem.status)}
-                        </span>
+                        <StatusBadge status={workItem.status} size="medium" />
                         {/* Priority Badge */}
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${PRIORITY_COLORS[workItem.priority] ?? 'bg-gray-100 text-gray-800'}`}
-                        >
-                          {formatPriority(workItem.priority)}
-                        </span>
+                        <PriorityBadge
+                          priority={workItem.priority}
+                          size="medium"
+                        />
                         {/* Epic Badge */}
                         {epic && (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">

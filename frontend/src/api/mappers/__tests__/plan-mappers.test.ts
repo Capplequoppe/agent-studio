@@ -1,24 +1,28 @@
-import { describe, it, expect } from 'vitest';
-import {
-  toPlan,
-  toEpic,
-  toWorkItem,
-  toDependency,
-  toCreatePlanDto,
-  toUpdatePlanDto,
-  toCreateWorkItemDto,
-  toPlans,
-  toEpics,
-  toWorkItems,
-  toDependencies,
-} from '../plan-mappers';
+import { describe, expect, it } from 'vitest';
 import type {
-  PlanResponseDto,
-  EpicResponseDto,
-  WorkItemResponseDto,
   DependencyResponseDto,
+  EpicResponseDto,
+  PlanResponseDto,
+  WorkItemResponseDto,
 } from '../../types/dtos';
-import { PlanStatus, WorkItemStatus, WorkItemPriority } from '../../types/models';
+import {
+  PlanStatus,
+  WorkItemPriority,
+  WorkItemStatus,
+} from '../../types/models';
+import {
+  toCreatePlanDto,
+  toCreateWorkItemDto,
+  toDependencies,
+  toDependency,
+  toEpic,
+  toEpics,
+  toPlan,
+  toPlans,
+  toUpdatePlanDto,
+  toWorkItem,
+  toWorkItems,
+} from '../plan-mappers';
 
 describe('Plan Mappers', () => {
   describe('toPlan', () => {
@@ -147,20 +151,19 @@ describe('Plan Mappers', () => {
       expect(workItem.status).toBe(WorkItemStatus.Ready);
       expect(workItem.priority).toBe(WorkItemPriority.High);
       expect(workItem.body).toBe('Work item body');
-      expect(workItem.acceptanceCriteria).toEqual(['Criterion 1', 'Criterion 2']);
+      expect(workItem.acceptanceCriteria).toEqual([
+        'Criterion 1',
+        'Criterion 2',
+      ]);
       expect(workItem.metadata).toEqual({ key: 'value' });
       expect(workItem.createdAt).toBeInstanceOf(Date);
       expect(workItem.updatedAt).toBeInstanceOf(Date);
     });
 
     it('handles all status values', () => {
-      const statuses: Array<'ready' | 'in_progress' | 'blocked' | 'completed' | 'failed'> = [
-        'ready',
-        'in_progress',
-        'blocked',
-        'completed',
-        'failed',
-      ];
+      const statuses: Array<
+        'ready' | 'in_progress' | 'blocked' | 'completed' | 'failed'
+      > = ['ready', 'in_progress', 'blocked', 'completed', 'failed'];
 
       for (const status of statuses) {
         const dto: WorkItemResponseDto = {
@@ -246,7 +249,9 @@ describe('Plan Mappers', () => {
     });
 
     it('throws if title is missing', () => {
-      expect(() => toCreatePlanDto({} as any)).toThrow('Plan title is required');
+      expect(() => toCreatePlanDto({} as any)).toThrow(
+        'Plan title is required',
+      );
     });
   });
 
@@ -308,15 +313,15 @@ describe('Plan Mappers', () => {
     });
 
     it('throws if title is missing', () => {
-      expect(() =>
-        toCreateWorkItemDto({ body: 'Body' } as any),
-      ).toThrow('Work item title is required');
+      expect(() => toCreateWorkItemDto({ body: 'Body' } as any)).toThrow(
+        'Work item title is required',
+      );
     });
 
     it('throws if body is missing', () => {
-      expect(() =>
-        toCreateWorkItemDto({ title: 'Title' } as any),
-      ).toThrow('Work item body is required');
+      expect(() => toCreateWorkItemDto({ title: 'Title' } as any)).toThrow(
+        'Work item body is required',
+      );
     });
   });
 

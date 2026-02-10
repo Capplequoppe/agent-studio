@@ -98,7 +98,9 @@ export function SubAgentFormPage() {
     e.preventDefault();
     const payload: CreateSubAgentRequest = {
       ...formData,
-      ...(selectedModel && { model: { name: selectedModel, version: undefined } as ModelDto }),
+      ...(selectedModel && {
+        model: { name: selectedModel, version: undefined } as ModelDto,
+      }),
     };
     if (isEditing) {
       updateMutation.mutate(payload);
@@ -176,8 +178,15 @@ export function SubAgentFormPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label htmlFor="subagent-name" className="block text-sm font-medium text-surface-700 mb-2">Name</label>
-              <input id="subagent-name" type="text"
+              <label
+                htmlFor="subagent-name"
+                className="block text-sm font-medium text-surface-700 mb-2"
+              >
+                Name
+              </label>
+              <input
+                id="subagent-name"
+                type="text"
                 value={formData.name}
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, name: e.target.value }))
@@ -189,8 +198,15 @@ export function SubAgentFormPage() {
             </div>
 
             <div>
-              <label htmlFor="subagent-model" className="block text-sm font-medium text-surface-700 mb-2">Model</label>
-              <select id="subagent-model" value={selectedModel}
+              <label
+                htmlFor="subagent-model"
+                className="block text-sm font-medium text-surface-700 mb-2"
+              >
+                Model
+              </label>
+              <select
+                id="subagent-model"
+                value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
                 className="input"
               >
@@ -205,8 +221,15 @@ export function SubAgentFormPage() {
           </div>
 
           <div>
-            <label htmlFor="subagent-description" className="block text-sm font-medium text-surface-700 mb-2">Description</label>
-            <input id="subagent-description" type="text"
+            <label
+              htmlFor="subagent-description"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Description
+            </label>
+            <input
+              id="subagent-description"
+              type="text"
               value={formData.description}
               onChange={(e) =>
                 setFormData((prev) => ({
@@ -221,8 +244,15 @@ export function SubAgentFormPage() {
           </div>
 
           <div>
-            <label htmlFor="subagent-content" className="block text-sm font-medium text-surface-700 mb-2">System Prompt</label>
-            <textarea id="subagent-content" value={formData.content}
+            <label
+              htmlFor="subagent-content"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              System Prompt
+            </label>
+            <textarea
+              id="subagent-content"
+              value={formData.content}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, content: e.target.value }))
               }
@@ -233,8 +263,15 @@ export function SubAgentFormPage() {
           </div>
 
           <div>
-            <label htmlFor="subagent-permission" className="block text-sm font-medium text-surface-700 mb-2">Permission Mode</label>
-            <select id="subagent-permission" value={formData.permissionMode}
+            <label
+              htmlFor="subagent-permission"
+              className="block text-sm font-medium text-surface-700 mb-2"
+            >
+              Permission Mode
+            </label>
+            <select
+              id="subagent-permission"
+              value={formData.permissionMode}
               onChange={(e) =>
                 setFormData((prev) => ({
                   ...prev,
@@ -254,7 +291,10 @@ export function SubAgentFormPage() {
           {/* Tool Permissions */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <div className="block text-sm font-medium text-surface-700 mb-3"><Wrench className="w-4 h-4 inline mr-2 text-emerald-500" />Allowed Tools</div>
+              <div className="block text-sm font-medium text-surface-700 mb-3">
+                <Wrench className="w-4 h-4 inline mr-2 text-emerald-500" />
+                Allowed Tools
+              </div>
               <div className="flex flex-wrap gap-2">
                 {COMMON_TOOLS.map((tool) => (
                   <button
@@ -274,7 +314,10 @@ export function SubAgentFormPage() {
             </div>
 
             <div>
-              <div className="block text-sm font-medium text-surface-700 mb-3"><Wrench className="w-4 h-4 inline mr-2 text-red-500" />Disallowed Tools</div>
+              <div className="block text-sm font-medium text-surface-700 mb-3">
+                <Wrench className="w-4 h-4 inline mr-2 text-red-500" />
+                Disallowed Tools
+              </div>
               <div className="flex flex-wrap gap-2">
                 {COMMON_TOOLS.map((tool) => (
                   <button
@@ -297,7 +340,10 @@ export function SubAgentFormPage() {
           {/* Skills Selection */}
           {skills.length > 0 && (
             <div>
-              <div className="block text-sm font-medium text-surface-700 mb-3"><Sparkles className="w-4 h-4 inline mr-2 text-amber-500" />Assigned Skills</div>
+              <div className="block text-sm font-medium text-surface-700 mb-3">
+                <Sparkles className="w-4 h-4 inline mr-2 text-amber-500" />
+                Assigned Skills
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {skills.map((skill) => (
                   <button

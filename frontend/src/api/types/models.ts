@@ -50,11 +50,13 @@ export interface WorkItem {
 }
 
 export enum WorkItemStatus {
+  Draft = 'draft',
   Ready = 'ready',
   InProgress = 'in_progress',
   Blocked = 'blocked',
   Completed = 'completed',
   Failed = 'failed',
+  Cancelled = 'cancelled',
 }
 
 export enum WorkItemPriority {

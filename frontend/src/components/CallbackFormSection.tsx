@@ -173,7 +173,9 @@ function CallbackItem({
         <div className="p-4 space-y-4 border-t border-surface-200">
           {/* Callback Type */}
           <div>
-            <div className="block text-sm font-medium text-surface-700 mb-2">Callback Type</div>
+            <div className="block text-sm font-medium text-surface-700 mb-2">
+              Callback Type
+            </div>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -206,7 +208,9 @@ function CallbackItem({
 
           {/* Trigger Conditions */}
           <div>
-            <div className="block text-sm font-medium text-surface-700 mb-2">Trigger When</div>
+            <div className="block text-sm font-medium text-surface-700 mb-2">
+              Trigger When
+            </div>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -239,8 +243,15 @@ function CallbackItem({
           {callback.type === 'webhook' && (
             <div className="space-y-4 pt-2">
               <div>
-                <label htmlFor={`callback-${index}-url`} className="block text-sm font-medium text-surface-700 mb-2">Webhook URL *</label>
-                <input id={`callback-${index}-url`} type="url"
+                <label
+                  htmlFor={`callback-${index}-url`}
+                  className="block text-sm font-medium text-surface-700 mb-2"
+                >
+                  Webhook URL *
+                </label>
+                <input
+                  id={`callback-${index}-url`}
+                  type="url"
                   value={callback.webhookConfig?.url ?? ''}
                   onChange={(e) => updateWebhookField('url', e.target.value)}
                   placeholder="https://api.example.com/webhook"
@@ -252,8 +263,15 @@ function CallbackItem({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor={`callback-${index}-method`} className="block text-sm font-medium text-surface-700 mb-2">HTTP Method</label>
-                  <select id={`callback-${index}-method`} value={callback.webhookConfig?.method ?? 'POST'}
+                  <label
+                    htmlFor={`callback-${index}-method`}
+                    className="block text-sm font-medium text-surface-700 mb-2"
+                  >
+                    HTTP Method
+                  </label>
+                  <select
+                    id={`callback-${index}-method`}
+                    value={callback.webhookConfig?.method ?? 'POST'}
                     onChange={(e) =>
                       updateWebhookField('method', e.target.value)
                     }
@@ -269,8 +287,15 @@ function CallbackItem({
                 </div>
 
                 <div>
-                  <label htmlFor={`callback-${index}-timeout`} className="block text-sm font-medium text-surface-700 mb-2">Timeout (ms)</label>
-                  <input id={`callback-${index}-timeout`} type="number"
+                  <label
+                    htmlFor={`callback-${index}-timeout`}
+                    className="block text-sm font-medium text-surface-700 mb-2"
+                  >
+                    Timeout (ms)
+                  </label>
+                  <input
+                    id={`callback-${index}-timeout`}
+                    type="number"
                     value={callback.webhookConfig?.timeoutMs ?? 30000}
                     onChange={(e) =>
                       updateWebhookField('timeoutMs', Number(e.target.value))
@@ -285,8 +310,15 @@ function CallbackItem({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor={`callback-${index}-retry`} className="block text-sm font-medium text-surface-700 mb-2">Retry Count</label>
-                  <input id={`callback-${index}-retry`} type="number"
+                  <label
+                    htmlFor={`callback-${index}-retry`}
+                    className="block text-sm font-medium text-surface-700 mb-2"
+                  >
+                    Retry Count
+                  </label>
+                  <input
+                    id={`callback-${index}-retry`}
+                    type="number"
                     value={callback.webhookConfig?.retryCount ?? 3}
                     onChange={(e) =>
                       updateWebhookField('retryCount', Number(e.target.value))
@@ -327,7 +359,9 @@ function CallbackItem({
                   <Users className="w-4 h-4 inline mr-1" />
                   Target Identity *
                 </label>
-                <select id={`callback-${index}-target`} value={callback.reportToConfig?.targetIdentityId ?? ''}
+                <select
+                  id={`callback-${index}-target`}
+                  value={callback.reportToConfig?.targetIdentityId ?? ''}
                   onChange={(e) =>
                     updateReportToField('targetIdentityId', e.target.value)
                   }
@@ -348,8 +382,15 @@ function CallbackItem({
               </div>
 
               <div>
-                <label htmlFor={`callback-${index}-title`} className="block text-sm font-medium text-surface-700 mb-2">Task Title *</label>
-                <input id={`callback-${index}-title`} type="text"
+                <label
+                  htmlFor={`callback-${index}-title`}
+                  className="block text-sm font-medium text-surface-700 mb-2"
+                >
+                  Task Title *
+                </label>
+                <input
+                  id={`callback-${index}-title`}
+                  type="text"
                   value={callback.reportToConfig?.taskTitle ?? ''}
                   onChange={(e) =>
                     updateReportToField('taskTitle', e.target.value)
@@ -362,8 +403,15 @@ function CallbackItem({
               </div>
 
               <div>
-                <label htmlFor={`callback-${index}-priority`} className="block text-sm font-medium text-surface-700 mb-2">Priority</label>
-                <input id={`callback-${index}-priority`} type="range"
+                <label
+                  htmlFor={`callback-${index}-priority`}
+                  className="block text-sm font-medium text-surface-700 mb-2"
+                >
+                  Priority
+                </label>
+                <input
+                  id={`callback-${index}-priority`}
+                  type="range"
                   min="1"
                   max="10"
                   value={callback.reportToConfig?.priority ?? 5}
@@ -381,8 +429,15 @@ function CallbackItem({
               </div>
 
               <div>
-                <label htmlFor={`callback-${index}-prompt`} className="block text-sm font-medium text-surface-700 mb-2">Task Prompt Template *</label>
-                <textarea id={`callback-${index}-prompt`} value={callback.reportToConfig?.taskPromptTemplate ?? ''}
+                <label
+                  htmlFor={`callback-${index}-prompt`}
+                  className="block text-sm font-medium text-surface-700 mb-2"
+                >
+                  Task Prompt Template *
+                </label>
+                <textarea
+                  id={`callback-${index}-prompt`}
+                  value={callback.reportToConfig?.taskPromptTemplate ?? ''}
                   onChange={(e) =>
                     updateReportToField('taskPromptTemplate', e.target.value)
                   }
@@ -469,7 +524,10 @@ export function CallbackFormSection({
     <div>
       <div className="flex items-center justify-between mb-3">
         <div>
-          <div className="block text-sm font-medium text-surface-700"><Bell className="w-4 h-4 inline mr-2 text-amber-500" />{title}</div>
+          <div className="block text-sm font-medium text-surface-700">
+            <Bell className="w-4 h-4 inline mr-2 text-amber-500" />
+            {title}
+          </div>
           <p className="text-xs text-surface-500 mt-0.5">{description}</p>
         </div>
         {!disabled && (
@@ -511,7 +569,8 @@ export function CallbackFormSection({
         <div className="space-y-3">
           {callbacks.map((callback, index) => (
             <CallbackItem
-              key={`${callback.type}-${index}`} callback={callback}
+              key={`${callback.type}-${index}`}
+              callback={callback}
               index={index}
               onUpdate={updateCallback}
               onRemove={removeCallback}

@@ -1,9 +1,9 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from '../../lib/toast';
 import { cacheKeys } from '../cache-keys';
 import * as planApi from '../endpoints/plans';
 import { PlanStatus } from '../types';
 import type { Plan, UpdatePlanInput } from '../types';
-import { toast } from '../../lib/toast';
 
 /**
  * Fetch all plans
@@ -42,7 +42,9 @@ export function useCreatePlan() {
       await queryClient.cancelQueries({ queryKey: cacheKeys.plans.all });
 
       // Snapshot previous value for rollback
-      const previousPlans = queryClient.getQueryData<Plan[]>(cacheKeys.plans.all);
+      const previousPlans = queryClient.getQueryData<Plan[]>(
+        cacheKeys.plans.all,
+      );
 
       // Optimistically update cache (show new plan immediately)
       queryClient.setQueryData<Plan[]>(cacheKeys.plans.all, (old = []) => [
@@ -93,10 +95,14 @@ export function useUpdatePlan(planId: string) {
 
     onMutate: async (updatedFields) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      await queryClient.cancelQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
 
       // Snapshot previous value for rollback
-      const previousPlan = queryClient.getQueryData<Plan>(cacheKeys.plans.detail(planId));
+      const previousPlan = queryClient.getQueryData<Plan>(
+        cacheKeys.plans.detail(planId),
+      );
 
       // Optimistically update cache
       if (previousPlan) {
@@ -113,7 +119,10 @@ export function useUpdatePlan(planId: string) {
     onError: (_err, _data, context) => {
       // Rollback on error
       if (context?.previousPlan) {
-        queryClient.setQueryData(cacheKeys.plans.detail(planId), context.previousPlan);
+        queryClient.setQueryData(
+          cacheKeys.plans.detail(planId),
+          context.previousPlan,
+        );
       }
 
       // Show error notification with rollback message
@@ -126,7 +135,9 @@ export function useUpdatePlan(planId: string) {
 
     onSettled: () => {
       // Refetch to sync with server
-      queryClient.invalidateQueries({ queryKey: cacheKeys.plans.detail(planId) });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
       queryClient.invalidateQueries({ queryKey: cacheKeys.plans.all });
     },
   });
@@ -146,7 +157,9 @@ export function useDeletePlan() {
       await queryClient.cancelQueries({ queryKey: cacheKeys.plans.all });
 
       // Snapshot previous value
-      const previousPlans = queryClient.getQueryData<Plan[]>(cacheKeys.plans.all);
+      const previousPlans = queryClient.getQueryData<Plan[]>(
+        cacheKeys.plans.all,
+      );
 
       // Optimistically remove from cache
       queryClient.setQueryData<Plan[]>(cacheKeys.plans.all, (old = []) =>

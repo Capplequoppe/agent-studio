@@ -86,7 +86,9 @@ export function SkillFormPage() {
     e.preventDefault();
     const payload: CreateSkillRequest = {
       ...formData,
-      ...(selectedModel && { model: { name: selectedModel, version: undefined } as ModelDto }),
+      ...(selectedModel && {
+        model: { name: selectedModel, version: undefined } as ModelDto,
+      }),
     };
     if (isEditing) {
       updateMutation.mutate(payload);

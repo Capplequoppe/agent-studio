@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-import { get, post, patch, validatedClient } from '../validated-client';
-import { planResponseSchema } from '../schemas/plan-schemas';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
+import { planResponseSchema } from '../schemas/plan-schemas';
+import { get, patch, post, validatedClient } from '../validated-client';
 
 describe('API Response Validation', () => {
   let mock: MockAdapter;
@@ -190,7 +190,11 @@ describe('API Response Validation', () => {
 
       mock.onPost('/plans').reply(201, validPlan);
 
-      const plan = await post('/plans', { title: 'New Plan' }, planResponseSchema);
+      const plan = await post(
+        '/plans',
+        { title: 'New Plan' },
+        planResponseSchema,
+      );
 
       expect(plan.title).toBe('New Plan');
     });
@@ -207,7 +211,11 @@ describe('API Response Validation', () => {
 
       mock.onPatch('/plans/123').reply(200, validPlan);
 
-      const plan = await patch('/plans/123', { title: 'Updated Plan' }, planResponseSchema);
+      const plan = await patch(
+        '/plans/123',
+        { title: 'Updated Plan' },
+        planResponseSchema,
+      );
 
       expect(plan.title).toBe('Updated Plan');
       expect(plan.version).toBe(1);
@@ -235,7 +243,9 @@ describe('API Response Validation', () => {
 
       mock.onGet('/plans').reply(200, validPlans);
 
-      const arraySchema = planResponseSchema.array() as z.ZodSchema<typeof validPlans>;
+      const arraySchema = planResponseSchema.array() as z.ZodSchema<
+        typeof validPlans
+      >;
       const plans = await get('/plans', arraySchema);
 
       expect(plans).toHaveLength(2);

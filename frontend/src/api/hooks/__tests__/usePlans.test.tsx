@@ -1,18 +1,18 @@
-import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import {
-  usePlans,
-  usePlan,
-  useCreatePlan,
-  useUpdatePlan,
-  useDeletePlan,
-} from '../usePlans';
-import * as planApi from '../../endpoints/plans';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from '../../../lib/toast';
+import * as planApi from '../../endpoints/plans';
 import type { Plan } from '../../types/models';
 import { PlanStatus } from '../../types/models';
+import {
+  useCreatePlan,
+  useDeletePlan,
+  usePlan,
+  usePlans,
+  useUpdatePlan,
+} from '../usePlans';
 
 // Mock dependencies
 vi.mock('../../endpoints/plans');
@@ -24,7 +24,9 @@ describe('usePlans', () => {
   function createWrapper() {
     return function Wrapper({ children }: { children: ReactNode }) {
       return (
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
       );
     };
   }

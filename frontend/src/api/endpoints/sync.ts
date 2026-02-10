@@ -34,21 +34,30 @@ const syncResultSchema = z.object({
 /**
  * Sync plan with remote provider (publish + pull)
  */
-export async function syncPlan(planId: string, request: SyncRequest): Promise<SyncResult> {
+export async function syncPlan(
+  planId: string,
+  request: SyncRequest,
+): Promise<SyncResult> {
   return post(`/plans/${planId}/sync`, request, syncResultSchema);
 }
 
 /**
  * Publish plan to remote provider (one-way sync)
  */
-export async function publishPlan(planId: string, request: SyncRequest): Promise<SyncResult> {
+export async function publishPlan(
+  planId: string,
+  request: SyncRequest,
+): Promise<SyncResult> {
   return post(`/plans/${planId}/sync/publish`, request, syncResultSchema);
 }
 
 /**
  * Pull from remote provider (one-way sync)
  */
-export async function pullPlan(planId: string, request: SyncRequest): Promise<SyncResult> {
+export async function pullPlan(
+  planId: string,
+  request: SyncRequest,
+): Promise<SyncResult> {
   return post(`/plans/${planId}/sync/pull`, request, syncResultSchema);
 }
 
