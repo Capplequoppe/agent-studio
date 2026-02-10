@@ -1,5 +1,6 @@
 import {
   Bot,
+  FolderKanban,
   Home,
   ListTodo,
   Sparkles,
@@ -21,6 +22,7 @@ const navItems = [
   { to: '/subagents', icon: Bot, label: 'SubAgents' },
   { to: '/tasks', icon: ListTodo, label: 'Tasks' },
   { to: '/sessions', icon: Terminal, label: 'Sessions' },
+  { to: '/plans', icon: FolderKanban, label: 'Plans' },
 ];
 
 export function Layout({ children }: LayoutProps) {

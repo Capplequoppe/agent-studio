@@ -1,7 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from 'react-error-boundary';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { ErrorFallback } from './components/ErrorFallback';
 import { Layout } from './components/Layout';
 import { LoadingSpinner } from './components/LoadingSpinner';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 // Lazy load all route components for code splitting
 const Dashboard = lazy(() =>
@@ -44,6 +47,37 @@ const SessionDetailsPage = lazy(() =>
   })),
 );
 
+// Planning pages
+const PlansPage = lazy(() =>
+  import('./pages/planning/PlansPage').then((m) => ({ default: m.PlansPage })),
+);
+const PlanDetailPage = lazy(() =>
+  import('./pages/planning/PlanDetailPage').then((m) => ({
+    default: m.PlanDetailPage,
+  })),
+);
+const EpicsTab = lazy(() =>
+  import('./pages/planning/EpicsTab').then((m) => ({ default: m.EpicsTab })),
+);
+const WorkItemsTab = lazy(() =>
+  import('./pages/planning/WorkItemsTab').then((m) => ({
+    default: m.WorkItemsTab,
+  })),
+);
+const KanbanBoardPage = lazy(() =>
+  import('./pages/planning/KanbanBoardPage').then((m) => ({
+    default: m.KanbanBoardPage,
+  })),
+);
+const DependencyGraphPage = lazy(() =>
+  import('./pages/planning/DependencyGraphPage').then((m) => ({
+    default: m.DependencyGraphPage,
+  })),
+);
+const SyncTab = lazy(() =>
+  import('./pages/planning/SyncTab').then((m) => ({ default: m.SyncTab })),
+);
+
 function App() {
   return (
     <Layout>
@@ -60,6 +94,37 @@ function App() {
           <Route path="/tasks/:id" element={<TaskFormPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/sessions/:id" element={<SessionDetailsPage />} />
+
+          {/* Planning routes with error boundaries */}
+          <Route
+            path="/plans"
+            element={
+              <ErrorBoundary FallbackComponent={ErrorFallback}>
+                <PlansPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="/plans/:id"
+            element={
+              <ErrorBoundary FallbackComponent={ErrorFallback}>
+                <PlanDetailPage />
+              </ErrorBoundary>
+            }
+          >
+            {/* Default redirect to epics tab */}
+            <Route index element={<Navigate to="epics" replace />} />
+
+            {/* Nested tabs */}
+            <Route path="epics" element={<EpicsTab />} />
+            <Route path="work-items" element={<WorkItemsTab />} />
+            <Route path="kanban" element={<KanbanBoardPage />} />
+            <Route path="dependencies" element={<DependencyGraphPage />} />
+            <Route path="sync" element={<SyncTab />} />
+          </Route>
+
+          {/* 404 catch-all route */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </Layout>
