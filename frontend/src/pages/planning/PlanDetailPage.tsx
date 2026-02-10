@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from 'date-fns';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Link,
   NavLink,
@@ -8,6 +8,7 @@ import {
   useParams,
 } from 'react-router-dom';
 import { usePlan } from '../../api/hooks/usePlans';
+import { DeletePlanModal } from '../../components/planning/DeletePlanModal';
 import { SkeletonCard } from '../../components/ui/SkeletonCard';
 import { SkeletonText } from '../../components/ui/SkeletonText';
 import { validateUUIDParam } from '../../utils/validation';
@@ -26,6 +27,7 @@ import { validateUUIDParam } from '../../utils/validation';
 export function PlanDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   // Validate UUID parameter (throws error if invalid, caught by error boundary)
   const planId = validateUUIDParam(id, 'Plan ID');
@@ -241,6 +243,7 @@ export function PlanDetailPage() {
             </button>
             <button
               type="button"
+              onClick={() => setIsDeleteModalOpen(true)}
               className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-md hover:bg-red-50"
               aria-label="Delete plan"
             >
@@ -346,6 +349,13 @@ export function PlanDetailPage() {
       >
         <Outlet />
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <DeletePlanModal
+        plan={plan}
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+      />
     </div>
   );
 }
