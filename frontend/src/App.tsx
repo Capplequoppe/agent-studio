@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { ErrorBoundary } from 'react-error-boundary';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { ErrorFallback } from './components/ErrorFallback';
+import { RouteErrorBoundary } from './components/error-boundaries';
 import { Layout } from './components/Layout';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -98,19 +97,13 @@ function App() {
           {/* Planning routes with error boundaries */}
           <Route
             path="/plans"
-            element={
-              <ErrorBoundary FallbackComponent={ErrorFallback}>
-                <PlansPage />
-              </ErrorBoundary>
-            }
+            element={<PlansPage />}
+            errorElement={<RouteErrorBoundary />}
           />
           <Route
             path="/plans/:id"
-            element={
-              <ErrorBoundary FallbackComponent={ErrorFallback}>
-                <PlanDetailPage />
-              </ErrorBoundary>
-            }
+            element={<PlanDetailPage />}
+            errorElement={<RouteErrorBoundary />}
           >
             {/* Default redirect to epics tab */}
             <Route index element={<Navigate to="epics" replace />} />
