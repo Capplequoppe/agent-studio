@@ -3,6 +3,8 @@ export * from './EpicCard';
 export * from './EpicForm';
 export * from './EpicHierarchy';
 export * from './EpicList';
+export * from './KanbanCard';
+export * from './KanbanColumn';
 export * from './PlanCard';
 export * from './PlanForm';
 export * from './PriorityBadge';

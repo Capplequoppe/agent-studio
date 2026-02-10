@@ -1,23 +1,38 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { WorkItem } from '../../../api/types';
+import type { Epic, WorkItem } from '../../../api/types';
 import { WorkItemPriority, WorkItemStatus } from '../../../api/types';
 import { KanbanColumn } from '../KanbanColumn';
+
+// Mock @tanstack/react-virtual
+vi.mock('@tanstack/react-virtual', () => ({
+  useVirtualizer: vi.fn(() => ({
+    getTotalSize: () => 6000, // 50 items * 120px
+    getVirtualItems: () => [
+      { index: 0, start: 0, size: 120, key: '0' },
+      { index: 1, start: 120, size: 120, key: '1' },
+      { index: 2, start: 240, size: 120, key: '2' },
+    ],
+  })),
+}));
 
 // Mock KanbanCard component
 vi.mock('../KanbanCard', () => ({
   KanbanCard: ({
     workItem,
     onClick,
+    epic,
   }: {
     workItem: WorkItem;
     onClick: () => void;
+    epic?: Epic;
   }) => (
     <div data-testid={`kanban-card-${workItem.id}`}>
       <button type="button" onClick={onClick}>
         {workItem.title}
       </button>
+      {epic && <span data-testid="epic-tag">{epic.title}</span>}
     </div>
   ),
 }));
@@ -393,5 +408,212 @@ describe('KanbanColumn', () => {
     const column = container.querySelector('.h-full');
     expect(column).toBeInTheDocument();
     expect(column).toHaveClass('flex', 'flex-col'); // Flex column layout
+  });
+
+  // Task 5.3: Virtualization Tests
+  describe('Virtualization', () => {
+    const createMockEpic = (id: string, title: string): Epic => ({
+      id,
+      planId: 'plan-123',
+      title,
+      order: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    it('should not virtualize with fewer than 50 items', () => {
+      const onCardClick = vi.fn();
+      const mockWorkItems = Array.from({ length: 40 }, (_, i) =>
+        createMockWorkItem(`wi-${i}`, `Work Item ${i}`, WorkItemStatus.Ready),
+      );
+
+      const { container } = render(
+        <KanbanColumn
+          status={WorkItemStatus.Ready}
+          workItems={mockWorkItems}
+          onCardClick={onCardClick}
+        />,
+      );
+
+      // Should use standard rendering (space-y-3 container)
+      const standardContainer = container.querySelector('.space-y-3');
+      expect(standardContainer).toBeInTheDocument();
+
+      // Should NOT have virtualization container (relative positioning)
+      const virtualContainer = container.querySelector(
+        '.relative[style*="height"]',
+      );
+      expect(virtualContainer).not.toBeInTheDocument();
+    });
+
+    it('should virtualize with 50 or more items', () => {
+      const onCardClick = vi.fn();
+      const mockWorkItems = Array.from({ length: 50 }, (_, i) =>
+        createMockWorkItem(`wi-${i}`, `Work Item ${i}`, WorkItemStatus.Ready),
+      );
+
+      const { container } = render(
+        <KanbanColumn
+          status={WorkItemStatus.Ready}
+          workItems={mockWorkItems}
+          onCardClick={onCardClick}
+        />,
+      );
+
+      // Should have virtualization container with computed height
+      const virtualContainer = container.querySelector(
+        '.relative[style*="height"]',
+      );
+      expect(virtualContainer).toBeInTheDocument();
+
+      // Should NOT use standard rendering container
+      const standardContainer = container.querySelector('.space-y-3');
+      expect(standardContainer).not.toBeInTheDocument();
+    });
+
+    it('should virtualize with 100+ items', () => {
+      const onCardClick = vi.fn();
+      const mockWorkItems = Array.from({ length: 120 }, (_, i) =>
+        createMockWorkItem(`wi-${i}`, `Work Item ${i}`, WorkItemStatus.Ready),
+      );
+
+      const { container } = render(
+        <KanbanColumn
+          status={WorkItemStatus.Ready}
+          workItems={mockWorkItems}
+          onCardClick={onCardClick}
+        />,
+      );
+
+      // Should have virtualization container
+      const virtualContainer = container.querySelector(
+        '.relative[style*="height"]',
+      );
+      expect(virtualContainer).toBeInTheDocument();
+    });
+
+    it('should pass epic data to cards when provided', () => {
+      const onCardClick = vi.fn();
+      const mockEpics = [
+        createMockEpic('epic-1', 'Phase 1: Foundation'),
+        createMockEpic('epic-2', 'Phase 2: Core Features'),
+      ];
+      const mockWorkItems = [
+        createMockWorkItem('wi-1', 'Work Item 1', WorkItemStatus.Ready),
+        createMockWorkItem('wi-2', 'Work Item 2', WorkItemStatus.Ready),
+      ];
+      const item1 = mockWorkItems[0];
+      const item2 = mockWorkItems[1];
+      if (item1) item1.epicId = 'epic-1';
+      if (item2) item2.epicId = 'epic-2';
+
+      render(
+        <KanbanColumn
+          status={WorkItemStatus.Ready}
+          workItems={mockWorkItems}
+          epics={mockEpics}
+          onCardClick={onCardClick}
+        />,
+      );
+
+      // Epic tags should be rendered
+      const epicTags = screen.getAllByTestId('epic-tag');
+      expect(epicTags).toHaveLength(2);
+      expect(epicTags[0]).toHaveTextContent('Phase 1: Foundation');
+      expect(epicTags[1]).toHaveTextContent('Phase 2: Core Features');
+    });
+
+    it('should handle work items without epic references', () => {
+      const onCardClick = vi.fn();
+      const mockEpics = [createMockEpic('epic-1', 'Phase 1: Foundation')];
+      const mockWorkItems = [
+        createMockWorkItem(
+          'wi-1',
+          'Work Item without Epic',
+          WorkItemStatus.Ready,
+        ),
+      ];
+
+      render(
+        <KanbanColumn
+          status={WorkItemStatus.Ready}
+          workItems={mockWorkItems}
+          epics={mockEpics}
+          onCardClick={onCardClick}
+        />,
+      );
+
+      // Should render card without epic tag
+      expect(screen.getByTestId('kanban-card-wi-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('epic-tag')).not.toBeInTheDocument();
+    });
+
+    it('should apply max-height constraint for scrollability', () => {
+      const onCardClick = vi.fn();
+      const mockWorkItems = Array.from({ length: 60 }, (_, i) =>
+        createMockWorkItem(`wi-${i}`, `Work Item ${i}`, WorkItemStatus.Ready),
+      );
+
+      const { container } = render(
+        <KanbanColumn
+          status={WorkItemStatus.Ready}
+          workItems={mockWorkItems}
+          onCardClick={onCardClick}
+        />,
+      );
+
+      // Column body should have max-height constraint
+      const columnBody = container.querySelector(
+        '.max-h-\\[calc\\(100vh-200px\\)\\]',
+      );
+      expect(columnBody).toBeInTheDocument();
+    });
+
+    it('should use custom renderCard prop when provided', () => {
+      const onCardClick = vi.fn();
+      const mockWorkItems = [
+        createMockWorkItem('wi-1', 'Custom Rendered', WorkItemStatus.Ready),
+      ];
+      const customRenderCard = vi.fn((workItem: WorkItem) => (
+        <div data-testid={`custom-card-${workItem.id}`}>{workItem.title}</div>
+      ));
+
+      render(
+        <KanbanColumn
+          status={WorkItemStatus.Ready}
+          workItems={mockWorkItems}
+          onCardClick={onCardClick}
+          renderCard={customRenderCard}
+        />,
+      );
+
+      // Custom render function should be called
+      expect(customRenderCard).toHaveBeenCalledWith(mockWorkItems[0], 0);
+      expect(screen.getByTestId('custom-card-wi-1')).toBeInTheDocument();
+    });
+
+    it('should handle empty epics array gracefully', () => {
+      const onCardClick = vi.fn();
+      const mockWorkItems = [
+        createMockWorkItem('wi-1', 'Work Item 1', WorkItemStatus.Ready),
+      ];
+      const item = mockWorkItems[0];
+      if (item) {
+        item.epicId = 'epic-123';
+      }
+
+      render(
+        <KanbanColumn
+          status={WorkItemStatus.Ready}
+          workItems={mockWorkItems}
+          epics={[]}
+          onCardClick={onCardClick}
+        />,
+      );
+
+      // Should render card without epic tag (epic not found)
+      expect(screen.getByTestId('kanban-card-wi-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('epic-tag')).not.toBeInTheDocument();
+    });
   });
 });

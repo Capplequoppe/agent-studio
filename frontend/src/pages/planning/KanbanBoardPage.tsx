@@ -209,6 +209,7 @@ export function KanbanBoardPage() {
                 key={status}
                 status={status}
                 workItems={workItemsByStatus[status] ?? []}
+                epics={epics}
                 onCardClick={handleCardClick}
                 isMobile={true}
                 onStatusChange={handleStatusChange}
@@ -264,33 +265,40 @@ export function KanbanBoardPage() {
                   <KanbanColumn
                     status={status}
                     workItems={workItemsByStatus[status] ?? []}
+                    epics={epics}
                     onCardClick={handleCardClick}
                     isDraggingOver={snapshot.isDraggingOver}
                     droppableRef={provided.innerRef}
                     droppableProps={provided.droppableProps}
                     placeholder={provided.placeholder}
-                    renderCard={(workItem, index) => (
-                      <Draggable
-                        key={workItem.id}
-                        draggableId={workItem.id}
-                        index={index}
-                        isDragDisabled={updateStatusMutation.isPending}
-                      >
-                        {(dragProvided, dragSnapshot) => (
-                          <div
-                            ref={dragProvided.innerRef}
-                            {...dragProvided.draggableProps}
-                            {...dragProvided.dragHandleProps}
-                          >
-                            <KanbanCard
-                              workItem={workItem}
-                              onClick={() => handleCardClick(workItem.id)}
-                              isDragging={dragSnapshot.isDragging}
-                            />
-                          </div>
-                        )}
-                      </Draggable>
-                    )}
+                    renderCard={(workItem, index) => {
+                      const workItemEpic = workItem.epicId
+                        ? epics?.find((e) => e.id === workItem.epicId)
+                        : undefined;
+                      return (
+                        <Draggable
+                          key={workItem.id}
+                          draggableId={workItem.id}
+                          index={index}
+                          isDragDisabled={updateStatusMutation.isPending}
+                        >
+                          {(dragProvided, dragSnapshot) => (
+                            <div
+                              ref={dragProvided.innerRef}
+                              {...dragProvided.draggableProps}
+                              {...dragProvided.dragHandleProps}
+                            >
+                              <KanbanCard
+                                workItem={workItem}
+                                epic={workItemEpic}
+                                onClick={() => handleCardClick(workItem.id)}
+                                isDragging={dragSnapshot.isDragging}
+                              />
+                            </div>
+                          )}
+                        </Draggable>
+                      );
+                    }}
                   />
                 )}
               </Droppable>
