@@ -6,8 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "ignoreUnknown": false,
-    "include": ["src/**", "vitest.config.ts"]
+    "ignoreUnknown": false
   },
   "formatter": {
     "enabled": true,
@@ -31,8 +30,5 @@
     "parser": {
       "unsafeParameterDecoratorsEnabled": true
     }
-  },
-  "organizeImports": {
-    "enabled": true
   }
 }
