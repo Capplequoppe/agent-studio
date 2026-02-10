@@ -3,9 +3,12 @@ import { useParams } from 'react-router-dom';
 import { useDependencyGraph } from '../../api/hooks/useDependencies';
 import { useEpics } from '../../api/hooks/useEpics';
 import { useWorkItems } from '../../api/hooks/useWorkItems';
+import type { WorkItem } from '../../api/types';
 import { WorkItemStatus } from '../../api/types';
+import { AddDependencyModal } from '../../components/planning/AddDependencyModal';
 import type { DependencyGraphNode } from '../../components/planning/DependencyTableView';
 import { DependencyTableView } from '../../components/planning/DependencyTableView';
+import { RemoveDependencyModal } from '../../components/planning/RemoveDependencyModal';
 import { Modal } from '../../components/ui/Modal';
 
 /**
@@ -35,6 +38,10 @@ export function DependenciesTab() {
   );
   const [isAddDependencyModalOpen, setIsAddDependencyModalOpen] =
     useState(false);
+  const [removeDependency, setRemoveDependency] = useState<{
+    fromWorkItem: WorkItem;
+    toWorkItem: WorkItem;
+  } | null>(null);
 
   // Fetch all required data
   const { data: graphData, isLoading: isGraphLoading } = useDependencyGraph(
@@ -124,6 +131,28 @@ export function DependenciesTab() {
     setIsAddDependencyModalOpen(false);
   };
 
+  /**
+   * Handle remove dependency click
+   */
+  const handleRemoveDependency = (fromId: string, toId: string) => {
+    const fromWorkItem = workItems.find((wi) => wi.id === fromId);
+    const toWorkItem = workItems.find((wi) => wi.id === toId);
+
+    if (!fromWorkItem || !toWorkItem) {
+      console.error('Work items not found for dependency removal');
+      return;
+    }
+
+    setRemoveDependency({ fromWorkItem, toWorkItem });
+  };
+
+  /**
+   * Close remove dependency modal
+   */
+  const handleCloseRemoveDependencyModal = () => {
+    setRemoveDependency(null);
+  };
+
   return (
     <div>
       <DependencyTableView
@@ -131,6 +160,7 @@ export function DependenciesTab() {
         epics={epics}
         onWorkItemClick={handleWorkItemClick}
         onAddDependency={handleAddDependency}
+        onRemoveDependency={handleRemoveDependency}
         isLoading={isLoading}
       />
 
@@ -189,18 +219,23 @@ export function DependenciesTab() {
         </Modal>
       )}
 
-      {/* Add Dependency Modal (placeholder) */}
-      <Modal
+      {/* Add Dependency Modal */}
+      <AddDependencyModal
+        planId={planId ?? ''}
         isOpen={isAddDependencyModalOpen}
         onClose={handleCloseAddDependencyModal}
-        title="Add Dependency"
-        size="md"
-      >
-        <div className="text-center py-8 text-gray-600">
-          <p>Add Dependency feature</p>
-          <p className="text-sm mt-2">To be implemented in Phase 6.2</p>
-        </div>
-      </Modal>
+      />
+
+      {/* Remove Dependency Modal */}
+      {removeDependency && (
+        <RemoveDependencyModal
+          planId={planId ?? ''}
+          fromWorkItem={removeDependency.fromWorkItem}
+          toWorkItem={removeDependency.toWorkItem}
+          isOpen={true}
+          onClose={handleCloseRemoveDependencyModal}
+        />
+      )}
     </div>
   );
 }

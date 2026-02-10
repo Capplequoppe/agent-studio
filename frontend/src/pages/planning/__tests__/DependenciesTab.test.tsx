@@ -125,6 +125,16 @@ describe('DependenciesTab', () => {
       isError: false,
       error: null,
     } as never);
+
+    vi.spyOn(useDependenciesModule, 'useAddDependency').mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    } as never);
+
+    vi.spyOn(useDependenciesModule, 'useRemoveDependency').mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    } as never);
   });
 
   it('renders dependency table view', () => {
@@ -271,9 +281,12 @@ describe('DependenciesTab', () => {
     await user.click(addButton);
 
     await waitFor(() => {
-      expect(screen.getByText('Add Dependency feature')).toBeInTheDocument();
       expect(
-        screen.getByText('To be implemented in Phase 6.2'),
+        screen.getByRole('heading', { name: 'Add Dependency' }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('From Work Item')).toBeInTheDocument();
+      expect(
+        screen.getByLabelText('Depends On (To Work Item)'),
       ).toBeInTheDocument();
     });
   });

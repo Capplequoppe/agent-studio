@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Epic, WorkItem } from '../../api/types';
 import { WorkItemPriority, WorkItemStatus } from '../../api/types';
@@ -18,6 +18,7 @@ export interface DependencyTableViewProps {
   epics: Epic[];
   onWorkItemClick: (workItemId: string) => void;
   onAddDependency: () => void;
+  onRemoveDependency: (fromId: string, toId: string) => void;
   isLoading?: boolean;
 }
 
@@ -78,6 +79,7 @@ export function DependencyTableView({
   epics,
   onWorkItemClick,
   onAddDependency,
+  onRemoveDependency,
   isLoading = false,
 }: DependencyTableViewProps) {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
@@ -194,9 +196,9 @@ export function DependencyTableView({
               {count} {count === 1 ? 'dependency' : 'dependencies'}
             </button>
             {isExpanded && (
-              <ul className="mt-2 ml-5 space-y-1 list-disc">
+              <ul className="mt-2 ml-5 space-y-1">
                 {node.dependencies.map((dep) => (
-                  <li key={dep.id}>
+                  <li key={dep.id} className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -206,6 +208,18 @@ export function DependencyTableView({
                       className="text-blue-600 hover:text-blue-800 hover:underline text-sm"
                     >
                       {dep.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveDependency(node.workItem.id, dep.id);
+                      }}
+                      className="text-red-600 hover:text-red-800 p-1 rounded hover:bg-red-50 transition-colors"
+                      aria-label={`Remove dependency on ${dep.title}`}
+                      title="Remove dependency"
+                    >
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </li>
                 ))}

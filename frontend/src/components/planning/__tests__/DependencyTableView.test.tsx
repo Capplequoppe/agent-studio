@@ -90,6 +90,7 @@ describe('DependencyTableView', () => {
     epics: mockEpics,
     onWorkItemClick: vi.fn(),
     onAddDependency: vi.fn(),
+    onRemoveDependency: vi.fn(),
   };
 
   it('renders table with all columns', () => {
