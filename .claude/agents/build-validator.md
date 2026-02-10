@@ -1,7 +1,7 @@
 ---
 name: build-validator
 description: Validate that code compiles and passes all quality checks. Use after completing a feature or before committing.
-tools: Bash, Read, Grep, Glob
+tools: Bash, Read, Grep, Glob, Bash(cat:*)
 model: haiku
 ---
 
