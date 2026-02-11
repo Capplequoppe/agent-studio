@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from 'date-fns';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Link,
   NavLink,
@@ -10,9 +10,11 @@ import {
 import { usePlan } from '../../api/hooks/usePlans';
 import { DeletePlanModal } from '../../components/planning/DeletePlanModal';
 import { ExportPlanModal } from '../../components/planning/ExportPlanModal';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { SkeletonCard } from '../../components/ui/SkeletonCard';
 import { SkeletonText } from '../../components/ui/SkeletonText';
 import { validateUUIDParam } from '../../utils/validation';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 /**
  * Plan Detail Page
@@ -35,20 +37,19 @@ export function PlanDetailPage() {
   const planId = validateUUIDParam(id, 'Plan ID');
 
   // Fetch plan data
-  const { data: plan, isLoading, isError, error } = usePlan(planId);
+  const {
+    data: plan,
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = usePlan(planId);
 
   // Determine active tab from URL
   const activeTab = location.pathname.split('/').pop() || 'epics';
 
   // Update document title when plan loads
-  useEffect(() => {
-    if (plan) {
-      document.title = `${plan.title} - Plans - Agent Manager`;
-    }
-    return () => {
-      document.title = 'Agent Manager';
-    };
-  }, [plan]);
+  useDocumentTitle(plan ? plan.title : 'Plan Details');
 
   const tabs = [
     {
@@ -109,9 +110,28 @@ export function PlanDetailPage() {
     }
   };
 
-  // Error state - let error boundary handle it
+  // Error state - show retry UI
   if (isError) {
-    throw error;
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="mb-6">
+          <Link
+            to="/plans"
+            className="text-blue-600 hover:text-blue-700 font-medium"
+          >
+            ← Back to Plans
+          </Link>
+        </div>
+
+        <ErrorState
+          type="network"
+          title="Unable to load plan"
+          message="Check your connection and try again. If the problem persists, contact support."
+          onRetry={() => refetch()}
+          isRetrying={isRefetching}
+        />
+      </div>
+    );
   }
 
   // Loading state
@@ -194,13 +214,15 @@ export function PlanDetailPage() {
       </nav>
 
       {/* Plan Header */}
-      <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
+      <div className="bg-white border border-gray-200 rounded-lg p-4 md:p-6 mb-6">
+        <div className="flex flex-col gap-4 mb-4">
           <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold text-gray-900">{plan.title}</h1>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                {plan.title}
+              </h1>
               <span
-                className={`px-3 py-1 text-sm font-medium rounded ${status.color}`}
+                className={`px-3 py-1 text-sm font-medium rounded self-start ${status.color}`}
               >
                 {status.label}
               </span>
@@ -208,7 +230,7 @@ export function PlanDetailPage() {
             {plan.description && (
               <p className="text-gray-600 mb-4">{plan.description}</p>
             )}
-            <div className="flex items-center gap-6 text-sm text-gray-500">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 text-sm text-gray-500">
               <span>
                 Created{' '}
                 {formatDistanceToNow(plan.createdAt, { addSuffix: true })}
@@ -220,11 +242,11 @@ export function PlanDetailPage() {
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center gap-2">
+          {/* Action Buttons - Stack on mobile, horizontal on tablet+ */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
             <Link
               to={`/plans/${plan.id}/edit`}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+              className="min-h-[44px] px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 flex items-center justify-center"
               aria-label="Edit plan"
             >
               Edit
@@ -232,14 +254,14 @@ export function PlanDetailPage() {
             <button
               type="button"
               onClick={() => setIsExportModalOpen(true)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+              className="min-h-[44px] px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
               aria-label="Export plan to markdown"
             >
               Export
             </button>
             <button
               type="button"
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+              className="min-h-[44px] px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
               aria-label="Sync plan"
             >
               Sync
@@ -247,7 +269,7 @@ export function PlanDetailPage() {
             <button
               type="button"
               onClick={() => setIsDeleteModalOpen(true)}
-              className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-md hover:bg-red-50"
+              className="min-h-[44px] px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-md hover:bg-red-50"
               aria-label="Delete plan"
             >
               Delete
@@ -256,52 +278,52 @@ export function PlanDetailPage() {
         </div>
       </div>
 
-      {/* Statistics Bar */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6">
-        <div className="bg-white border border-gray-200 rounded-lg p-4">
-          <div className="text-2xl font-bold text-gray-900">
+      {/* Statistics Bar - 2 cols mobile, 3 cols tablet, 6 cols desktop */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
+        <div className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4">
+          <div className="text-xl sm:text-2xl font-bold text-gray-900">
             {stats.totalEpics}
           </div>
-          <div className="text-sm text-gray-600">Epics</div>
+          <div className="text-xs sm:text-sm text-gray-600">Epics</div>
         </div>
-        <div className="bg-white border border-gray-200 rounded-lg p-4">
-          <div className="text-2xl font-bold text-gray-900">
+        <div className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4">
+          <div className="text-xl sm:text-2xl font-bold text-gray-900">
             {stats.totalWorkItems}
           </div>
-          <div className="text-sm text-gray-600">Work Items</div>
+          <div className="text-xs sm:text-sm text-gray-600">Work Items</div>
         </div>
-        <div className="bg-white border border-gray-200 rounded-lg p-4">
-          <div className="text-2xl font-bold text-green-600">
+        <div className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4">
+          <div className="text-xl sm:text-2xl font-bold text-green-600">
             {stats.completedWorkItems}
           </div>
-          <div className="text-sm text-gray-600">Completed</div>
+          <div className="text-xs sm:text-sm text-gray-600">Completed</div>
         </div>
-        <div className="bg-white border border-gray-200 rounded-lg p-4">
-          <div className="text-2xl font-bold text-blue-600">
+        <div className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4">
+          <div className="text-xl sm:text-2xl font-bold text-blue-600">
             {stats.progress}%
           </div>
-          <div className="text-sm text-gray-600">Progress</div>
+          <div className="text-xs sm:text-sm text-gray-600">Progress</div>
         </div>
-        <div className="bg-white border border-gray-200 rounded-lg p-4">
-          <div className="text-2xl font-bold text-red-600">
+        <div className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4">
+          <div className="text-xl sm:text-2xl font-bold text-red-600">
             {stats.blockedItems}
           </div>
-          <div className="text-sm text-gray-600">Blocked</div>
+          <div className="text-xs sm:text-sm text-gray-600">Blocked</div>
         </div>
-        <div className="bg-white border border-gray-200 rounded-lg p-4">
-          <div className="text-2xl font-bold text-green-600">
+        <div className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4">
+          <div className="text-xl sm:text-2xl font-bold text-green-600">
             {stats.unblockedItems}
           </div>
-          <div className="text-sm text-gray-600">Unblocked</div>
+          <div className="text-xs sm:text-sm text-gray-600">Unblocked</div>
         </div>
       </div>
 
-      {/* Tab Navigation with ARIA tablist pattern */}
-      <div className="border-b border-gray-200 mb-6">
+      {/* Tab Navigation with ARIA tablist pattern - Horizontal scroll on mobile */}
+      <div className="border-b border-gray-200 mb-6 -mx-4 px-4 md:mx-0 md:px-0">
         <nav
           role="tablist"
           aria-label="Plan sections"
-          className="flex gap-8 overflow-x-auto"
+          className="flex gap-4 md:gap-8 overflow-x-auto scrollbar-hide"
         >
           {tabs.map((tab, index) => {
             const isActive = activeTab === tab.path;
@@ -316,7 +338,7 @@ export function PlanDetailPage() {
                 tabIndex={isActive ? 0 : -1}
                 onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className={({ isActive }) =>
-                  `flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
+                  `flex items-center gap-2 py-3 md:py-4 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap min-h-[44px] ${
                     isActive
                       ? 'border-blue-600 text-blue-600'
                       : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
@@ -324,7 +346,7 @@ export function PlanDetailPage() {
                 }
               >
                 <svg
-                  className="w-5 h-5"
+                  className="w-5 h-5 flex-shrink-0"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -337,7 +359,7 @@ export function PlanDetailPage() {
                     d={tab.icon}
                   />
                 </svg>
-                {tab.label}
+                <span className="hidden sm:inline">{tab.label}</span>
               </NavLink>
             );
           })}

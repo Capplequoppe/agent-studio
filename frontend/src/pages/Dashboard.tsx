@@ -5,8 +5,10 @@ import { identitiesApi, skillsApi, subAgentsApi } from '../api/client';
 import { ActivityFeed } from '../components/dashboard/ActivityFeed';
 import { PlanOverviewSection } from '../components/dashboard/PlanOverviewSection';
 import { UnblockedItemsWidget } from '../components/dashboard/UnblockedItemsWidget';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function Dashboard() {
+  useDocumentTitle('Dashboard');
   const { data: identities = [] } = useQuery({
     queryKey: ['identities'],
     queryFn: identitiesApi.getAll,

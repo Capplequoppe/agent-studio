@@ -33,10 +33,11 @@ const variantStyles = {
   ghost: 'bg-transparent text-gray-700 hover:bg-gray-100 focus:ring-gray-500',
 };
 
+// Touch-friendly sizes: minimum 44x44px per WCAG 2.5.5
 const sizeStyles = {
-  sm: 'px-3 py-1.5 text-sm',
-  md: 'px-4 py-2 text-base',
-  lg: 'px-6 py-3 text-lg',
+  sm: 'min-h-[44px] px-3 py-2 text-sm',
+  md: 'min-h-[44px] px-4 py-2.5 text-base',
+  lg: 'min-h-[48px] px-6 py-3 text-lg',
 };
 
 export function Button({

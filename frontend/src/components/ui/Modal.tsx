@@ -40,19 +40,21 @@ export interface ModalProps {
 
 /**
  * Get max-width class based on size prop
+ * Mobile (<768px): Always full-screen for better UX
+ * Desktop (≥768px): Constrained by size prop
  */
 function getSizeClass(size: 'sm' | 'md' | 'lg' | 'xl'): string {
   switch (size) {
     case 'sm':
-      return 'max-w-sm'; // 384px
+      return 'w-full h-full md:h-auto md:w-auto md:max-w-sm'; // 384px on desktop
     case 'md':
-      return 'max-w-md'; // 448px
+      return 'w-full h-full md:h-auto md:w-auto md:max-w-md'; // 448px on desktop
     case 'lg':
-      return 'max-w-lg'; // 512px
+      return 'w-full h-full md:h-auto md:w-auto md:max-w-lg'; // 512px on desktop
     case 'xl':
-      return 'max-w-xl'; // 576px
+      return 'w-full h-full md:h-auto md:w-auto md:max-w-xl'; // 576px on desktop
     default:
-      return 'max-w-md';
+      return 'w-full h-full md:h-auto md:w-auto md:max-w-md';
   }
 }
 
@@ -93,26 +95,26 @@ export function Modal({
           />
         </TransitionChild>
 
-        {/* Modal container */}
+        {/* Modal container - Full-screen on mobile, centered on desktop */}
         <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4 text-center">
+          <div className="flex min-h-full items-center justify-center md:p-4 text-center">
             <TransitionChild
               as={Fragment}
               enter="ease-out duration-300"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
+              enterFrom="opacity-0 md:scale-95"
+              enterTo="opacity-100 md:scale-100"
               leave="ease-in duration-200"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
+              leaveFrom="opacity-100 md:scale-100"
+              leaveTo="opacity-0 md:scale-95"
             >
               <DialogPanel
-                className={`w-full ${sizeClass} transform overflow-hidden rounded-lg bg-white text-left align-middle shadow-xl transition-all`}
+                className={`${sizeClass} transform overflow-hidden md:rounded-lg bg-white text-left align-middle shadow-xl transition-all flex flex-col`}
               >
-                {/* Header */}
-                <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+                {/* Header - Sticky on mobile for long content */}
+                <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3 md:px-6 md:py-4 bg-white sticky top-0 z-10">
                   <DialogTitle
                     as="h2"
-                    className="text-lg font-semibold text-gray-900"
+                    className="text-base md:text-lg font-semibold text-gray-900"
                   >
                     {title}
                   </DialogTitle>
@@ -120,7 +122,7 @@ export function Modal({
                     type="button"
                     ref={closeButtonRef}
                     onClick={onClose}
-                    className="rounded-md text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     aria-label="Close modal"
                   >
                     <svg
@@ -140,12 +142,14 @@ export function Modal({
                   </button>
                 </div>
 
-                {/* Body */}
-                <div className="px-6 py-4">{children}</div>
+                {/* Body - Scrollable */}
+                <div className="px-4 py-4 md:px-6 md:py-4 overflow-y-auto flex-1">
+                  {children}
+                </div>
 
-                {/* Footer (optional) */}
+                {/* Footer (optional) - Sticky on mobile */}
                 {footer && (
-                  <div className="border-t border-gray-200 px-6 py-4 bg-gray-50">
+                  <div className="border-t border-gray-200 px-4 py-3 md:px-6 md:py-4 bg-gray-50 sticky bottom-0">
                     {footer}
                   </div>
                 )}

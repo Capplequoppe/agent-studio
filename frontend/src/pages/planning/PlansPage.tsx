@@ -4,7 +4,9 @@ import { usePlans } from '../../api/hooks/usePlans';
 import type { Plan } from '../../api/types';
 import { ImportPlanModal } from '../../components/planning/ImportPlanModal';
 import { PlanCard } from '../../components/planning/PlanCard';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { SkeletonCard } from '../../components/ui/SkeletonCard';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 type SortOption = 'recent-updated' | 'recent-created' | 'alphabetical';
 
@@ -20,7 +22,8 @@ type SortOption = 'recent-updated' | 'recent-created' | 'alphabetical';
  * - Mobile responsive (3 columns → 2 → 1)
  */
 export function PlansPage() {
-  const { data: plans, isLoading, isError, error } = usePlans();
+  useDocumentTitle('Execution Plans');
+  const { data: plans, isLoading, isError, refetch, isRefetching } = usePlans();
   const [sortBy, setSortBy] = useState<SortOption>('recent-updated');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
@@ -48,9 +51,23 @@ export function PlansPage() {
     }
   }, [plans, sortBy]);
 
-  // Error state - let error boundary handle it
+  // Error state - show retry UI
   if (isError) {
-    throw error;
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Execution Plans</h1>
+        </div>
+
+        <ErrorState
+          type="network"
+          title="Unable to load plans"
+          message="Check your connection and try again. If the problem persists, contact support."
+          onRetry={() => refetch()}
+          isRetrying={isRefetching}
+        />
+      </div>
+    );
   }
 
   // Loading state
@@ -75,10 +92,12 @@ export function PlansPage() {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Execution Plans</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Execution Plans
+          </h1>
           <Link
             to="/plans/new"
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium"
+            className="min-h-[44px] px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium flex items-center"
             aria-label="Create new execution plan"
           >
             + Create Plan
@@ -109,7 +128,7 @@ export function PlansPage() {
           </p>
           <Link
             to="/plans/new"
-            className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium"
+            className="min-h-[44px] px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium flex items-center justify-center"
           >
             Create Your First Plan
           </Link>
@@ -120,56 +139,64 @@ export function PlansPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Execution Plans</h1>
-          <output
-            aria-live="polite"
-            className="text-sm text-gray-600 mt-1 block"
-          >
-            Showing {sortedPlans.length} plan
-            {sortedPlans.length !== 1 ? 's' : ''}
-          </output>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {/* Sort Dropdown */}
-          <div className="flex items-center gap-2">
-            <label htmlFor="sort-by" className="text-sm text-gray-700">
-              Sort by:
-            </label>
-            <select
-              id="sort-by"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              aria-label="Sort plans"
+      {/* Header - Responsive layout with proper spacing */}
+      <div className="flex flex-col gap-4 mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+              Execution Plans
+            </h1>
+            <output
+              aria-live="polite"
+              className="text-sm text-gray-600 mt-1 block"
             >
-              <option value="recent-updated">Recently Updated</option>
-              <option value="recent-created">Recently Created</option>
-              <option value="alphabetical">Alphabetical</option>
-            </select>
+              Showing {sortedPlans.length} plan
+              {sortedPlans.length !== 1 ? 's' : ''}
+            </output>
           </div>
 
-          {/* Import from Markdown Button */}
-          <button
-            type="button"
-            onClick={() => setIsImportModalOpen(true)}
-            className="px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 font-medium whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500"
-            aria-label="Import plan from markdown"
-          >
-            Import from Markdown
-          </button>
+          {/* Action buttons - Stack on mobile */}
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+            {/* Import from Markdown Button */}
+            <button
+              type="button"
+              onClick={() => setIsImportModalOpen(true)}
+              className="min-h-[44px] px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 font-medium whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500"
+              aria-label="Import plan from markdown"
+            >
+              Import from Markdown
+            </button>
 
-          {/* Create Plan Button */}
-          <Link
-            to="/plans/new"
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium whitespace-nowrap"
-            aria-label="Create new execution plan"
+            {/* Create Plan Button */}
+            <Link
+              to="/plans/new"
+              className="min-h-[44px] px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium whitespace-nowrap flex items-center justify-center"
+              aria-label="Create new execution plan"
+            >
+              + Create Plan
+            </Link>
+          </div>
+        </div>
+
+        {/* Sort Dropdown - Full width on mobile */}
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="sort-by"
+            className="text-sm text-gray-700 whitespace-nowrap"
           >
-            + Create Plan
-          </Link>
+            Sort by:
+          </label>
+          <select
+            id="sort-by"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortOption)}
+            className="min-h-[44px] flex-1 sm:flex-none px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            aria-label="Sort plans"
+          >
+            <option value="recent-updated">Recently Updated</option>
+            <option value="recent-created">Recently Created</option>
+            <option value="alphabetical">Alphabetical</option>
+          </select>
         </div>
       </div>
 
