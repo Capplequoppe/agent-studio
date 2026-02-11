@@ -24,6 +24,7 @@ import {
   usePullPlan,
   useSyncPlan,
 } from '../../api/hooks/useSync';
+import type { SyncConflict } from '../../api/types/sync';
 import { formatRelativeTime } from '../../utils/formatters';
 import {
   computeSyncStatus,
@@ -32,6 +33,7 @@ import {
 } from '../../utils/sync-status';
 import { parseRemoteRef } from '../../utils/sync-validation';
 import { Button } from '../ui/Button';
+import { ConflictResolutionModal } from './ConflictResolutionModal';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
 
 interface SyncActionsProps {
@@ -90,6 +92,8 @@ export function SyncActions({ planId }: SyncActionsProps) {
   const [currentProgress, setCurrentProgress] = useState<SyncProgress | null>(
     null,
   );
+  const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
+  const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
 
   // Parse remote ref to get provider and project ID
   const remoteConfig = parseRemoteRef(plan?.remoteRef);
@@ -139,10 +143,20 @@ export function SyncActions({ planId }: SyncActionsProps) {
     if (!remoteConfig) return;
 
     animateProgress('pull');
-    pullMutation.mutate({
-      provider: remoteConfig.provider,
-      projectId: remoteConfig.projectId,
-    });
+    pullMutation.mutate(
+      {
+        provider: remoteConfig.provider,
+        projectId: remoteConfig.projectId,
+      },
+      {
+        onSuccess: (result) => {
+          if (result.conflicts > 0 && result.conflictList) {
+            setConflicts(result.conflictList);
+            setIsConflictModalOpen(true);
+          }
+        },
+      },
+    );
   };
 
   // Handle sync (bidirectional)
@@ -150,10 +164,20 @@ export function SyncActions({ planId }: SyncActionsProps) {
     if (!remoteConfig) return;
 
     animateProgress('sync');
-    syncMutation.mutate({
-      provider: remoteConfig.provider,
-      projectId: remoteConfig.projectId,
-    });
+    syncMutation.mutate(
+      {
+        provider: remoteConfig.provider,
+        projectId: remoteConfig.projectId,
+      },
+      {
+        onSuccess: (result) => {
+          if (result.conflicts > 0 && result.conflictList) {
+            setConflicts(result.conflictList);
+            setIsConflictModalOpen(true);
+          }
+        },
+      },
+    );
   };
 
   // Handle refresh
@@ -167,6 +191,17 @@ export function SyncActions({ planId }: SyncActionsProps) {
   const remoteUrl = getProviderUrl(plan?.remoteRef);
   const providerName = getProviderName(plan?.remoteRef);
 
+  // Handle conflict modal close
+  const handleConflictModalClose = () => {
+    setIsConflictModalOpen(false);
+  };
+
+  // Handle conflict resolution complete
+  const handleConflictResolutionComplete = () => {
+    setIsConflictModalOpen(false);
+    setConflicts([]);
+  };
+
   // Don't render if not configured
   if (!isConfigured) {
     return (
@@ -179,95 +214,105 @@ export function SyncActions({ planId }: SyncActionsProps) {
   }
 
   return (
-    <div className="space-y-6 rounded-lg border border-gray-200 bg-white p-6">
-      {/* Header with Status and Timestamp */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <SyncStatusIndicator status={syncStatus} />
-          {plan?.updatedAt && (
-            <span className="text-sm text-gray-600">
-              Last updated: {formatRelativeTime(plan.updatedAt)}
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={isSyncing}
-          className="text-sm text-blue-600 hover:underline disabled:text-gray-400 disabled:no-underline"
-        >
-          Refresh
-        </button>
-      </div>
+    <>
+      <ConflictResolutionModal
+        planId={planId}
+        conflicts={conflicts}
+        isOpen={isConflictModalOpen}
+        onClose={handleConflictModalClose}
+        onResolve={handleConflictResolutionComplete}
+      />
 
-      {/* Progress Indicator */}
-      {currentProgress && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm text-gray-700">
-            <span>{currentProgress.step}</span>
-            <span className="font-medium">{currentProgress.progress}%</span>
+      <div className="space-y-6 rounded-lg border border-gray-200 bg-white p-6">
+        {/* Header with Status and Timestamp */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <SyncStatusIndicator status={syncStatus} />
+            {plan?.updatedAt && (
+              <span className="text-sm text-gray-600">
+                Last updated: {formatRelativeTime(plan.updatedAt)}
+              </span>
+            )}
           </div>
-          <div
-            className="h-2 w-full overflow-hidden rounded-full bg-gray-200"
-            role="progressbar"
-            tabIndex={0}
-            aria-valuenow={currentProgress.progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Sync progress"
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isSyncing}
+            className="text-sm text-blue-600 hover:underline disabled:text-gray-400 disabled:no-underline"
           >
+            Refresh
+          </button>
+        </div>
+
+        {/* Progress Indicator */}
+        {currentProgress && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm text-gray-700">
+              <span>{currentProgress.step}</span>
+              <span className="font-medium">{currentProgress.progress}%</span>
+            </div>
             <div
-              className="h-2 rounded-full bg-blue-600 transition-all duration-500 ease-out"
-              style={{ width: `${currentProgress.progress}%` }}
-            />
+              className="h-2 w-full overflow-hidden rounded-full bg-gray-200"
+              role="progressbar"
+              tabIndex={0}
+              aria-valuenow={currentProgress.progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Sync progress"
+            >
+              <div
+                className="h-2 rounded-full bg-blue-600 transition-all duration-500 ease-out"
+                style={{ width: `${currentProgress.progress}%` }}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Action Buttons */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <Button
-          type="button"
-          onClick={handlePublish}
-          disabled={!isConfigured || isSyncing}
-          variant="secondary"
-          className="w-full"
-        >
-          Publish to Remote
-        </Button>
-        <Button
-          type="button"
-          onClick={handlePull}
-          disabled={!isConfigured || isSyncing}
-          variant="secondary"
-          className="w-full"
-        >
-          Pull from Remote
-        </Button>
-        <Button
-          type="button"
-          onClick={handleSync}
-          disabled={!isConfigured || isSyncing}
-          variant="primary"
-          className="w-full"
-        >
-          Sync
-        </Button>
-      </div>
-
-      {/* Remote Link */}
-      {remoteUrl && (
-        <div className="border-t border-gray-200 pt-4">
-          <a
-            href={remoteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-blue-600 hover:underline"
+        {/* Action Buttons */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <Button
+            type="button"
+            onClick={handlePublish}
+            disabled={!isConfigured || isSyncing}
+            variant="secondary"
+            className="w-full"
           >
-            View in {providerName} →
-          </a>
+            Publish to Remote
+          </Button>
+          <Button
+            type="button"
+            onClick={handlePull}
+            disabled={!isConfigured || isSyncing}
+            variant="secondary"
+            className="w-full"
+          >
+            Pull from Remote
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSync}
+            disabled={!isConfigured || isSyncing}
+            variant="primary"
+            className="w-full"
+          >
+            Sync
+          </Button>
         </div>
-      )}
-    </div>
+
+        {/* Remote Link */}
+        {remoteUrl && (
+          <div className="border-t border-gray-200 pt-4">
+            <a
+              href={remoteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-blue-600 hover:underline"
+            >
+              View in {providerName} →
+            </a>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

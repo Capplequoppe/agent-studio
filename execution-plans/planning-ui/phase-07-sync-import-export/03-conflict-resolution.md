@@ -6,34 +6,34 @@ Implement a conflict resolution modal that detects and displays sync conflicts b
 
 ## Acceptance Criteria
 
-- [ ] Create `ConflictResolutionModal.tsx` component
-- [ ] Modal opens automatically when conflicts detected during pull/sync
-- [ ] Display conflict count: "3 conflicts detected"
-- [ ] List all conflicting entities:
+- [x] Create `ConflictResolutionModal.tsx` component
+- [x] Modal opens automatically when conflicts detected during pull/sync
+- [x] Display conflict count: "3 conflicts detected"
+- [x] List all conflicting entities:
   - Entity type (Epic, Work Item)
   - Entity title
   - Conflict type (title changed, status changed, etc.)
-- [ ] For each conflict show side-by-side diff:
+- [x] For each conflict show side-by-side diff:
   - Left column: Local changes
   - Right column: Remote changes
   - Highlight differences (added/removed/changed)
-- [ ] Resolution options per conflict:
+- [x] Resolution options per conflict:
   - Radio button: "Keep Local"
   - Radio button: "Use Remote"
   - Default: no selection (user must choose)
-- [ ] "Resolve All as Local" button (bulk action)
-- [ ] "Resolve All as Remote" button (bulk action)
-- [ ] "Resolve Selected" button:
+- [x] "Resolve All as Local" button (bulk action)
+- [x] "Resolve All as Remote" button (bulk action)
+- [x] "Resolve Selected" button:
   - Disabled until all conflicts have resolution choice
   - Calls `POST /api/plans/:id/sync/resolve` with resolution map
   - Applies resolutions and completes sync
-- [ ] "Cancel" button:
+- [x] "Cancel" button:
   - Closes modal without resolving
   - Conflicts remain in plan syncMetadata
-- [ ] Success notification after resolution
-- [ ] Error handling if resolution fails
-- [ ] Mobile responsive (stacked layout on mobile)
-- [ ] No TypeScript errors (`pnpm typecheck`)
+- [x] Success notification after resolution
+- [x] Error handling if resolution fails
+- [x] Mobile responsive (stacked layout on mobile)
+- [x] No TypeScript errors (`pnpm typecheck`)
 
 ## How It Contributes to the Overall Execution Plan
 

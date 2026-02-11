@@ -3,6 +3,10 @@ import { toast } from '../../lib/toast';
 import { cacheKeys } from '../cache-keys';
 import type { SyncRequest, TestConnectionResponse } from '../endpoints/sync';
 import * as syncApi from '../endpoints/sync';
+import type {
+  ConflictResolutionMap,
+  ResolveConflictsResponse,
+} from '../types/sync';
 
 /**
  * Sync plan with remote provider (publish + pull)
@@ -161,5 +165,56 @@ export function useTestConnection(planId: string) {
   >({
     mutationFn: ({ provider, projectId }) =>
       syncApi.testConnection(planId, provider, projectId),
+  });
+}
+
+/**
+ * Resolve sync conflicts by applying resolution strategy (local or remote)
+ * Invalidates all plan-related queries to refresh UI with resolved data
+ */
+export function useResolveConflicts(planId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation<ResolveConflictsResponse, Error, ConflictResolutionMap>({
+    mutationFn: (resolutions: ConflictResolutionMap) =>
+      syncApi.resolveConflicts(planId, resolutions),
+
+    onError: () => {
+      toast.error('Failed to resolve conflicts. Please try again.');
+    },
+
+    onSuccess: (result) => {
+      if (result.failed > 0) {
+        toast.error(
+          `Resolved ${result.resolved} conflicts, but ${result.failed} failed.`,
+        );
+      } else {
+        toast.success(
+          `Successfully resolved ${result.resolved} conflict${result.resolved !== 1 ? 's' : ''}.`,
+        );
+      }
+    },
+
+    onSettled: () => {
+      // Invalidate all plan-related queries after conflict resolution
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.detail(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.epics(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.workItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.dependencies(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.unblockedItems(planId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cacheKeys.plans.dependencyGraph(planId),
+      });
+    },
   });
 }

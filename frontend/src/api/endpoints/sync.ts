@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import type {
+  ConflictResolutionMap,
+  ResolveConflictsResponse,
+  SyncConflict,
+} from '../types/sync';
 import { post } from '../validated-client';
 
 /**
@@ -12,6 +17,7 @@ export interface SyncResult {
   published: number;
   pulled: number;
   conflicts: number;
+  conflictList?: SyncConflict[] | undefined;
 }
 
 /**
@@ -32,12 +38,25 @@ export interface TestConnectionResponse {
 }
 
 /**
+ * Sync conflict schema
+ */
+const syncConflictSchema = z.object({
+  entityType: z.enum(['epic', 'work_item']),
+  entityId: z.string(),
+  entityTitle: z.string(),
+  field: z.string(),
+  localValue: z.string(),
+  remoteValue: z.string(),
+});
+
+/**
  * Sync result schema
  */
 const syncResultSchema = z.object({
   published: z.number().int().nonnegative(),
   pulled: z.number().int().nonnegative(),
   conflicts: z.number().int().nonnegative(),
+  conflictList: z.array(syncConflictSchema).optional(),
 });
 
 /**
@@ -71,17 +90,24 @@ export async function pullPlan(
 }
 
 /**
- * Resolve conflict by choosing local or remote version
+ * Resolve conflicts response schema
  */
-export async function resolveConflict(
+const resolveConflictsResponseSchema = z.object({
+  resolved: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+});
+
+/**
+ * Resolve conflicts by providing resolution map
+ */
+export async function resolveConflicts(
   planId: string,
-  entityId: string,
-  resolution: 'local' | 'remote',
-): Promise<void> {
-  await post(
+  resolutions: ConflictResolutionMap,
+): Promise<ResolveConflictsResponse> {
+  return post(
     `/plans/${planId}/sync/resolve`,
-    { entityId, resolution },
-    z.object({ success: z.boolean() }),
+    { resolutions },
+    resolveConflictsResponseSchema,
   );
 }
 
