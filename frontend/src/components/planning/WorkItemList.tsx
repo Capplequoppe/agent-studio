@@ -3,6 +3,7 @@ import { useDependencyGraph } from '../../api/hooks/useDependencies';
 import { useEpics } from '../../api/hooks/useEpics';
 import { useWorkItems } from '../../api/hooks/useWorkItems';
 import type { WorkItemPriority, WorkItemStatus } from '../../api/types';
+import { useFilterParams } from '../../hooks/useFilterParams';
 import { Button } from '../ui/Button';
 import { SkeletonList } from '../ui/SkeletonList';
 import { WorkItemCard } from './WorkItemCard';
@@ -56,21 +57,22 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
   const { data: dependencyGraph, isLoading: isLoadingGraph } =
     useDependencyGraph(planId);
 
+  // Use URL-based filters for persistence and shareable links
+  const { filters, updateFilters, clearFilters } = useFilterParams();
+
   const [viewMode, setViewMode] = useState<ViewMode>('table');
-  const [selectedEpicId, setSelectedEpicId] = useState<string | 'all'>('all');
-  const [selectedStatuses, setSelectedStatuses] = useState<WorkItemStatus[]>(
-    [],
-  );
-  const [selectedPriorities, setSelectedPriorities] = useState<
-    WorkItemPriority[]
-  >([]);
-  const [showOnlyBlocked, setShowOnlyBlocked] = useState(false);
   const [sortColumn, setSortColumn] = useState<SortColumn>('created');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(
     null,
   );
+
+  // Extract filter values for easier access
+  const selectedEpicId = filters.epicId ?? 'all';
+  const selectedStatuses = filters.statuses;
+  const selectedPriorities = filters.priorities;
+  const showOnlyBlocked = filters.showOnlyBlocked;
 
   const isLoading = isLoadingWorkItems || isLoadingEpics || isLoadingGraph;
 
@@ -206,7 +208,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: setCurrentPage is stable
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedEpicId, selectedStatuses, selectedPriorities, showOnlyBlocked]);
+  }, [filters]);
 
   // Loading state
   if (isLoading) {
@@ -320,10 +322,19 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
           selectedStatuses={selectedStatuses}
           selectedPriorities={selectedPriorities}
           showOnlyBlocked={showOnlyBlocked}
-          onEpicChange={setSelectedEpicId}
-          onStatusChange={setSelectedStatuses}
-          onPriorityChange={setSelectedPriorities}
-          onShowOnlyBlockedChange={setShowOnlyBlocked}
+          onEpicChange={(epicId) =>
+            updateFilters({
+              ...filters,
+              epicId: epicId === 'all' ? null : epicId,
+            })
+          }
+          onStatusChange={(statuses) => updateFilters({ ...filters, statuses })}
+          onPriorityChange={(priorities) =>
+            updateFilters({ ...filters, priorities })
+          }
+          onShowOnlyBlockedChange={(showOnlyBlocked) =>
+            updateFilters({ ...filters, showOnlyBlocked })
+          }
         />
 
         <div className="bg-white border border-gray-200 rounded-lg p-8 text-center">
@@ -334,12 +345,7 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
             variant="ghost"
             size="sm"
             className="mt-4"
-            onClick={() => {
-              setSelectedEpicId('all');
-              setSelectedStatuses([]);
-              setSelectedPriorities([]);
-              setShowOnlyBlocked(false);
-            }}
+            onClick={clearFilters}
           >
             Clear Filters
           </Button>
@@ -414,10 +420,19 @@ export function WorkItemList({ planId, onCreateWorkItem }: WorkItemListProps) {
         selectedStatuses={selectedStatuses}
         selectedPriorities={selectedPriorities}
         showOnlyBlocked={showOnlyBlocked}
-        onEpicChange={setSelectedEpicId}
-        onStatusChange={setSelectedStatuses}
-        onPriorityChange={setSelectedPriorities}
-        onShowOnlyBlockedChange={setShowOnlyBlocked}
+        onEpicChange={(epicId) =>
+          updateFilters({
+            ...filters,
+            epicId: epicId === 'all' ? null : epicId,
+          })
+        }
+        onStatusChange={(statuses) => updateFilters({ ...filters, statuses })}
+        onPriorityChange={(priorities) =>
+          updateFilters({ ...filters, priorities })
+        }
+        onShowOnlyBlockedChange={(showOnlyBlocked) =>
+          updateFilters({ ...filters, showOnlyBlocked })
+        }
       />
 
       {/* Desktop: Table/Card toggle based on view mode */}

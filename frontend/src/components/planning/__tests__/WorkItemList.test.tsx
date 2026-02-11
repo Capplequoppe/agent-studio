@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Epic, WorkItem } from '../../../api/types';
@@ -278,12 +278,14 @@ describe('WorkItemList', () => {
       await user.selectOptions(epicFilter, 'epic-1');
 
       // Only work items from epic-1 should be visible
+      await waitFor(() => {
+        expect(screen.getByText('2 work items')).toBeInTheDocument();
+      });
+
       expect(screen.getAllByText('Work Item 1').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Work Item 2').length).toBeGreaterThan(0);
       expect(screen.queryByText('Work Item 3')).not.toBeInTheDocument();
       expect(screen.queryByText('Work Item 4')).not.toBeInTheDocument();
-
-      expect(screen.getByText('2 work items')).toBeInTheDocument();
     });
 
     it('shows all work items when "All Epics" selected', async () => {
@@ -452,17 +454,22 @@ describe('WorkItemList', () => {
       }
 
       // Should show empty state with Clear Filters button
-      expect(
-        screen.getByText(/no work items match the selected filters/i),
-      ).toBeInTheDocument();
-
-      const clearButton = screen.getByRole('button', {
-        name: /clear filters/i,
+      await waitFor(() => {
+        expect(
+          screen.getByText(/no work items match the selected filters/i),
+        ).toBeInTheDocument();
       });
-      await user.click(clearButton);
+
+      // Click "Clear All" button (there are multiple, use first one)
+      const clearButtons = screen.getAllByRole('button', {
+        name: /clear all/i,
+      });
+      await user.click(clearButtons[0]);
 
       // All work items should be visible again
-      expect(screen.getByText('4 work items')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByText('4 work items')).toBeInTheDocument();
+      });
     });
   });
 

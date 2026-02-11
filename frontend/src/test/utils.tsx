@@ -1,15 +1,26 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type RenderOptions, render } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
+
+export interface RenderWithProvidersOptions
+  extends Omit<RenderOptions, 'wrapper'> {
+  /**
+   * Initial entries for MemoryRouter (for URL parameter testing)
+   * If provided, MemoryRouter is used instead of BrowserRouter
+   */
+  initialEntries?: string[];
+}
 
 /**
  * Custom render with providers (React Query + Router)
  */
 export function renderWithProviders(
   ui: ReactElement,
-  options?: Omit<RenderOptions, 'wrapper'>,
+  options?: RenderWithProvidersOptions,
 ) {
+  const { initialEntries, ...renderOptions } = options ?? {};
+
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -18,14 +29,18 @@ export function renderWithProviders(
   });
 
   function Wrapper({ children }: { children: ReactNode }) {
+    // Always use MemoryRouter for consistent testing
+    // Default to root path if no initialEntries provided
+    const entries = initialEntries ?? ['/'];
+
     return (
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>{children}</BrowserRouter>
+        <MemoryRouter initialEntries={entries}>{children}</MemoryRouter>
       </QueryClientProvider>
     );
   }
 
-  return render(ui, { wrapper: Wrapper, ...options });
+  return render(ui, { wrapper: Wrapper, ...renderOptions });
 }
 
 /**

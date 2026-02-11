@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
+import { SearchBar } from './search/SearchBar';
 
 interface LayoutProps {
   children: ReactNode;
@@ -74,7 +75,17 @@ export function Layout({ children }: LayoutProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-8 overflow-auto">{children}</main>
+      <main className="flex-1 flex flex-col overflow-auto">
+        {/* Header with search bar */}
+        <header className="border-b border-gray-200 px-8 py-4 bg-white">
+          <div className="flex items-center justify-end">
+            <SearchBar />
+          </div>
+        </header>
+
+        {/* Page content */}
+        <div className="flex-1 p-8">{children}</div>
+      </main>
     </div>
   );
 }
