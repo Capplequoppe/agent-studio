@@ -16,9 +16,8 @@
         ]
       }
     ],
-    "PostToolUse": [
+    "Stop": [
       {
-        "matcher": "Edit|Write",
         "hooks": [
           {
             "type": "command",
@@ -31,13 +30,7 @@
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/dev/scripts/typecheck-async.sh",
             "async": true,
             "timeout": 120
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
+          },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/dev/scripts/verify-quality.sh",

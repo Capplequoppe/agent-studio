@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDependencyGraph } from '../../api/hooks/useDependencies';
 import { useEpics } from '../../api/hooks/useEpics';
 import { useWorkItems } from '../../api/hooks/useWorkItems';
-import type { WorkItemPriority, WorkItemStatus } from '../../api/types';
 import { useFilterParams } from '../../hooks/useFilterParams';
 import { Button } from '../ui/Button';
 import { SkeletonList } from '../ui/SkeletonList';

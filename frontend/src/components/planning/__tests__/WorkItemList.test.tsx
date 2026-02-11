@@ -464,7 +464,9 @@ describe('WorkItemList', () => {
       const clearButtons = screen.getAllByRole('button', {
         name: /clear all/i,
       });
-      await user.click(clearButtons[0]);
+      const firstButton = clearButtons[0];
+      if (!firstButton) throw new Error('Clear All button not found');
+      await user.click(firstButton);
 
       // All work items should be visible again
       await waitFor(() => {

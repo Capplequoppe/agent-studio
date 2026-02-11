@@ -6,7 +6,12 @@ import {
   planResponseSchema,
   plansResponseSchema,
 } from '../schemas/plan-schemas';
-import type { CreatePlanInput, Plan, UpdatePlanInput } from '../types';
+import type {
+  CreatePlanInput,
+  Plan,
+  UpdatePlanInput,
+  WorkItemPriority,
+} from '../types';
 import { toCreatePlanDto, toPlan, toPlans, toUpdatePlanDto } from '../types';
 import type { ActivityEvent } from '../types/activity';
 import { del, get, patch, post } from '../validated-client';

@@ -14,15 +14,20 @@ describe('RouteErrorBoundary', () => {
 
   beforeEach(() => {
     // Mock window.location.reload
-    (window as { location?: typeof window.location }).location = undefined;
-    window.location = { ...originalLocation, reload: vi.fn() } as Location;
+    // biome-ignore lint/suspicious/noExplicitAny: Required for test setup to bypass readonly
+    delete (window as any).location;
+    // biome-ignore lint/suspicious/noExplicitAny: Required for test setup to bypass readonly
+    (window as any).location = { ...originalLocation, reload: vi.fn() };
 
     // Suppress console.error for expected errors
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    window.location = originalLocation;
+    // biome-ignore lint/suspicious/noExplicitAny: Required for test cleanup to bypass readonly
+    delete (window as any).location;
+    // biome-ignore lint/suspicious/noExplicitAny: Required for test cleanup to bypass readonly
+    (window as any).location = originalLocation;
     vi.restoreAllMocks();
   });
 

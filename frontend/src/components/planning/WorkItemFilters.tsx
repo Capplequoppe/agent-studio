@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import type { Epic, WorkItemPriority, WorkItemStatus } from '../../api/types';
+import {
+  type Epic,
+  WorkItemPriority,
+  WorkItemStatus,
+} from '../../api/types';
 import { Button } from '../ui/Button';
 
 export interface WorkItemFiltersProps {
@@ -20,23 +24,23 @@ const STATUS_OPTIONS: Array<{
   value: WorkItemStatus;
   label: string;
 }> = [
-  { value: 'draft', label: 'Draft' },
-  { value: 'ready', label: 'Ready' },
-  { value: 'in_progress', label: 'In Progress' },
-  { value: 'blocked', label: 'Blocked' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'failed', label: 'Failed' },
-  { value: 'cancelled', label: 'Cancelled' },
+  { value: WorkItemStatus.Draft, label: 'Draft' },
+  { value: WorkItemStatus.Ready, label: 'Ready' },
+  { value: WorkItemStatus.InProgress, label: 'In Progress' },
+  { value: WorkItemStatus.Blocked, label: 'Blocked' },
+  { value: WorkItemStatus.Completed, label: 'Completed' },
+  { value: WorkItemStatus.Failed, label: 'Failed' },
+  { value: WorkItemStatus.Cancelled, label: 'Cancelled' },
 ];
 
 const PRIORITY_OPTIONS: Array<{
   value: WorkItemPriority;
   label: string;
 }> = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
+  { value: WorkItemPriority.Low, label: 'Low' },
+  { value: WorkItemPriority.Medium, label: 'Medium' },
+  { value: WorkItemPriority.High, label: 'High' },
+  { value: WorkItemPriority.Critical, label: 'Critical' },
 ];
 
 /**

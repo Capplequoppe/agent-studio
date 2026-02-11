@@ -1,3 +1,4 @@
+import { WorkItemPriority, WorkItemStatus } from '../../../api/types';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -131,7 +132,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedStatuses={['ready', 'in_progress']}
+          selectedStatuses={[WorkItemStatus.Ready, WorkItemStatus.InProgress]}
         />,
       );
 
@@ -143,7 +144,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedPriorities={['high', 'critical']}
+          selectedPriorities={[WorkItemPriority.High, WorkItemPriority.Critical]}
         />,
       );
 
@@ -163,8 +164,8 @@ describe('WorkItemFilters', () => {
         <WorkItemFilters
           {...defaultProps}
           selectedEpicId="epic-1"
-          selectedStatuses={['ready']}
-          selectedPriorities={['high']}
+          selectedStatuses={[WorkItemStatus.Ready]}
+          selectedPriorities={[WorkItemPriority.High]}
           showOnlyBlocked={true}
         />,
       );
@@ -218,7 +219,7 @@ describe('WorkItemFilters', () => {
       const readyCheckbox = screen.getByLabelText(/^ready$/i);
       await user.click(readyCheckbox);
 
-      expect(onStatusChange).toHaveBeenCalledWith(['ready']);
+      expect(onStatusChange).toHaveBeenCalledWith([WorkItemStatus.Ready]);
     });
 
     it('should call onStatusChange when status checkbox is unchecked', async () => {
@@ -228,7 +229,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedStatuses={['ready', 'in_progress']}
+          selectedStatuses={[WorkItemStatus.Ready, WorkItemStatus.InProgress]}
           onStatusChange={onStatusChange}
         />,
       );
@@ -236,7 +237,7 @@ describe('WorkItemFilters', () => {
       const readyCheckbox = screen.getByLabelText(/^ready$/i);
       await user.click(readyCheckbox);
 
-      expect(onStatusChange).toHaveBeenCalledWith(['in_progress']);
+      expect(onStatusChange).toHaveBeenCalledWith([WorkItemStatus.InProgress]);
     });
 
     it('should select all statuses when "Select All" is clicked', async () => {
@@ -251,16 +252,18 @@ describe('WorkItemFilters', () => {
       const selectAllButtons = screen.getAllByRole('button', {
         name: /select all/i,
       });
-      await user.click(selectAllButtons[0]);
+      const firstButton = selectAllButtons[0];
+      if (!firstButton) throw new Error('Select All button not found');
+      await user.click(firstButton);
 
       expect(onStatusChange).toHaveBeenCalledWith([
-        'draft',
-        'ready',
-        'in_progress',
-        'blocked',
-        'completed',
-        'failed',
-        'cancelled',
+        WorkItemStatus.Draft,
+        WorkItemStatus.Ready,
+        WorkItemStatus.InProgress,
+        WorkItemStatus.Blocked,
+        WorkItemStatus.Completed,
+        WorkItemStatus.Failed,
+        WorkItemStatus.Cancelled,
       ]);
     });
 
@@ -272,13 +275,13 @@ describe('WorkItemFilters', () => {
         <WorkItemFilters
           {...defaultProps}
           selectedStatuses={[
-            'draft',
-            'ready',
-            'in_progress',
-            'blocked',
-            'completed',
-            'failed',
-            'cancelled',
+            WorkItemStatus.Draft,
+            WorkItemStatus.Ready,
+            WorkItemStatus.InProgress,
+            WorkItemStatus.Blocked,
+            WorkItemStatus.Completed,
+            WorkItemStatus.Failed,
+            WorkItemStatus.Cancelled,
           ]}
           onStatusChange={onStatusChange}
         />,
@@ -288,7 +291,9 @@ describe('WorkItemFilters', () => {
       const deselectAllButtons = screen.getAllByRole('button', {
         name: /deselect all/i,
       });
-      await user.click(deselectAllButtons[0]);
+      const firstButton = deselectAllButtons[0];
+      if (!firstButton) throw new Error('Deselect All button not found');
+      await user.click(firstButton);
 
       expect(onStatusChange).toHaveBeenCalledWith([]);
     });
@@ -297,7 +302,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedStatuses={['ready', 'in_progress']}
+          selectedStatuses={[WorkItemStatus.Ready, WorkItemStatus.InProgress]}
         />,
       );
 
@@ -313,13 +318,13 @@ describe('WorkItemFilters', () => {
         <WorkItemFilters
           {...defaultProps}
           selectedStatuses={[
-            'draft',
-            'ready',
-            'in_progress',
-            'blocked',
-            'completed',
-            'failed',
-            'cancelled',
+            WorkItemStatus.Draft,
+            WorkItemStatus.Ready,
+            WorkItemStatus.InProgress,
+            WorkItemStatus.Blocked,
+            WorkItemStatus.Completed,
+            WorkItemStatus.Failed,
+            WorkItemStatus.Cancelled,
           ]}
         />,
       );
@@ -347,7 +352,7 @@ describe('WorkItemFilters', () => {
       const highCheckbox = screen.getByLabelText(/^high$/i);
       await user.click(highCheckbox);
 
-      expect(onPriorityChange).toHaveBeenCalledWith(['high']);
+      expect(onPriorityChange).toHaveBeenCalledWith([WorkItemPriority.High]);
     });
 
     it('should call onPriorityChange when priority checkbox is unchecked', async () => {
@@ -357,7 +362,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedPriorities={['high', 'critical']}
+          selectedPriorities={[WorkItemPriority.High, WorkItemPriority.Critical]}
           onPriorityChange={onPriorityChange}
         />,
       );
@@ -365,7 +370,7 @@ describe('WorkItemFilters', () => {
       const highCheckbox = screen.getByLabelText(/^high$/i);
       await user.click(highCheckbox);
 
-      expect(onPriorityChange).toHaveBeenCalledWith(['critical']);
+      expect(onPriorityChange).toHaveBeenCalledWith([WorkItemPriority.Critical]);
     });
 
     it('should select all priorities when "Select All" is clicked', async () => {
@@ -384,13 +389,15 @@ describe('WorkItemFilters', () => {
         name: /select all/i,
       });
       // The second "Select All" is for priorities (first is for statuses)
-      await user.click(selectAllButtons[1]);
+      const secondButton = selectAllButtons[1];
+      if (!secondButton) throw new Error('Priority Select All button not found');
+      await user.click(secondButton);
 
       expect(onPriorityChange).toHaveBeenCalledWith([
-        'low',
-        'medium',
-        'high',
-        'critical',
+        WorkItemPriority.Low,
+        WorkItemPriority.Medium,
+        WorkItemPriority.High,
+        WorkItemPriority.Critical,
       ]);
     });
 
@@ -401,7 +408,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedPriorities={['low', 'medium', 'high', 'critical']}
+          selectedPriorities={[WorkItemPriority.Low, WorkItemPriority.Medium, WorkItemPriority.High, WorkItemPriority.Critical]}
           onPriorityChange={onPriorityChange}
         />,
       );
@@ -413,7 +420,9 @@ describe('WorkItemFilters', () => {
       // When only priorities are all selected (not statuses), it's the first button
       // When both are selected, priorities would be second
       // Find the correct button by clicking the last one (priorities)
-      await user.click(deselectAllButtons[deselectAllButtons.length - 1]);
+      const lastButton = deselectAllButtons[deselectAllButtons.length - 1];
+      if (!lastButton) throw new Error('Priority Deselect All button not found');
+      await user.click(lastButton);
 
       expect(onPriorityChange).toHaveBeenCalledWith([]);
     });
@@ -468,7 +477,7 @@ describe('WorkItemFilters', () => {
 
     it('should be enabled when filters are active', () => {
       render(
-        <WorkItemFilters {...defaultProps} selectedStatuses={['ready']} />,
+        <WorkItemFilters {...defaultProps} selectedStatuses={[WorkItemStatus.Ready]} />,
       );
 
       const clearButton = screen.getByRole('button', {
@@ -488,8 +497,8 @@ describe('WorkItemFilters', () => {
         <WorkItemFilters
           {...defaultProps}
           selectedEpicId="epic-1"
-          selectedStatuses={['ready', 'in_progress']}
-          selectedPriorities={['high']}
+          selectedStatuses={[WorkItemStatus.Ready, WorkItemStatus.InProgress]}
+          selectedPriorities={[WorkItemPriority.High]}
           showOnlyBlocked={true}
           onEpicChange={onEpicChange}
           onStatusChange={onStatusChange}
@@ -516,7 +525,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedStatuses={['ready']}
+          selectedStatuses={[WorkItemStatus.Ready]}
           onClearFilters={onClearFilters}
         />,
       );
@@ -531,7 +540,7 @@ describe('WorkItemFilters', () => {
 
     it('should show "Clear All" link when filters are active', () => {
       render(
-        <WorkItemFilters {...defaultProps} selectedStatuses={['ready']} />,
+        <WorkItemFilters {...defaultProps} selectedStatuses={[WorkItemStatus.Ready]} />,
       );
 
       const clearAllLinks = screen.getAllByRole('button', {
@@ -693,7 +702,7 @@ describe('WorkItemFilters', () => {
 
     it('should have semantic button elements for all interactive controls', () => {
       render(
-        <WorkItemFilters {...defaultProps} selectedStatuses={['ready']} />,
+        <WorkItemFilters {...defaultProps} selectedStatuses={[WorkItemStatus.Ready]} />,
       );
 
       const buttons = screen.getAllByRole('button');
@@ -720,7 +729,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedStatuses={['ready', 'in_progress']}
+          selectedStatuses={[WorkItemStatus.Ready, WorkItemStatus.InProgress]}
         />,
       );
 
@@ -733,7 +742,7 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedPriorities={['high', 'critical']}
+          selectedPriorities={[WorkItemPriority.High, WorkItemPriority.Critical]}
         />,
       );
 
@@ -759,7 +768,9 @@ describe('WorkItemFilters', () => {
     });
 
     it('should handle single epic', () => {
-      render(<WorkItemFilters {...defaultProps} epics={[mockEpics[0]]} />);
+      const firstEpic = mockEpics[0];
+      if (!firstEpic) throw new Error('Mock epic not found');
+      render(<WorkItemFilters {...defaultProps} epics={[firstEpic]} />);
 
       const options = screen.getAllByRole('option');
       expect(options).toHaveLength(2); // "All Epics" + 1 epic

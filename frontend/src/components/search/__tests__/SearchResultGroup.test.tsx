@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SearchResult } from '../../../api/types/search';
 import { renderWithProviders } from '../../../test/utils';
 import { SearchResultGroup } from '../SearchResultGroup';
@@ -114,7 +114,7 @@ describe('SearchResultGroup', () => {
     });
 
     it('shows plan icon', () => {
-      const { container } = renderWithProviders(
+      renderWithProviders(
         <SearchResultGroup
           title="Plans"
           results={planResults}
@@ -123,7 +123,7 @@ describe('SearchResultGroup', () => {
         />,
       );
 
-      const icon = container.querySelector('svg');
+      const icon = document.querySelector('svg');
       expect(icon).toBeInTheDocument();
     });
 
@@ -145,7 +145,7 @@ describe('SearchResultGroup', () => {
     it('calls onResultClick with correct params when clicked', async () => {
       const user = userEvent.setup();
 
-      const { container } = renderWithProviders(
+      renderWithProviders(
         <SearchResultGroup
           title="Plans"
           results={planResults}
@@ -155,7 +155,7 @@ describe('SearchResultGroup', () => {
       );
 
       // Find button by contained text (use container query for highlighted text)
-      const buttons = container.querySelectorAll('button');
+      const buttons = document.querySelectorAll('button');
       const resultButton = Array.from(buttons).find((btn) =>
         btn.textContent?.includes('Authentication Plan'),
       );
@@ -204,7 +204,7 @@ describe('SearchResultGroup', () => {
     it('calls onResultClick with correct params when clicked', async () => {
       const user = userEvent.setup();
 
-      const { container } = renderWithProviders(
+      renderWithProviders(
         <SearchResultGroup
           title="Epics"
           results={epicResults}
@@ -213,7 +213,7 @@ describe('SearchResultGroup', () => {
         />,
       );
 
-      const buttons = container.querySelectorAll('button');
+      const buttons = document.querySelectorAll('button');
       const resultButton = Array.from(buttons).find((btn) =>
         btn.textContent?.includes('Auth Epic'),
       );
@@ -260,7 +260,7 @@ describe('SearchResultGroup', () => {
     it('calls onResultClick with correct params when clicked', async () => {
       const user = userEvent.setup();
 
-      const { container } = renderWithProviders(
+      renderWithProviders(
         <SearchResultGroup
           title="Work Items"
           results={workItemResults}
@@ -269,7 +269,7 @@ describe('SearchResultGroup', () => {
         />,
       );
 
-      const buttons = container.querySelectorAll('button');
+      const buttons = document.querySelectorAll('button');
       const resultButton = Array.from(buttons).find((btn) =>
         btn.textContent?.includes('Implement auth API'),
       );
@@ -341,7 +341,7 @@ describe('SearchResultGroup', () => {
     });
 
     it('does not truncate short descriptions', () => {
-      const { container } = renderWithProviders(
+      renderWithProviders(
         <SearchResultGroup
           title="Plans"
           results={planResults}
@@ -351,10 +351,10 @@ describe('SearchResultGroup', () => {
       );
 
       // Check for description text (may be highlighted)
-      expect(container.textContent).toContain(
+      expect(document.body.textContent).toContain(
         'Complete authentication system implementation',
       );
-      expect(container.textContent).not.toContain('...');
+      expect(document.body.textContent).not.toContain('...');
     });
 
     it('handles missing descriptions', () => {
@@ -367,7 +367,7 @@ describe('SearchResultGroup', () => {
         },
       ];
 
-      const { container } = renderWithProviders(
+      renderWithProviders(
         <SearchResultGroup
           title="Plans"
           results={noDescResult}
@@ -376,13 +376,13 @@ describe('SearchResultGroup', () => {
         />,
       );
 
-      expect(container.textContent).toContain('Test Plan');
+      expect(document.body.textContent).toContain('Test Plan');
     });
   });
 
   describe('Accessibility', () => {
     it('results are keyboard accessible buttons', () => {
-      const { container } = renderWithProviders(
+      renderWithProviders(
         <SearchResultGroup
           title="Plans"
           results={planResults}
@@ -416,7 +416,7 @@ describe('SearchResultGroup', () => {
     it('hover states work correctly', async () => {
       const user = userEvent.setup();
 
-      const { container } = renderWithProviders(
+      renderWithProviders(
         <SearchResultGroup
           title="Plans"
           results={planResults}

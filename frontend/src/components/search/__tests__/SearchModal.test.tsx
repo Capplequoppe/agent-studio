@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SearchResults } from '../../../api/types/search';
 import { renderWithProviders } from '../../../test/utils';
 import * as recentSearchesUtils from '../../../utils/recent-searches';

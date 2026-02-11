@@ -10,7 +10,7 @@
  * - Defensive validation with graceful degradation
  */
 
-import type { WorkItemPriority, WorkItemStatus } from '../api/types';
+import { WorkItemPriority, WorkItemStatus } from '../api/types';
 
 export interface WorkItemFilters {
   statuses: WorkItemStatus[];
@@ -23,23 +23,23 @@ export interface WorkItemFilters {
  * Valid status values for validation
  */
 const VALID_STATUSES: WorkItemStatus[] = [
-  'draft',
-  'ready',
-  'in_progress',
-  'blocked',
-  'completed',
-  'failed',
-  'cancelled',
+  WorkItemStatus.Draft,
+  WorkItemStatus.Ready,
+  WorkItemStatus.InProgress,
+  WorkItemStatus.Blocked,
+  WorkItemStatus.Completed,
+  WorkItemStatus.Failed,
+  WorkItemStatus.Cancelled,
 ];
 
 /**
  * Valid priority values for validation
  */
 const VALID_PRIORITIES: WorkItemPriority[] = [
-  'low',
-  'medium',
-  'high',
-  'critical',
+  WorkItemPriority.Low,
+  WorkItemPriority.Medium,
+  WorkItemPriority.High,
+  WorkItemPriority.Critical,
 ];
 
 /**

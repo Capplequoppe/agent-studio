@@ -1,6 +1,5 @@
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut';
 import { SearchModal } from './SearchModal';
@@ -15,7 +14,6 @@ import { SearchModal } from './SearchModal';
 export function SearchBar() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const navigate = useNavigate();
 
   const debouncedQuery = useDebounce(query, 300);
 

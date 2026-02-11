@@ -380,12 +380,9 @@ describe('WorkItemList - URL Filter Persistence', () => {
       rerender(<WorkItemList planId="plan-1" />);
 
       // Now switch to no filters
-      const { rerender: rerender2 } = renderWithProviders(
-        <WorkItemList planId="plan-1" />,
-        {
-          initialEntries: ['/plans/plan-1'],
-        },
-      );
+      renderWithProviders(<WorkItemList planId="plan-1" />, {
+        initialEntries: ['/plans/plan-1'],
+      });
 
       // All work items should be visible
       expect(screen.getByText('4 work items')).toBeInTheDocument();
