@@ -58,7 +58,10 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           htmlFor="name"
           className="block text-sm font-medium text-gray-700"
         >
-          Name
+          Name{' '}
+          <span className="text-red-600" aria-label="required">
+            *
+          </span>
         </label>
         <input
           {...register('name', {
@@ -71,10 +74,19 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           id="name"
           type="text"
           disabled={isDisabled}
-          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+          aria-required="true"
+          aria-invalid={!!errors.name}
+          aria-describedby={errors.name ? 'name-error' : undefined}
+          className={`mt-1 block w-full rounded-md shadow-sm focus:outline-none focus:ring-2 ${
+            errors.name
+              ? 'border-red-500 focus:ring-red-500'
+              : 'border-gray-300 focus:ring-blue-500'
+          } disabled:bg-gray-100 disabled:cursor-not-allowed`}
         />
         {errors.name && (
-          <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
+          <p id="name-error" role="alert" className="mt-1 text-sm text-red-600">
+            {errors.name.message}
+          </p>
         )}
       </div>
 
@@ -83,7 +95,7 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           htmlFor="description"
           className="block text-sm font-medium text-gray-700"
         >
-          Description
+          Description <span className="text-xs text-gray-500">(optional)</span>
         </label>
         <textarea
           {...register('description', {
@@ -95,10 +107,22 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           id="description"
           rows={3}
           disabled={isDisabled}
-          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+          aria-invalid={!!errors.description}
+          aria-describedby={
+            errors.description ? 'description-error' : undefined
+          }
+          className={`mt-1 block w-full rounded-md shadow-sm focus:outline-none focus:ring-2 resize-y ${
+            errors.description
+              ? 'border-red-500 focus:ring-red-500'
+              : 'border-gray-300 focus:ring-blue-500'
+          } disabled:bg-gray-100 disabled:cursor-not-allowed`}
         />
         {errors.description && (
-          <p className="mt-1 text-sm text-red-600">
+          <p
+            id="description-error"
+            role="alert"
+            className="mt-1 text-sm text-red-600"
+          >
             {errors.description.message}
           </p>
         )}
@@ -109,13 +133,23 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           htmlFor="model"
           className="block text-sm font-medium text-gray-700"
         >
-          Model
+          Model{' '}
+          <span className="text-red-600" aria-label="required">
+            *
+          </span>
         </label>
         <select
           {...register('model', { required: 'Model is required' })}
           id="model"
           disabled={isDisabled}
-          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+          aria-required="true"
+          aria-invalid={!!errors.model}
+          aria-describedby={errors.model ? 'model-error' : undefined}
+          className={`mt-1 block w-full rounded-md shadow-sm focus:outline-none focus:ring-2 ${
+            errors.model
+              ? 'border-red-500 focus:ring-red-500'
+              : 'border-gray-300 focus:ring-blue-500'
+          } disabled:bg-gray-100 disabled:cursor-not-allowed`}
         >
           <option value="">Select a model</option>
           <option value="claude-3-5-sonnet-20241022">
@@ -125,7 +159,13 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           <option value="claude-3-haiku-20240307">Claude 3 Haiku</option>
         </select>
         {errors.model && (
-          <p className="mt-1 text-sm text-red-600">{errors.model.message}</p>
+          <p
+            id="model-error"
+            role="alert"
+            className="mt-1 text-sm text-red-600"
+          >
+            {errors.model.message}
+          </p>
         )}
       </div>
 
@@ -134,7 +174,10 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           htmlFor="systemPrompt"
           className="block text-sm font-medium text-gray-700"
         >
-          System Prompt
+          System Prompt{' '}
+          <span className="text-red-600" aria-label="required">
+            *
+          </span>
         </label>
         <textarea
           {...register('systemPrompt', {
@@ -143,10 +186,23 @@ export function IdentityForm({ onSubmit, defaultValues, isLoading }: Props) {
           id="systemPrompt"
           rows={5}
           disabled={isDisabled}
-          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono text-sm"
+          aria-required="true"
+          aria-invalid={!!errors.systemPrompt}
+          aria-describedby={
+            errors.systemPrompt ? 'systemPrompt-error' : undefined
+          }
+          className={`mt-1 block w-full rounded-md shadow-sm focus:outline-none focus:ring-2 resize-y font-mono text-sm ${
+            errors.systemPrompt
+              ? 'border-red-500 focus:ring-red-500'
+              : 'border-gray-300 focus:ring-blue-500'
+          } disabled:bg-gray-100 disabled:cursor-not-allowed`}
         />
         {errors.systemPrompt && (
-          <p className="mt-1 text-sm text-red-600">
+          <p
+            id="systemPrompt-error"
+            role="alert"
+            className="mt-1 text-sm text-red-600"
+          >
             {errors.systemPrompt.message}
           </p>
         )}

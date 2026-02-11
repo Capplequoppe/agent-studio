@@ -3,6 +3,7 @@ import { cacheKeys } from '../api/cache-keys';
 import * as workItemApi from '../api/endpoints/work-items';
 import type { WorkItem, WorkItemStatus } from '../api/types';
 import { toast } from '../lib/toast';
+import { announceError, announceStatus } from '../utils/a11y/announcements';
 
 /**
  * useKanbanStatusUpdate Hook
@@ -108,11 +109,15 @@ export function useKanbanStatusUpdate(planId: string) {
         );
       }
 
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to update work item status. Changes reverted.');
+      announceError(`Failed to update work item status: ${errorMessage}`);
     },
 
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      const statusLabel = variables.status.replace(/_/g, ' ');
       toast.success('Work item status updated successfully');
+      announceStatus(`Work item status changed to ${statusLabel}`);
     },
 
     onSettled: (_data, _error, variables) => {

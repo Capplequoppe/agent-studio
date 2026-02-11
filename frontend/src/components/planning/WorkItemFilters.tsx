@@ -1,9 +1,5 @@
 import { useState } from 'react';
-import {
-  type Epic,
-  WorkItemPriority,
-  WorkItemStatus,
-} from '../../api/types';
+import { type Epic, WorkItemPriority, WorkItemStatus } from '../../api/types';
 import { Button } from '../ui/Button';
 
 export interface WorkItemFiltersProps {

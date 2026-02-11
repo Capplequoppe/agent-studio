@@ -35,7 +35,9 @@ describe('Modal', () => {
 
       // Wait for Transition to complete
       await waitFor(() => {
-        const closeButton = screen.getByRole('button', { name: /close modal/i });
+        const closeButton = screen.getByRole('button', {
+          name: /close modal/i,
+        });
         expect(closeButton).toBeInTheDocument();
       });
     });

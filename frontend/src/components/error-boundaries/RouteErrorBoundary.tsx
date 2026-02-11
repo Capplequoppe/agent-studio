@@ -1,14 +1,41 @@
 import * as Sentry from '@sentry/react';
 import { useEffect } from 'react';
-import { Link, isRouteErrorResponse, useRouteError } from 'react-router-dom';
+import {
+  Link,
+  isRouteErrorResponse,
+  useLocation,
+  useRouteError,
+} from 'react-router-dom';
 import { env } from '../../config/env';
+import { ForbiddenPage } from '../../pages/ForbiddenPage';
+import { NotFoundPage } from '../../pages/NotFoundPage';
+import { ServerErrorPage } from '../../pages/ServerErrorPage';
+import { PlanNotFoundPage } from '../../pages/planning/PlanNotFoundPage';
 
 /**
  * Route error boundary - catches errors in specific routes
  * Shows page-level fallback UI (within app layout)
+ *
+ * Routes errors to specific error pages based on HTTP status code:
+ * - 404 → NotFoundPage or PlanNotFoundPage (context-aware)
+ * - 403 → ForbiddenPage
+ * - 500+ → ServerErrorPage
+ * - Other → Generic error fallback
+ *
+ * Features:
+ * - Context-aware 404 routing (plan vs generic)
+ * - Sentry error reporting
+ * - Development mode error details
+ * - Accessible error messaging
+ *
+ * Follows Clean Architecture:
+ * - Delegates to specialized error pages
+ * - Minimal business logic
+ * - Pure presentation layer
  */
 export function RouteErrorBoundary() {
   const error = useRouteError();
+  const location = useLocation();
 
   useEffect(() => {
     // Report error to Sentry
@@ -22,9 +49,10 @@ export function RouteErrorBoundary() {
     }
   }, [error]);
 
+  // Extract status code from error
+  let statusCode: number | undefined;
   let errorMessage = 'An unexpected error occurred';
   let errorDetails: string | undefined;
-  let statusCode: number | undefined;
 
   if (isRouteErrorResponse(error)) {
     statusCode = error.status;
@@ -35,6 +63,26 @@ export function RouteErrorBoundary() {
     errorDetails = error.stack;
   }
 
+  // Route to specific error pages based on status code
+  if (statusCode === 404) {
+    // Context-aware 404 routing
+    // If URL contains /plans/:id, show PlanNotFoundPage
+    // Otherwise show generic NotFoundPage
+    if (location.pathname.match(/^\/plans\/[^/]+/)) {
+      return <PlanNotFoundPage />;
+    }
+    return <NotFoundPage />;
+  }
+
+  if (statusCode === 403) {
+    return <ForbiddenPage />;
+  }
+
+  if (statusCode && statusCode >= 500) {
+    return <ServerErrorPage error={error} />;
+  }
+
+  // Generic error fallback for other errors
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="max-w-2xl mx-auto bg-red-50 border border-red-200 rounded-lg p-8">

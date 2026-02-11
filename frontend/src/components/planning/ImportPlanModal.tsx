@@ -18,7 +18,9 @@ import { useNavigate } from 'react-router-dom';
 import { importPlanMarkdown } from '../../api/endpoints/plans';
 import type { Plan } from '../../api/types';
 import { toast } from '../../lib/toast';
+import { announceError, announceSuccess } from '../../utils/a11y/announcements';
 import { Modal } from '../ui/Modal';
+import { ProgressBar } from '../ui/ProgressBar';
 
 export interface ImportPlanModalProps {
   isOpen: boolean;
@@ -50,6 +52,8 @@ export function ImportPlanModal({
   const [zipFile, setZipFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [progressLabel, setProgressLabel] = useState('');
 
   /**
    * Handle file input change
@@ -68,12 +72,21 @@ export function ImportPlanModal({
    */
   const loadPreview = useMutation({
     mutationFn: async (file: File): Promise<ImportPreview> => {
+      // Stage 1: Reading file (0-25%)
+      setProgress(0);
+      setProgressLabel('Reading file...');
+
       // Validate file size (10MB limit)
       const MAX_SIZE = 10 * 1024 * 1024;
       if (file.size > MAX_SIZE) {
         const sizeMB = Math.round(file.size / 1024 / 1024);
         throw new Error(`File size exceeds 10MB limit (${sizeMB}MB)`);
       }
+
+      setProgress(25);
+
+      // Stage 2: Parsing ZIP (25-50%)
+      setProgressLabel('Parsing ZIP file...');
 
       // Validate ZIP format
       let zip: JSZip;
@@ -85,6 +98,8 @@ export function ImportPlanModal({
           error instanceof Error ? error.message : 'Unknown error';
         throw new Error(`Invalid or corrupt ZIP file: ${message}`);
       }
+
+      setProgress(50);
 
       // Validate structure
       const files = Object.keys(zip.files);
@@ -195,10 +210,14 @@ export function ImportPlanModal({
     onSuccess: (data) => {
       setPreview(data);
       setLoadError(null);
+      setProgress(0);
+      setProgressLabel('');
     },
     onError: (error: Error) => {
       setPreview(null);
       setLoadError(error.message);
+      setProgress(0);
+      setProgressLabel('');
     },
   });
 
@@ -207,16 +226,37 @@ export function ImportPlanModal({
    */
   const importPlan = useMutation({
     mutationFn: async (file: File): Promise<Plan> => {
-      return importPlanMarkdown(file);
+      // Stage 3: Importing plan (50-100%)
+      setProgress(50);
+      setProgressLabel('Importing plan...');
+
+      const result = await importPlanMarkdown(file);
+
+      setProgress(75);
+      setProgressLabel('Finalizing...');
+
+      return result;
     },
     onSuccess: (newPlan: Plan) => {
+      setProgress(100);
       toast.success(`Plan imported: ${newPlan.title}`);
+      announceSuccess('Plan imported successfully');
+
+      // Reset progress after brief delay
+      setTimeout(() => {
+        setProgress(0);
+        setProgressLabel('');
+      }, 500);
+
       onClose();
       // Navigate to new plan detail page
       navigate(`/plans/${newPlan.id}`);
     },
     onError: (error: Error) => {
       toast.error(`Import failed: ${error.message}`);
+      announceError(`Failed to import plan: ${error.message}`);
+      setProgress(0);
+      setProgressLabel('');
     },
   });
 
@@ -250,6 +290,8 @@ export function ImportPlanModal({
       setZipFile(null);
       setPreview(null);
       setLoadError(null);
+      setProgress(0);
+      setProgressLabel('');
     }
   }, [isOpen]);
 
@@ -265,6 +307,11 @@ export function ImportPlanModal({
       size="lg"
     >
       <div className="space-y-4">
+        {/* Progress Bar */}
+        {(loadPreview.isPending || importPlan.isPending) && progress > 0 && (
+          <ProgressBar value={progress} label={progressLabel} size="md" />
+        )}
+
         {/* File Input */}
         <div>
           <label

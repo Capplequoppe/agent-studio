@@ -7,11 +7,11 @@ import type { SyncResult } from '../../api/endpoints/sync';
 import type { Plan } from '../../api/types/models';
 import { PlanStatus } from '../../api/types/models';
 import {
+  type SyncStatus,
   computeSyncStatus,
   formatSyncResult,
   getProviderName,
   getProviderUrl,
-  type SyncStatus,
 } from '../sync-status';
 
 /**

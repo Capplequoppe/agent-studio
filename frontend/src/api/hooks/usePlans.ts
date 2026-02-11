@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../../lib/toast';
+import { announceError, announceSuccess } from '../../utils/a11y/announcements';
 import { cacheKeys } from '../cache-keys';
 import * as planApi from '../endpoints/plans';
 import { PlanStatus } from '../types';
@@ -69,12 +70,15 @@ export function useCreatePlan() {
       }
 
       // Show error notification
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to create plan. Please try again.');
+      announceError(`Failed to create plan: ${errorMessage}`);
     },
 
-    onSuccess: () => {
+    onSuccess: (data) => {
       // Show success notification
       toast.success('Plan created successfully');
+      announceSuccess(`Plan "${data.title}" created successfully`);
     },
 
     onSettled: () => {
@@ -126,11 +130,14 @@ export function useUpdatePlan(planId: string) {
       }
 
       // Show error notification with rollback message
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to update plan. Changes reverted.');
+      announceError(`Failed to update plan: ${errorMessage}`);
     },
 
     onSuccess: () => {
       toast.success('Plan updated successfully');
+      announceSuccess('Plan updated successfully');
     },
 
     onSettled: () => {
@@ -175,11 +182,14 @@ export function useDeletePlan() {
         queryClient.setQueryData(cacheKeys.plans.all, context.previousPlans);
       }
 
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to delete plan. Changes reverted.');
+      announceError(`Failed to delete plan: ${errorMessage}`);
     },
 
     onSuccess: () => {
       toast.success('Plan deleted successfully');
+      announceSuccess('Plan deleted successfully');
     },
 
     onSettled: () => {

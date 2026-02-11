@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../../lib/toast';
+import { announceError, announceSuccess } from '../../utils/a11y/announcements';
 import { cacheKeys } from '../cache-keys';
 import * as workItemApi from '../endpoints/work-items';
 import { WorkItemPriority, WorkItemStatus } from '../types';
@@ -84,11 +85,14 @@ export function useCreateWorkItem(planId: string) {
         );
       }
 
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to create work item. Changes reverted.');
+      announceError(`Failed to create work item: ${errorMessage}`);
     },
 
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success('Work item created successfully');
+      announceSuccess(`Work item "${data.title}" created successfully`);
     },
 
     onSettled: () => {
@@ -169,11 +173,14 @@ export function useUpdateWorkItem(planId: string, workItemId: string) {
         );
       }
 
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to update work item. Changes reverted.');
+      announceError(`Failed to update work item: ${errorMessage}`);
     },
 
     onSuccess: () => {
       toast.success('Work item updated successfully');
+      announceSuccess('Work item updated successfully');
     },
 
     onSettled: () => {
@@ -230,11 +237,14 @@ export function useDeleteWorkItem(planId: string) {
         );
       }
 
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to delete work item. Changes reverted.');
+      announceError(`Failed to delete work item: ${errorMessage}`);
     },
 
     onSuccess: () => {
       toast.success('Work item deleted successfully');
+      announceSuccess('Work item deleted successfully');
     },
 
     onSettled: () => {

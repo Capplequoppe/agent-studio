@@ -19,6 +19,7 @@ vi.mock('../../../api/hooks/useSync', () => ({
   usePublishPlan: vi.fn(),
   usePullPlan: vi.fn(),
   useSyncPlan: vi.fn(),
+  useResolveConflicts: vi.fn(),
 }));
 
 // Import mocked hooks
@@ -26,6 +27,7 @@ import { usePlan } from '../../../api/hooks/usePlans';
 import {
   usePublishPlan,
   usePullPlan,
+  useResolveConflicts,
   useSyncPlan,
 } from '../../../api/hooks/useSync';
 
@@ -101,6 +103,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -127,6 +132,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -152,6 +160,9 @@ describe('SyncActions', () => {
       );
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
+      );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
       );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
@@ -187,6 +198,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -219,6 +233,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -244,6 +261,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -267,6 +287,9 @@ describe('SyncActions', () => {
       );
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
+      );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
       );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
@@ -298,6 +321,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -327,6 +353,9 @@ describe('SyncActions', () => {
       );
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
+      );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
       );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
@@ -362,6 +391,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -395,6 +427,9 @@ describe('SyncActions', () => {
       );
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
+      );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
       );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
@@ -430,6 +465,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -438,10 +476,15 @@ describe('SyncActions', () => {
       });
       await user.click(pullButton);
 
-      expect(mockPull.mutate).toHaveBeenCalledWith({
-        provider: 'gitlab',
-        projectId: '12345',
-      });
+      expect(mockPull.mutate).toHaveBeenCalledWith(
+        {
+          provider: 'gitlab',
+          projectId: '12345',
+        },
+        expect.objectContaining({
+          onSuccess: expect.any(Function),
+        }),
+      );
     });
 
     it('disables buttons when pulling', () => {
@@ -462,6 +505,9 @@ describe('SyncActions', () => {
       );
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
+      );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
       );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
@@ -497,16 +543,24 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         mockSync as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
       const syncButton = screen.getByRole('button', { name: /^Sync$/i });
       await user.click(syncButton);
 
-      expect(mockSync.mutate).toHaveBeenCalledWith({
-        provider: 'gitlab',
-        projectId: '12345',
-      });
+      expect(mockSync.mutate).toHaveBeenCalledWith(
+        {
+          provider: 'gitlab',
+          projectId: '12345',
+        },
+        expect.objectContaining({
+          onSuccess: expect.any(Function),
+        }),
+      );
     });
 
     it('disables buttons when syncing', () => {
@@ -527,6 +581,9 @@ describe('SyncActions', () => {
       );
       vi.mocked(useSyncPlan).mockReturnValue(
         mockSync as ReturnType<typeof useSyncPlan>,
+      );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
       );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
@@ -560,6 +617,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -587,6 +647,9 @@ describe('SyncActions', () => {
       vi.mocked(useSyncPlan).mockReturnValue(
         mockSync as ReturnType<typeof useSyncPlan>,
       );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
+      );
 
       renderWithProviders(<SyncActions planId={mockPlanId} />);
 
@@ -612,6 +675,9 @@ describe('SyncActions', () => {
       );
       vi.mocked(useSyncPlan).mockReturnValue(
         createMockMutation() as ReturnType<typeof useSyncPlan>,
+      );
+      vi.mocked(useResolveConflicts).mockReturnValue(
+        createMockMutation() as ReturnType<typeof useResolveConflicts>,
       );
 
       const { container } = renderWithProviders(

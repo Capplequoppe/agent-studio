@@ -1,7 +1,7 @@
-import { WorkItemPriority, WorkItemStatus } from '../../../api/types';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { WorkItemPriority, WorkItemStatus } from '../../../api/types';
 import type { Epic } from '../../../api/types';
 import { WorkItemFilters } from '../WorkItemFilters';
 
@@ -144,7 +144,10 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedPriorities={[WorkItemPriority.High, WorkItemPriority.Critical]}
+          selectedPriorities={[
+            WorkItemPriority.High,
+            WorkItemPriority.Critical,
+          ]}
         />,
       );
 
@@ -362,7 +365,10 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedPriorities={[WorkItemPriority.High, WorkItemPriority.Critical]}
+          selectedPriorities={[
+            WorkItemPriority.High,
+            WorkItemPriority.Critical,
+          ]}
           onPriorityChange={onPriorityChange}
         />,
       );
@@ -370,7 +376,9 @@ describe('WorkItemFilters', () => {
       const highCheckbox = screen.getByLabelText(/^high$/i);
       await user.click(highCheckbox);
 
-      expect(onPriorityChange).toHaveBeenCalledWith([WorkItemPriority.Critical]);
+      expect(onPriorityChange).toHaveBeenCalledWith([
+        WorkItemPriority.Critical,
+      ]);
     });
 
     it('should select all priorities when "Select All" is clicked', async () => {
@@ -390,7 +398,8 @@ describe('WorkItemFilters', () => {
       });
       // The second "Select All" is for priorities (first is for statuses)
       const secondButton = selectAllButtons[1];
-      if (!secondButton) throw new Error('Priority Select All button not found');
+      if (!secondButton)
+        throw new Error('Priority Select All button not found');
       await user.click(secondButton);
 
       expect(onPriorityChange).toHaveBeenCalledWith([
@@ -408,7 +417,12 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedPriorities={[WorkItemPriority.Low, WorkItemPriority.Medium, WorkItemPriority.High, WorkItemPriority.Critical]}
+          selectedPriorities={[
+            WorkItemPriority.Low,
+            WorkItemPriority.Medium,
+            WorkItemPriority.High,
+            WorkItemPriority.Critical,
+          ]}
           onPriorityChange={onPriorityChange}
         />,
       );
@@ -421,7 +435,8 @@ describe('WorkItemFilters', () => {
       // When both are selected, priorities would be second
       // Find the correct button by clicking the last one (priorities)
       const lastButton = deselectAllButtons[deselectAllButtons.length - 1];
-      if (!lastButton) throw new Error('Priority Deselect All button not found');
+      if (!lastButton)
+        throw new Error('Priority Deselect All button not found');
       await user.click(lastButton);
 
       expect(onPriorityChange).toHaveBeenCalledWith([]);
@@ -477,7 +492,10 @@ describe('WorkItemFilters', () => {
 
     it('should be enabled when filters are active', () => {
       render(
-        <WorkItemFilters {...defaultProps} selectedStatuses={[WorkItemStatus.Ready]} />,
+        <WorkItemFilters
+          {...defaultProps}
+          selectedStatuses={[WorkItemStatus.Ready]}
+        />,
       );
 
       const clearButton = screen.getByRole('button', {
@@ -540,7 +558,10 @@ describe('WorkItemFilters', () => {
 
     it('should show "Clear All" link when filters are active', () => {
       render(
-        <WorkItemFilters {...defaultProps} selectedStatuses={[WorkItemStatus.Ready]} />,
+        <WorkItemFilters
+          {...defaultProps}
+          selectedStatuses={[WorkItemStatus.Ready]}
+        />,
       );
 
       const clearAllLinks = screen.getAllByRole('button', {
@@ -702,7 +723,10 @@ describe('WorkItemFilters', () => {
 
     it('should have semantic button elements for all interactive controls', () => {
       render(
-        <WorkItemFilters {...defaultProps} selectedStatuses={[WorkItemStatus.Ready]} />,
+        <WorkItemFilters
+          {...defaultProps}
+          selectedStatuses={[WorkItemStatus.Ready]}
+        />,
       );
 
       const buttons = screen.getAllByRole('button');
@@ -742,7 +766,10 @@ describe('WorkItemFilters', () => {
       render(
         <WorkItemFilters
           {...defaultProps}
-          selectedPriorities={[WorkItemPriority.High, WorkItemPriority.Critical]}
+          selectedPriorities={[
+            WorkItemPriority.High,
+            WorkItemPriority.Critical,
+          ]}
         />,
       );
 

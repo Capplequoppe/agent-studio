@@ -5,11 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import { WorkItemPriority, WorkItemStatus } from '../../api/types';
 import {
+  type WorkItemFilters,
   createEmptyFilters,
   decodeFilters,
   encodeFilters,
   isEmptyFilters,
-  type WorkItemFilters,
 } from '../filter-encoding';
 
 describe('filter-encoding', () => {

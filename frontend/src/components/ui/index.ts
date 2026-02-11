@@ -52,3 +52,11 @@ export * from './ErrorState';
  * Shows progress percentage with optional cancel button.
  */
 export * from './ProgressBar';
+
+/**
+ * Offline Indicator Component
+ *
+ * Banner that shows when the user goes offline.
+ * Automatically hides when connection is restored.
+ */
+export * from './OfflineIndicator';

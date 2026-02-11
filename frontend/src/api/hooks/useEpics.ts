@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../../lib/toast';
+import { announceError, announceSuccess } from '../../utils/a11y/announcements';
 import { cacheKeys } from '../cache-keys';
 import * as epicApi from '../endpoints/epics';
 import type { CreateEpicInput, Epic, UpdateEpicInput } from '../types';
@@ -76,11 +77,14 @@ export function useCreateEpic(planId: string) {
         );
       }
 
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to create epic. Changes reverted.');
+      announceError(`Failed to create epic: ${errorMessage}`);
     },
 
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success('Epic created successfully');
+      announceSuccess(`Epic "${data.title}" created successfully`);
     },
 
     onSettled: () => {
@@ -158,11 +162,14 @@ export function useUpdateEpic(planId: string) {
         );
       }
 
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to update epic. Changes reverted.');
+      announceError(`Failed to update epic: ${errorMessage}`);
     },
 
     onSuccess: () => {
       toast.success('Epic updated successfully');
+      announceSuccess('Epic updated successfully');
     },
 
     onSettled: (_data, _error, { epicId }) => {
@@ -218,11 +225,14 @@ export function useDeleteEpic(planId: string) {
         );
       }
 
+      const errorMessage = _err instanceof Error ? _err.message : 'Unknown error';
       toast.error('Failed to delete epic. Changes reverted.');
+      announceError(`Failed to delete epic: ${errorMessage}`);
     },
 
     onSuccess: () => {
       toast.success('Epic deleted successfully');
+      announceSuccess('Epic deleted successfully');
     },
 
     onSettled: () => {

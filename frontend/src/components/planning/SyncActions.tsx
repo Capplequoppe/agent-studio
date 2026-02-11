@@ -33,6 +33,7 @@ import {
 } from '../../utils/sync-status';
 import { parseRemoteRef } from '../../utils/sync-validation';
 import { Button } from '../ui/Button';
+import { ProgressBar } from '../ui/ProgressBar';
 import { ConflictResolutionModal } from './ConflictResolutionModal';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
 
@@ -246,26 +247,11 @@ export function SyncActions({ planId }: SyncActionsProps) {
 
         {/* Progress Indicator */}
         {currentProgress && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm text-gray-700">
-              <span>{currentProgress.step}</span>
-              <span className="font-medium">{currentProgress.progress}%</span>
-            </div>
-            <div
-              className="h-2 w-full overflow-hidden rounded-full bg-gray-200"
-              role="progressbar"
-              tabIndex={0}
-              aria-valuenow={currentProgress.progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Sync progress"
-            >
-              <div
-                className="h-2 rounded-full bg-blue-600 transition-all duration-500 ease-out"
-                style={{ width: `${currentProgress.progress}%` }}
-              />
-            </div>
-          </div>
+          <ProgressBar
+            value={currentProgress.progress}
+            label={currentProgress.step}
+            size="md"
+          />
         )}
 
         {/* Action Buttons */}

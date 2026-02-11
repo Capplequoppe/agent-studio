@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteErrorBoundary } from '../RouteErrorBoundary';
 
@@ -14,20 +14,21 @@ describe('RouteErrorBoundary', () => {
 
   beforeEach(() => {
     // Mock window.location.reload
-    // biome-ignore lint/suspicious/noExplicitAny: Required for test setup to bypass readonly
-    delete (window as any).location;
-    // biome-ignore lint/suspicious/noExplicitAny: Required for test setup to bypass readonly
-    (window as any).location = { ...originalLocation, reload: vi.fn() };
+    (window as unknown as { location: unknown }).location = undefined;
+    (window as unknown as { location: typeof originalLocation }).location = {
+      ...originalLocation,
+      reload: vi.fn(),
+    };
 
     // Suppress console.error for expected errors
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    // biome-ignore lint/suspicious/noExplicitAny: Required for test cleanup to bypass readonly
-    delete (window as any).location;
-    // biome-ignore lint/suspicious/noExplicitAny: Required for test cleanup to bypass readonly
-    (window as any).location = originalLocation;
+    // Restore original window.location
+    (window as unknown as { location: unknown }).location = undefined;
+    (window as unknown as { location: typeof originalLocation }).location =
+      originalLocation;
     vi.restoreAllMocks();
   });
 
@@ -61,7 +62,7 @@ describe('RouteErrorBoundary', () => {
   });
 
   describe('Error from route response', () => {
-    it('renders 404 error from route response', async () => {
+    it('renders 404 error from route response - routes to NotFoundPage', async () => {
       const router = createMemoryRouter(
         [
           {
@@ -84,13 +85,79 @@ describe('RouteErrorBoundary', () => {
       render(<RouterProvider router={router} />);
 
       await waitFor(() => {
-        expect(screen.getByText(/error 404/i)).toBeInTheDocument();
+        expect(screen.getByText('Page Not Found')).toBeInTheDocument();
       });
 
-      expect(screen.getByText('Not Found')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /the page you're looking for doesn't exist or has been moved/i,
+        ),
+      ).toBeInTheDocument();
     });
 
-    it('renders 500 error from route response', async () => {
+    it('renders 404 error from plan route - routes to PlanNotFoundPage', async () => {
+      const router = createMemoryRouter(
+        [
+          {
+            path: '/plans/:id',
+            loader: () => {
+              throw new Response('Not Found', {
+                status: 404,
+                statusText: 'Not Found',
+              });
+            },
+            element: <div>Plan</div>,
+            errorElement: <RouteErrorBoundary />,
+          },
+        ],
+        {
+          initialEntries: ['/plans/123'],
+        },
+      );
+
+      render(<RouterProvider router={router} />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Plan Not Found')).toBeInTheDocument();
+      });
+
+      expect(
+        screen.getByText(/this plan doesn't exist or has been deleted/i),
+      ).toBeInTheDocument();
+    });
+
+    it('renders 403 error from route response - routes to ForbiddenPage', async () => {
+      const router = createMemoryRouter(
+        [
+          {
+            path: '/',
+            loader: () => {
+              throw new Response('Forbidden', {
+                status: 403,
+                statusText: 'Forbidden',
+              });
+            },
+            element: <div>Home</div>,
+            errorElement: <RouteErrorBoundary />,
+          },
+        ],
+        {
+          initialEntries: ['/'],
+        },
+      );
+
+      render(<RouterProvider router={router} />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Access Denied')).toBeInTheDocument();
+      });
+
+      expect(
+        screen.getByText(/you don't have permission to access this resource/i),
+      ).toBeInTheDocument();
+    });
+
+    it('renders 500 error from route response - routes to ServerErrorPage', async () => {
       const router = createMemoryRouter(
         [
           {
@@ -113,10 +180,12 @@ describe('RouteErrorBoundary', () => {
       render(<RouterProvider router={router} />);
 
       await waitFor(() => {
-        expect(screen.getByText(/error 500/i)).toBeInTheDocument();
+        expect(screen.getByText('Server Error')).toBeInTheDocument();
       });
 
-      expect(screen.getByText('Internal Server Error')).toBeInTheDocument();
+      expect(
+        screen.getByText(/something went wrong on our end/i),
+      ).toBeInTheDocument();
     });
   });
 
@@ -221,7 +290,8 @@ describe('RouteErrorBoundary', () => {
       render(<RouterProvider router={router} />);
 
       await waitFor(() => {
-        const heading = screen.getByRole('heading', { level: 2 });
+        // Generic error fallback uses h2, specific error pages use h1
+        const heading = screen.getByRole('heading');
         expect(heading).toBeInTheDocument();
       });
     });

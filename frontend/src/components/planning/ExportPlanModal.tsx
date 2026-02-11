@@ -20,9 +20,11 @@ import { useEpics } from '../../api/hooks/useEpics';
 import { useWorkItems } from '../../api/hooks/useWorkItems';
 import type { Plan } from '../../api/types';
 import { toast } from '../../lib/toast';
+import { announceError, announceSuccess } from '../../utils/a11y/announcements';
 import { generateExportPreview } from '../../utils/export-preview';
 import { slugify } from '../../utils/slugify';
 import { Modal } from '../ui/Modal';
+import { ProgressBar } from '../ui/ProgressBar';
 
 export interface ExportPlanModalProps {
   plan: Plan;
@@ -44,6 +46,8 @@ export function ExportPlanModal({
   const [filename, setFilename] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [progressLabel, setProgressLabel] = useState('');
 
   // Fetch epics and work items for preview
   const { data: epics = [] } = useEpics(plan.id);
@@ -67,6 +71,8 @@ export function ExportPlanModal({
       setFilename('');
       setError(null);
       setIsExporting(false);
+      setProgress(0);
+      setProgressLabel('');
     }
   }, [isOpen]);
 
@@ -86,12 +92,19 @@ export function ExportPlanModal({
 
     setIsExporting(true);
     setError(null);
+    setProgress(0);
+    setProgressLabel('Generating markdown...');
 
     let blobUrl: string | null = null;
 
     try {
+      setProgress(33);
+
       // Call API to get ZIP blob
       const blob = await exportPlanMarkdown(plan.id);
+
+      setProgress(66);
+      setProgressLabel('Creating ZIP file...');
 
       // Verify blob is valid ZIP
       let fileCount = 0;
@@ -116,6 +129,9 @@ export function ExportPlanModal({
 
       // Try to trigger download
       try {
+        setProgress(100);
+        setProgressLabel('Download ready');
+
         document.body.appendChild(a);
         a.click();
 
@@ -124,6 +140,13 @@ export function ExportPlanModal({
         toast.success(
           `Exported plan as ${finalFilename} (${fileCount} ${fileCount === 1 ? 'file' : 'files'})`,
         );
+        announceSuccess('Plan exported successfully');
+
+        // Reset progress after brief delay
+        setTimeout(() => {
+          setProgress(0);
+          setProgressLabel('');
+        }, 500);
 
         // Close modal on success
         onClose();
@@ -142,6 +165,9 @@ export function ExportPlanModal({
       const errorMessage = err instanceof Error ? err.message : 'Export failed';
       setError(errorMessage);
       toast.error(`Export failed: ${errorMessage}`);
+      announceError(`Failed to export: ${errorMessage}`);
+      setProgress(0);
+      setProgressLabel('');
     } finally {
       // Cleanup blob URL to prevent memory leaks
       if (blobUrl) {
@@ -167,6 +193,11 @@ export function ExportPlanModal({
       size="lg"
     >
       <div className="space-y-4">
+        {/* Progress Bar */}
+        {isExporting && progress > 0 && (
+          <ProgressBar value={progress} label={progressLabel} size="md" />
+        )}
+
         {/* Filename Input */}
         <div>
           <label
