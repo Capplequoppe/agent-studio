@@ -1,6 +1,6 @@
-import { defineConfig } from 'vitest/config';
+import path from 'node:path';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
@@ -9,6 +9,20 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: true,
+    // Limit parallelism to prevent CPU/memory explosion
+    pool: 'forks',
+    poolOptions: {
+      forks: {
+        singleFork: false,
+        maxForks: 4, // Limit to 4 workers instead of all 24 cores
+        minForks: 1,
+      },
+    },
+    // Isolation and cleanup
+    isolate: true,
+    mockReset: true,
+    restoreMocks: true,
+    clearMocks: true,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],

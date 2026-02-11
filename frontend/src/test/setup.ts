@@ -1,13 +1,15 @@
-import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup } from '@testing-library/react';
+import * as matchers from '@testing-library/jest-dom/matchers';
 import { afterEach, expect, vi } from 'vitest';
 
 // Extend Vitest's expect with jest-dom matchers
 expect.extend(matchers);
 
-// Cleanup after each test
+// Aggressive cleanup after each test to prevent memory leaks
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
+  vi.clearAllTimers();
 });
 
 // Mock IntersectionObserver (not available in jsdom)
