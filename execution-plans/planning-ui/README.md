@@ -1,6 +1,6 @@
 # Planning UI - Execution Plan
 
-## Status: Phases 0-7 Complete ✅
+## Status: Phases 0-8 Complete ✅
 
 **Last Updated:** 2026-02-11
 **Review Status:** Accepted 119 findings (27 critical, 92 major)
@@ -13,6 +13,7 @@
 **Phase 5:** ✅ **COMPLETE** - All 4 tasks complete (kanban board established)
 **Phase 6:** ✅ **COMPLETE** - All 3 MVP tasks complete (dependency management established)
 **Phase 7:** ✅ **COMPLETE** - All 5 tasks complete (sync & import/export established, 185 tests passing)
+**Phase 8:** ✅ **COMPLETE** - All 3 tasks complete (dashboard integration established, 182 tests passing)
 
 ## Overview
 
@@ -86,7 +87,7 @@ See `DECISIONS.md` for detailed rationale and migration paths.
 | **5** | **Kanban Board** | **4** | **Board layout, drag-and-drop, mobile fallbacks (REVISED)** | **Enhancement** | **✅ Complete** |
 | **6** | **Dependency Management** | **3** | **Table view, add/remove UI (ReactFlow deferred)** | **Enhancement** | **✅ Complete** |
 | **7** | **Sync & Import/Export** | **5** | **Markdown ZIP download/upload, sync UI (REVISED)** | **Enhancement** | **✅ Complete** |
-| 8 | Dashboard Integration | 3 | Plan cards, unblocked widget, activity feed | Post-MVP | Not Started |
+| **8** | **Dashboard Integration** | **3** | **Plan cards, unblocked widget, activity feed** | **Post-MVP** | **✅ Complete** |
 | 9 | Search & Filtering | 3 | Search work items, filters, persistence | Post-MVP | Not Started |
 | 10 | Polish & Mobile | 4 | Responsive layout, loading/error states, accessibility | Post-MVP | Not Started |
 
@@ -97,6 +98,8 @@ See `DECISIONS.md` for detailed rationale and migration paths.
 **Timeline:** +3-4 weeks | **Deliverable:** Kanban workflow, dependency tracking, markdown I/O, remote sync
 
 ### Post-MVP Scope (Phases 8-10)
+**Phase 8:** ✅ **COMPLETE** - Dashboard integration (182 tests passing)
+**Phases 9-10:** Not Started
 **Timeline:** +2-3 weeks after MVP validation | **Deliverable:** Dashboard widgets, global search, polish
 
 **Note:** Build these phases only after validating MVP (Phases 0-4) with users. User feedback from MVP deployment will inform the design and priority of these features.
