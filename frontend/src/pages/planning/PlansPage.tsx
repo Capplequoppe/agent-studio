@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePlans } from '../../api/hooks/usePlans';
 import type { Plan } from '../../api/types';
+import { ImportPlanModal } from '../../components/planning/ImportPlanModal';
 import { PlanCard } from '../../components/planning/PlanCard';
 import { SkeletonCard } from '../../components/ui/SkeletonCard';
 
@@ -21,6 +22,7 @@ type SortOption = 'recent-updated' | 'recent-created' | 'alphabetical';
 export function PlansPage() {
   const { data: plans, isLoading, isError, error } = usePlans();
   const [sortBy, setSortBy] = useState<SortOption>('recent-updated');
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   // Sort plans based on selected option
   const sortedPlans = useMemo(() => {
@@ -150,6 +152,16 @@ export function PlansPage() {
             </select>
           </div>
 
+          {/* Import from Markdown Button */}
+          <button
+            type="button"
+            onClick={() => setIsImportModalOpen(true)}
+            className="px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 font-medium whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500"
+            aria-label="Import plan from markdown"
+          >
+            Import from Markdown
+          </button>
+
           {/* Create Plan Button */}
           <Link
             to="/plans/new"
@@ -167,6 +179,12 @@ export function PlansPage() {
           <PlanCard key={plan.id} plan={plan} />
         ))}
       </div>
+
+      {/* Import Plan Modal */}
+      <ImportPlanModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+      />
     </div>
   );
 }
