@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom';
 import { usePlan } from '../../api/hooks/usePlans';
 import { DeletePlanModal } from '../../components/planning/DeletePlanModal';
+import { ExportPlanModal } from '../../components/planning/ExportPlanModal';
 import { SkeletonCard } from '../../components/ui/SkeletonCard';
 import { SkeletonText } from '../../components/ui/SkeletonText';
 import { validateUUIDParam } from '../../utils/validation';
@@ -28,6 +29,7 @@ export function PlanDetailPage() {
   const { id } = useParams();
   const location = useLocation();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // Validate UUID parameter (throws error if invalid, caught by error boundary)
   const planId = validateUUIDParam(id, 'Plan ID');
@@ -229,8 +231,9 @@ export function PlanDetailPage() {
             </Link>
             <button
               type="button"
+              onClick={() => setIsExportModalOpen(true)}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-              aria-label="Export plan"
+              aria-label="Export plan to markdown"
             >
               Export
             </button>
@@ -355,6 +358,13 @@ export function PlanDetailPage() {
         plan={plan}
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
+      />
+
+      {/* Export Plan Modal */}
+      <ExportPlanModal
+        plan={plan}
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
       />
     </div>
   );
