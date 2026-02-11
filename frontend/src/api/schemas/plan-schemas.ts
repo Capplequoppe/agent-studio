@@ -53,6 +53,38 @@ export const dependencyResponseSchema = z.object({
   toId: z.string().uuid(),
 });
 
+export const activityEventResponseSchema = z.object({
+  id: z.string().uuid(),
+  workItemId: z.string().uuid(),
+  workItemTitle: z.string().min(1),
+  planId: z.string().uuid(),
+  planName: z.string().min(1),
+  oldStatus: z.enum([
+    'draft',
+    'ready',
+    'in_progress',
+    'blocked',
+    'completed',
+    'failed',
+    'cancelled',
+  ]),
+  newStatus: z.enum([
+    'draft',
+    'ready',
+    'in_progress',
+    'blocked',
+    'completed',
+    'failed',
+    'cancelled',
+  ]),
+  timestamp: z.string().datetime(),
+  userId: z.string().optional(),
+});
+
+export const activityResponseSchema = z.object({
+  events: z.array(activityEventResponseSchema),
+});
+
 /**
  * Standard error response schema
  */
@@ -71,6 +103,9 @@ export const plansResponseSchema = z.array(planResponseSchema);
 export const epicsResponseSchema = z.array(epicResponseSchema);
 export const workItemsResponseSchema = z.array(workItemResponseSchema);
 export const dependenciesResponseSchema = z.array(dependencyResponseSchema);
+export const activityEventsResponseSchema = z.array(
+  activityEventResponseSchema,
+);
 
 /**
  * Infer types from schemas (for validation only, use Domain Models in components)
@@ -79,6 +114,8 @@ export type PlanResponseDto = z.infer<typeof planResponseSchema>;
 export type EpicResponseDto = z.infer<typeof epicResponseSchema>;
 export type WorkItemResponseDto = z.infer<typeof workItemResponseSchema>;
 export type DependencyResponseDto = z.infer<typeof dependencyResponseSchema>;
+export type ActivityEventDto = z.infer<typeof activityEventResponseSchema>;
+export type ActivityResponseDto = z.infer<typeof activityResponseSchema>;
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 
 /**

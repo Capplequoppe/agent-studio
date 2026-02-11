@@ -1,10 +1,14 @@
 import { z } from 'zod';
+import type { UnblockedWorkItem } from '../../utils/priority-sort';
+import { toActivityEvents } from '../mappers/activity-mappers';
 import {
+  activityResponseSchema,
   planResponseSchema,
   plansResponseSchema,
 } from '../schemas/plan-schemas';
-import { toCreatePlanDto, toPlan, toPlans, toUpdatePlanDto } from '../types';
 import type { CreatePlanInput, Plan, UpdatePlanInput } from '../types';
+import { toCreatePlanDto, toPlan, toPlans, toUpdatePlanDto } from '../types';
+import type { ActivityEvent } from '../types/activity';
 import { del, get, patch, post } from '../validated-client';
 
 /**
@@ -99,4 +103,46 @@ export async function importPlanMarkdown(file: File): Promise<Plan> {
   const dto = await response.json();
   const validatedDto = planResponseSchema.parse(dto);
   return toPlan(validatedDto as import('../types/dtos').PlanResponseDto);
+}
+
+/**
+ * Fetch unblocked work items across all plans
+ * Returns work items that have no incomplete blockers
+ */
+export async function getUnblockedItems(): Promise<UnblockedWorkItem[]> {
+  const unblockedItemResponseSchema = z.object({
+    id: z.string().uuid(),
+    title: z.string(),
+    planId: z.string().uuid(),
+    planName: z.string(),
+    priority: z.enum(['low', 'medium', 'high', 'critical']),
+    status: z.string(),
+  });
+
+  const unblockedItemsResponseSchema = z.object({
+    workItems: z.array(unblockedItemResponseSchema),
+  });
+
+  const data = await get(
+    '/plans/unblocked-items',
+    unblockedItemsResponseSchema,
+  );
+
+  // Map string priority to WorkItemPriority enum
+  return data.workItems.map((item) => ({
+    ...item,
+    priority: (item.priority.charAt(0).toUpperCase() +
+      item.priority.slice(
+        1,
+      )) as any as import('../../utils/priority-sort').UnblockedWorkItem['priority'],
+  }));
+}
+
+/**
+ * Fetch recent activity events
+ * Returns last 20 work item status change events
+ */
+export async function getActivity(): Promise<ActivityEvent[]> {
+  const data = await get('/plans/activity', activityResponseSchema);
+  return toActivityEvents(data.events);
 }
