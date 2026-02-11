@@ -132,9 +132,9 @@ export async function getUnblockedItems(): Promise<UnblockedWorkItem[]> {
   return data.workItems.map((item) => ({
     ...item,
     priority: (item.priority.charAt(0).toUpperCase() +
-      item.priority.slice(
-        1,
-      )) as any as import('../../utils/priority-sort').UnblockedWorkItem['priority'],
+      item.priority.slice(1)) as any as import(
+      '../../utils/priority-sort',
+    ).UnblockedWorkItem['priority'],
   }));
 }
 

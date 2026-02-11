@@ -45,11 +45,10 @@ export function PlanOverviewCard({
     : 'No description';
 
   return (
-    <div
+    <button
+      type="button"
       onClick={() => navigate(`/plans/${plan.id}`)}
-      className="p-4 bg-white rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-      role="button"
-      tabIndex={0}
+      className="w-full text-left p-4 bg-white rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -79,6 +78,7 @@ export function PlanOverviewCard({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Plan completion progress"
+            tabIndex={-1}
           />
         </div>
       </div>
@@ -95,6 +95,6 @@ export function PlanOverviewCard({
       <p className="text-xs text-gray-500 mt-3">
         Updated {formatRelativeTime(plan.updatedAt)}
       </p>
-    </div>
+    </button>
   );
 }

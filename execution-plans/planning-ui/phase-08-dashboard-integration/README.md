@@ -18,7 +18,7 @@ This phase integrates Planning UI with the main Dashboard, adding plan overview 
 ## Tasks
 
 1. **01-plan-overview-cards.md** - ✅ **COMPLETE:** Plan cards with progress indicators on Dashboard (53 tests, 164 total dashboard tests)
-2. **02-unblocked-items-widget.md** - ✅ **COMPLETE:** Widget showing unblocked work items from all plans (76 tests)
+2. **02-unblocked-items-widget.md** - ✅ **COMPLETE:** Widget showing unblocked work items from all plans (63 tests)
 3. **03-activity-feed.md** - ✅ **COMPLETE:** Timeline of recent work item status changes (53 tests)
 
 ## Dependencies
@@ -93,7 +93,7 @@ pnpm dev
 
 ## Completion Summary (2026-02-11)
 
-Phase 8 successfully implemented all 3 tasks with **182 tests passing** across all features.
+Phase 8 successfully implemented all 3 tasks with **169 tests passing** across all features (53 + 63 + 53).
 
 ### Implementation Highlights
 
@@ -105,7 +105,7 @@ Phase 8 successfully implemented all 3 tasks with **182 tests passing** across a
 - useDashboardPlans hook with parallel data fetching
 - plan-progress utilities for pure calculation logic
 
-**Task 8.2: Unblocked Work Items Widget (76 tests)**
+**Task 8.2: Unblocked Work Items Widget (63 tests)**
 - UnblockedItemsWidget with up to 10 unblocked items
 - UnblockedWorkItemCard with plan name, priority, status
 - Priority sorting (critical → high → medium → low)
@@ -126,10 +126,11 @@ Phase 8 successfully implemented all 3 tasks with **182 tests passing** across a
 
 ### Test Coverage
 
-**Total: 182 tests passing**
+**Total: 169 tests passing** (53 + 63 + 53)
 - Plan Overview Cards: 53 tests (164 total dashboard tests)
-- Unblocked Work Items Widget: 76 tests
+- Unblocked Work Items Widget: 63 tests
 - Activity Feed: 53 tests
+- Activity Mappers: 20 additional unit tests
 
 ### Architecture Compliance
 

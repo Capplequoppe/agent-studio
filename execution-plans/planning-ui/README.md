@@ -13,7 +13,7 @@
 **Phase 5:** ✅ **COMPLETE** - All 4 tasks complete (kanban board established)
 **Phase 6:** ✅ **COMPLETE** - All 3 MVP tasks complete (dependency management established)
 **Phase 7:** ✅ **COMPLETE** - All 5 tasks complete (sync & import/export established, 185 tests passing)
-**Phase 8:** ✅ **COMPLETE** - All 3 tasks complete (dashboard integration established, 182 tests passing)
+**Phase 8:** ✅ **COMPLETE** - All 3 tasks complete (dashboard integration established, 169 tests passing)
 
 ## Overview
 

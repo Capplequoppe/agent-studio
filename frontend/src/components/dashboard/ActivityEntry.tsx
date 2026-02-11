@@ -36,7 +36,8 @@ export function ActivityEntry({ event }: ActivityEntryProps) {
   };
 
   return (
-    <div
+    <button
+      type="button"
       onClick={handleClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -44,9 +45,7 @@ export function ActivityEntry({ event }: ActivityEntryProps) {
           handleClick();
         }
       }}
-      role="button"
-      tabIndex={0}
-      className="p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+      className="w-full text-left p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
@@ -69,6 +68,6 @@ export function ActivityEntry({ event }: ActivityEntryProps) {
           {formatRelativeTime(event.timestamp)}
         </span>
       </div>
-    </div>
+    </button>
   );
 }

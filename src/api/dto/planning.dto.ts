@@ -954,3 +954,171 @@ export class BlockersResponseDto {
   @Type(() => WorkItemResponseDto)
   blockers!: WorkItemResponseDto[];
 }
+
+// Aggregated Unblocked Items DTOs (cross-plan)
+
+export class AggregatedUnblockedItemDto {
+  @ApiProperty({
+    description: 'Unique identifier for the work item',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  id!: string;
+
+  @ApiProperty({
+    description: 'The title of the work item',
+    example: 'Create component library',
+    type: String,
+  })
+  @IsString()
+  title!: string;
+
+  @ApiProperty({
+    description: 'The status of the work item',
+    example: 'ready',
+    enum: [
+      'draft',
+      'ready',
+      'in_progress',
+      'completed',
+      'failed',
+      'blocked',
+      'cancelled',
+    ],
+  })
+  @IsString()
+  status!: string;
+
+  @ApiProperty({
+    description: 'The priority of the work item',
+    example: 'high',
+    enum: ['low', 'medium', 'high', 'critical'],
+  })
+  @IsString()
+  priority!: string;
+
+  @ApiProperty({
+    description: 'The ID of the plan this work item belongs to',
+    example: '550e8400-e29b-41d4-a716-446655440001',
+    type: String,
+  })
+  @IsUUID()
+  planId!: string;
+
+  @ApiProperty({
+    description: 'The name of the plan this work item belongs to',
+    example: 'Website Redesign Project',
+    type: String,
+  })
+  @IsString()
+  planName!: string;
+}
+
+export class AggregatedUnblockedItemsResponseDto {
+  @ApiProperty({
+    description:
+      'Unblocked work items across all plans, sorted by priority (critical first)',
+    type: [AggregatedUnblockedItemDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AggregatedUnblockedItemDto)
+  workItems!: AggregatedUnblockedItemDto[];
+}
+
+// Activity Event DTOs
+
+export class ActivityEventResponseDto {
+  @ApiProperty({
+    description: 'Unique identifier for the activity event',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+    type: String,
+  })
+  @IsUUID()
+  id!: string;
+
+  @ApiProperty({
+    description: 'The ID of the work item that changed',
+    example: '550e8400-e29b-41d4-a716-446655440001',
+    type: String,
+  })
+  @IsUUID()
+  workItemId!: string;
+
+  @ApiProperty({
+    description: 'The title of the work item that changed',
+    example: 'Create component library',
+    type: String,
+  })
+  @IsString()
+  workItemTitle!: string;
+
+  @ApiProperty({
+    description: 'The ID of the plan the work item belongs to',
+    example: '550e8400-e29b-41d4-a716-446655440002',
+    type: String,
+  })
+  @IsUUID()
+  planId!: string;
+
+  @ApiProperty({
+    description: 'The name of the plan the work item belongs to',
+    example: 'Website Redesign Project',
+    type: String,
+  })
+  @IsString()
+  planName!: string;
+
+  @ApiProperty({
+    description: 'The previous status of the work item',
+    example: 'draft',
+    enum: [
+      'draft',
+      'ready',
+      'in_progress',
+      'completed',
+      'failed',
+      'blocked',
+      'cancelled',
+    ],
+  })
+  @IsString()
+  oldStatus!: string;
+
+  @ApiProperty({
+    description: 'The new status of the work item',
+    example: 'in_progress',
+    enum: [
+      'draft',
+      'ready',
+      'in_progress',
+      'completed',
+      'failed',
+      'blocked',
+      'cancelled',
+    ],
+  })
+  @IsString()
+  newStatus!: string;
+
+  @ApiProperty({
+    description: 'Timestamp when the status change occurred (ISO 8601)',
+    example: '2023-01-01T00:00:00.000Z',
+    type: String,
+  })
+  @IsDateString()
+  timestamp!: string;
+}
+
+export class ActivityResponseDto {
+  @ApiProperty({
+    description:
+      'Recent work item status change events, sorted by timestamp descending',
+    type: [ActivityEventResponseDto],
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ActivityEventResponseDto)
+  events!: ActivityEventResponseDto[];
+}

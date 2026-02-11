@@ -101,8 +101,8 @@ describe('PlanOverviewCard', () => {
   });
 
   it('shows "No description" when description is missing', () => {
-    const noPlan = { ...mockPlan };
-    delete (noPlan as { description?: string }).description;
+    const { description, ...planWithoutDescription } = mockPlan;
+    const noPlan = planWithoutDescription;
 
     renderWithRouter(
       <PlanOverviewCard
@@ -356,7 +356,7 @@ describe('PlanOverviewCard', () => {
     expect(card).toHaveClass('hover:shadow-md');
   });
 
-  it('is keyboard accessible with tabIndex', () => {
+  it('is keyboard accessible as button', () => {
     renderWithRouter(
       <PlanOverviewCard
         plan={mockPlan}
@@ -367,6 +367,8 @@ describe('PlanOverviewCard', () => {
     );
 
     const card = screen.getByRole('button');
-    expect(card).toHaveAttribute('tabIndex', '0');
+    // Button elements are focusable by default, no explicit tabIndex needed
+    expect(card).toBeInTheDocument();
+    expect(card.tagName).toBe('BUTTON');
   });
 });

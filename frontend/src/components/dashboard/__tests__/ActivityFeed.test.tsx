@@ -232,7 +232,9 @@ describe('ActivityFeed', () => {
   });
 
   it('displays status transitions correctly', async () => {
-    mockGetActivity.mockResolvedValue([mockEvents[0]!]);
+    const firstEvent = mockEvents[0];
+    if (!firstEvent) throw new Error('Expected first event');
+    mockGetActivity.mockResolvedValue([firstEvent]);
     renderActivityFeed();
 
     await waitFor(() => {

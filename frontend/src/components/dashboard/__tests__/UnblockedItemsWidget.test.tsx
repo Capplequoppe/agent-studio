@@ -13,8 +13,34 @@ vi.mock('../../../api/endpoints/plans', () => ({
   getUnblockedItems: vi.fn(),
 }));
 
+// Mock the hooks
+vi.mock('../../../api/hooks/useWorkItems', () => ({
+  useWorkItem: vi.fn(),
+}));
+
+vi.mock('../../../api/hooks/useEpics', () => ({
+  useEpics: vi.fn(),
+}));
+
+// Mock WorkItemDetail component
+vi.mock('../../planning/WorkItemDetail', () => ({
+  WorkItemDetail: vi.fn(() => <div>Work Item Detail Modal</div>),
+}));
+
 const mockGetUnblockedItems = await import('../../../api/endpoints/plans').then(
   (m) => m.getUnblockedItems,
+);
+
+const mockUseWorkItem = await import('../../../api/hooks/useWorkItems').then(
+  (m) => m.useWorkItem,
+);
+
+const mockUseEpics = await import('../../../api/hooks/useEpics').then(
+  (m) => m.useEpics,
+);
+
+const MockWorkItemDetail = await import('../../planning/WorkItemDetail').then(
+  (m) => m.WorkItemDetail,
 );
 
 // Test wrapper with providers
@@ -40,6 +66,21 @@ function renderWithProviders(ui: ReactElement) {
 describe('UnblockedItemsWidget', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+
+    // Default mock implementations
+    vi.mocked(mockUseWorkItem).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never);
+
+    vi.mocked(mockUseEpics).mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never);
   });
 
   const mockUnblockedItems: UnblockedWorkItem[] = [
@@ -315,6 +356,24 @@ describe('UnblockedItemsWidget', () => {
       const user = userEvent.setup();
       vi.mocked(mockGetUnblockedItems).mockResolvedValue(mockUnblockedItems);
 
+      // Mock full work item data
+      vi.mocked(mockUseWorkItem).mockReturnValue({
+        data: {
+          id: '1',
+          planId: 'plan-1',
+          title: 'Critical Task',
+          body: 'Task description',
+          status: 'ready',
+          priority: WorkItemPriority.Critical,
+          acceptanceCriteria: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as never);
+
       renderWithProviders(<UnblockedItemsWidget />);
 
       await waitFor(() => {
@@ -326,15 +385,53 @@ describe('UnblockedItemsWidget', () => {
       });
       await user.click(itemButton);
 
-      // Modal placeholder should be visible
+      // Modal should be visible
       await waitFor(() => {
-        expect(screen.getByText('Work Item Detail')).toBeInTheDocument();
+        expect(screen.getByText('Work Item Detail Modal')).toBeInTheDocument();
       });
     });
 
-    it('should pass correct planId and workItemId to modal', async () => {
+    it('should pass correct props to WorkItemDetail modal', async () => {
       const user = userEvent.setup();
       vi.mocked(mockGetUnblockedItems).mockResolvedValue(mockUnblockedItems);
+
+      const mockFullWorkItem = {
+        id: '1',
+        planId: 'plan-1',
+        title: 'Critical Task',
+        body: 'Task description',
+        status: 'ready',
+        priority: WorkItemPriority.Critical,
+        acceptanceCriteria: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      const mockEpicsList = [
+        {
+          id: 'epic-1',
+          planId: 'plan-1',
+          title: 'Epic 1',
+          description: 'Epic description',
+          order: 0,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+
+      vi.mocked(mockUseWorkItem).mockReturnValue({
+        data: mockFullWorkItem,
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as never);
+
+      vi.mocked(mockUseEpics).mockReturnValue({
+        data: mockEpicsList,
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as never);
 
       renderWithProviders(<UnblockedItemsWidget />);
 
@@ -348,14 +445,30 @@ describe('UnblockedItemsWidget', () => {
       await user.click(itemButton);
 
       await waitFor(() => {
-        expect(screen.getByText(/plan id: plan-1/i)).toBeInTheDocument();
-        expect(screen.getByText(/work item id: 1/i)).toBeInTheDocument();
+        expect(MockWorkItemDetail).toHaveBeenCalledWith(
+          expect.objectContaining({
+            workItem: mockFullWorkItem,
+            planId: 'plan-1',
+            availableEpics: mockEpicsList,
+            isOpen: true,
+            onClose: expect.any(Function),
+          }),
+          expect.anything(),
+        );
       });
     });
 
-    it('should close modal when close button is clicked', async () => {
+    it('should not render modal if work item data is not loaded', async () => {
       const user = userEvent.setup();
       vi.mocked(mockGetUnblockedItems).mockResolvedValue(mockUnblockedItems);
+
+      // Mock work item not loaded yet
+      vi.mocked(mockUseWorkItem).mockReturnValue({
+        data: null,
+        isLoading: true,
+        isError: false,
+        error: null,
+      } as never);
 
       renderWithProviders(<UnblockedItemsWidget />);
 
@@ -363,22 +476,16 @@ describe('UnblockedItemsWidget', () => {
         expect(screen.getByText('Critical Task')).toBeInTheDocument();
       });
 
-      // Open modal
       const itemButton = screen.getByRole('button', {
         name: /open work item: critical task/i,
       });
       await user.click(itemButton);
 
+      // Modal should not be rendered until data loads
       await waitFor(() => {
-        expect(screen.getByText('Work Item Detail')).toBeInTheDocument();
-      });
-
-      // Close modal
-      const closeButton = screen.getByRole('button', { name: /close/i });
-      await user.click(closeButton);
-
-      await waitFor(() => {
-        expect(screen.queryByText('Work Item Detail')).not.toBeInTheDocument();
+        expect(
+          screen.queryByText('Work Item Detail Modal'),
+        ).not.toBeInTheDocument();
       });
     });
   });

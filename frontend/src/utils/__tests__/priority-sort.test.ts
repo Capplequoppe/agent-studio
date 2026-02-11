@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WorkItemPriority } from '../../api/types';
-import { sortByPriority, type UnblockedWorkItem } from '../priority-sort';
+import { type UnblockedWorkItem, sortByPriority } from '../priority-sort';
 
 describe('priority-sort', () => {
   describe('sortByPriority', () => {

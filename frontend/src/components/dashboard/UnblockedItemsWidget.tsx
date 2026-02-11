@@ -1,53 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getUnblockedItems } from '../../api/endpoints/plans';
+import { useEpics } from '../../api/hooks/useEpics';
+import { useWorkItem } from '../../api/hooks/useWorkItems';
 import {
-  sortByPriority,
   type UnblockedWorkItem,
+  sortByPriority,
 } from '../../utils/priority-sort';
+import { WorkItemDetail } from '../planning/WorkItemDetail';
 import { EmptyUnblockedState } from './EmptyUnblockedState';
 import { UnblockedItemsSkeleton } from './UnblockedItemsSkeleton';
 import { UnblockedWorkItemCard } from './UnblockedWorkItemCard';
-
-// TODO: Import WorkItemDetail modal when implementing modal integration
-// For now, this is a placeholder
-interface WorkItemDetailModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  planId: string;
-  workItemId: string;
-}
-
-function WorkItemDetailModalPlaceholder({
-  isOpen,
-  onClose,
-  planId,
-  workItemId,
-}: WorkItemDetailModalProps) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 max-w-md">
-        <h2 className="text-xl font-bold mb-4">Work Item Detail</h2>
-        <p className="mb-4">
-          Plan ID: {planId}
-          <br />
-          Work Item ID: {workItemId}
-        </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-        >
-          Close
-        </button>
-      </div>
-    </div>
-  );
-}
 
 /**
  * UnblockedItemsWidget Component
@@ -102,6 +67,21 @@ export function UnblockedItemsWidget() {
     staleTime: 2 * 60 * 1000, // 2 minutes
     refetchInterval: 2 * 60 * 1000, // Auto-refresh every 2 minutes
   });
+
+  // Fetch full work item details when item is selected
+  const { data: fullWorkItem } = useWorkItem(
+    selectedItem?.planId ?? '',
+    selectedItem?.id ?? '',
+  );
+
+  // Fetch epics for the selected item's plan
+  const { data: epics = [] } = useEpics(selectedItem?.planId ?? '');
+
+  // Find the epic for the selected work item
+  const selectedEpic = useMemo(() => {
+    if (!fullWorkItem?.epicId || !epics) return undefined;
+    return epics.find((e) => e.id === fullWorkItem.epicId);
+  }, [fullWorkItem, epics]);
 
   const handleRefresh = () => {
     refetch();
@@ -171,12 +151,24 @@ export function UnblockedItemsWidget() {
       </div>
 
       {/* Work Item Detail Modal */}
-      {selectedItem && (
-        <WorkItemDetailModalPlaceholder
-          isOpen={!!selectedItem}
-          onClose={handleCloseModal}
-          planId={selectedItem.planId}
-          workItemId={selectedItem.id}
+      {selectedItem && fullWorkItem && (
+        <WorkItemDetail
+          {...(selectedEpic
+            ? {
+                workItem: fullWorkItem,
+                epic: selectedEpic,
+                planId: selectedItem.planId,
+                availableEpics: epics,
+                isOpen: true,
+                onClose: handleCloseModal,
+              }
+            : {
+                workItem: fullWorkItem,
+                planId: selectedItem.planId,
+                availableEpics: epics,
+                isOpen: true,
+                onClose: handleCloseModal,
+              })}
         />
       )}
     </>

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { usePlan, useUpdatePlan } from '../../api/hooks/usePlans';
 import { useTestConnection } from '../../api/hooks/useSync';
 import {
-  formatRemoteRef,
   type Provider,
+  formatRemoteRef,
   parseRemoteRef,
   validateProjectId,
 } from '../../utils/sync-validation';

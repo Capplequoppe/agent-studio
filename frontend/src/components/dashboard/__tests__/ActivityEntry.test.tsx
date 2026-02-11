@@ -109,10 +109,12 @@ describe('ActivityEntry', () => {
     );
   });
 
-  it('has accessible role and tabIndex', () => {
+  it('has accessible role as button', () => {
     renderActivityEntry(mockEvent);
     const entry = screen.getByRole('button');
-    expect(entry).toHaveAttribute('tabIndex', '0');
+    // Button elements are focusable by default, no explicit tabIndex needed
+    expect(entry).toBeInTheDocument();
+    expect(entry.tagName).toBe('BUTTON');
   });
 
   it('displays title with tooltip', () => {

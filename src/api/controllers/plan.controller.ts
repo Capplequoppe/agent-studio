@@ -25,6 +25,8 @@ import { WorkItemId } from '../../domain/planning/value-objects/work-item-id.js'
 import { isOk } from '../../domain/shared/result.js';
 import { PLAN_ORCHESTRATOR_SERVICE } from '../../infrastructure/planning/planning.constants.js';
 import {
+  ActivityResponseDto,
+  AggregatedUnblockedItemsResponseDto,
   BlockedStatusResponseDto,
   BlockersResponseDto,
   type CreatePlanRequestDto,
@@ -34,6 +36,15 @@ import {
   type UpdatePlanRequestDto,
 } from '../dto/planning.dto.js';
 import { PlanningMapper } from '../mappers/planning.mapper.js';
+
+const PRIORITY_SORT_ORDER: Record<string, number> = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+};
+
+const MAX_AGGREGATED_UNBLOCKED_ITEMS = 20;
 
 @ApiTags('plans')
 @Controller('plans')
@@ -55,6 +66,76 @@ export class PlanController {
   async findAll(): Promise<PlanResponseDto[]> {
     const plans = await this.planOrchestratorService.getAllPlans();
     return plans.map(PlanningMapper.planToResponseDto);
+  }
+
+  // ── Aggregated Cross-Plan Endpoints ───────────────────────────────
+  // These static-path routes MUST be declared before the :id parameterized
+  // route so NestJS does not interpret "unblocked-items" or "activity" as
+  // a plan ID.
+
+  @Get('unblocked-items')
+  @ApiOperation({
+    summary: 'Get unblocked work items across all plans',
+    description:
+      'Retrieve work items with no incomplete blockers from every plan, sorted by priority (critical first). Limited to 20 items.',
+  })
+  @ApiOkResponse({
+    description: 'Aggregated list of unblocked work items with plan context',
+    type: AggregatedUnblockedItemsResponseDto,
+  })
+  async getAllUnblockedItems(): Promise<AggregatedUnblockedItemsResponseDto> {
+    const plans = await this.planOrchestratorService.getAllPlans();
+
+    const allUnblocked: Array<{
+      id: string;
+      title: string;
+      status: string;
+      priority: string;
+      planId: string;
+      planName: string;
+    }> = [];
+
+    for (const plan of plans) {
+      const unblockedWorkItems = plan.getUnblockedWorkItems();
+      for (const workItem of unblockedWorkItems) {
+        allUnblocked.push({
+          id: workItem.id.value,
+          title: workItem.title.value,
+          status: workItem.status.value,
+          priority: workItem.priority.value,
+          planId: plan.id.value,
+          planName: plan.title.value,
+        });
+      }
+    }
+
+    allUnblocked.sort((a, b) => {
+      const aPriority = PRIORITY_SORT_ORDER[a.priority] ?? 4;
+      const bPriority = PRIORITY_SORT_ORDER[b.priority] ?? 4;
+      return aPriority - bPriority;
+    });
+
+    return {
+      workItems: allUnblocked.slice(0, MAX_AGGREGATED_UNBLOCKED_ITEMS),
+    };
+  }
+
+  @Get('activity')
+  @ApiOperation({
+    summary: 'Get recent activity events',
+    description:
+      'Retrieve the last 20 work item status change events across all plans, sorted by timestamp descending. Currently returns an empty array (full implementation requires event sourcing).',
+  })
+  @ApiOkResponse({
+    description: 'List of recent activity events',
+    type: ActivityResponseDto,
+  })
+  async getActivity(): Promise<ActivityResponseDto> {
+    // TODO: Full implementation requires event sourcing or a dedicated
+    // activity log table. For MVP, return an empty array. The frontend
+    // gracefully handles the empty state with an "EmptyActivityState"
+    // component.
+    return { events: [] };
   }
 
   @Get(':id')
